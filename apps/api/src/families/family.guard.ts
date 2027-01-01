@@ -13,14 +13,18 @@ import {
 import { Reflector } from '@nestjs/core';
 import { type FamilyPermission, hasFamilyPermission } from '@fgos/domain';
 import type { AuthenticatedRequest } from '../identity/auth.guard.js';
-import { type FamilyAccess, FamilyMemberService } from './family-member.service.js';
+import {
+  type FamilyAccess,
+  FamilyMemberService,
+  type FamilyTarget,
+} from './family-member.service.js';
 
 type FamilyRequest = AuthenticatedRequest & { familyAccess?: FamilyAccess };
 
 const PERMISSION = Symbol('FAMILY_PERMISSION');
 
 /**
- * Opens a `:familyId` or `:recipientId` route to members of that family whose role has this
+ * Opens a route with one of the ids of `FamilyTarget` to members of that family whose role has this
  * permission. Handlers work with the access found here, never with the id from the request.
  */
 export const RequireFamily = (permission: FamilyPermission) =>
@@ -44,12 +48,11 @@ export class FamilyGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const permission = this.reflector.get<FamilyPermission>(PERMISSION, context.getHandler());
     const request = context.switchToHttp().getRequest<FamilyRequest>();
-    const { familyId, recipientId } = request.params as { familyId?: string; recipientId?: string };
     const access =
       request.identity &&
       (await this.members.findAccess(
         request.identity.user.id,
-        recipientId ? { recipientId } : { familyId: familyId ?? '' },
+        request.params as Partial<Record<FamilyTarget, string>>,
       ));
     // 404 for an outsider: a 403 would confirm that the family exists.
     if (!access) throw new NotFoundException('Not found.');

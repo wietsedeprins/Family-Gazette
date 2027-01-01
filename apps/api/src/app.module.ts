@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { InvitationMailer } from './common/invitation-mailer.js';
 import { RateLimiter } from './common/rate-limiter.js';
+import { MediaController } from './content/media.controller.js';
+import { MediaQueue } from './content/media-queue.js';
+import { MediaService } from './content/media.service.js';
+import { MessageController } from './content/message.controller.js';
+import { MessageService } from './content/message.service.js';
 import { FamilyController } from './families/family.controller.js';
 import { FamilyInvitationController } from './families/family-invitation.controller.js';
 import { FamilyInvitationService } from './families/family-invitation.service.js';
@@ -69,6 +74,13 @@ class FamiliesModule {}
 
 @Module({
   imports: [CommonModule, FamiliesModule],
+  controllers: [MessageController, MediaController],
+  providers: [MessageService, MediaService, MediaQueue],
+})
+class ContentModule {}
+
+@Module({
+  imports: [CommonModule, FamiliesModule],
   controllers: [
     OrganizationController,
     StaffController,
@@ -93,6 +105,7 @@ class OrganizationsModule {}
     IdentityModule,
     TenancyModule,
     FamiliesModule,
+    ContentModule,
     OrganizationsModule,
   ],
   controllers: [HealthController],

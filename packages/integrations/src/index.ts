@@ -1,4 +1,5 @@
 export * from './email.js';
+export * from './storage.js';
 
 export interface TranslationRequest {
   text: string;

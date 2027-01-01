@@ -11,8 +11,8 @@
 - [ ] MFA for organization and platform admins.
 - [x] Tenant and family authorization tests.
 - [ ] PostgreSQL RLS policies enabled and tested.
-- [ ] Signed object URLs expire quickly; buckets remain private.
-- [ ] Upload validation and malware scanning.
+- [x] Signed object URLs expire quickly; buckets remain private. (Private bucket in production: see `OPERATIONS.md`.)
+- [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
 - [ ] Webhook signatures, timestamp tolerance and replay protection.
 - [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration and invitations done; bot protection open.)
 - [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.

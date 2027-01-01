@@ -22,6 +22,17 @@ export interface FamilyAccess {
   status: FamilyStatus;
 }
 
+/** The route parameters that lead to a family. */
+export type FamilyTarget = 'familyId' | 'recipientId' | 'messageId' | 'mediaId';
+
+const familyWith: Record<FamilyTarget, (id: string) => Prisma.FamilyWhereInput> = {
+  recipientId: (id) => ({ recipients: { some: { id } } }),
+  messageId: (id) => ({ messages: { some: { id } } }),
+  mediaId: (id) => ({ mediaAssets: { some: { id } } }),
+  familyId: (id) => ({ id }),
+};
+const targets = Object.keys(familyWith) as FamilyTarget[];
+
 const memberFields = {
   id: true,
   userId: true,
@@ -54,19 +65,18 @@ export class FamilyMemberService {
 
   async findAccess(
     userId: string,
-    target: { familyId: string } | { recipientId: string },
+    params: Partial<Record<FamilyTarget, string>>,
   ): Promise<FamilyAccess | undefined> {
-    const byRecipient = 'recipientId' in target;
-    if (!isUuid(byRecipient ? target.recipientId : target.familyId)) return undefined;
+    const target = targets.find((name) => params[name] !== undefined);
+    const id = (target && params[target]) ?? '';
+    if (!target || !isUuid(id)) return undefined;
     const row = await this.database.familyMember.findFirst({
       where: {
         userId,
         status: 'active',
         families: {
           tenants: { status: 'active' },
-          ...(byRecipient
-            ? { recipients: { some: { id: target.recipientId } } }
-            : { id: target.familyId }),
+          ...familyWith[target](id),
         },
       },
       select: {

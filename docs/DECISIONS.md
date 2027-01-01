@@ -68,3 +68,13 @@ The sprint pack linked by `familyId`. That would let an organization probe which
 Every resident is a window in the building of the organization. The light is on when a family writes, with one figure per family up to three; a window without a family is dark, and one that waits for an answer is dusky. The state is always written below the window as well. `packages/design` draws the roof and the five windows in flat colours, so the gazette of a resident can carry the same building on paper. In the street of a family a linked resident is a wall with a lit window, between the houses of ADR-018.
 
 A family agrees on the page behind the e-mail link, with two boxes that both start empty: writing to the resident, and letting the organization print. A yes without an account waits in the same `httpOnly` cookie as a family invitation, now with the kind in front, until the family has answered. Saying no works without an account.
+
+## ADR-022: Photos go straight to private storage and are remade
+The API hands out a signed address for one `PUT` of an announced size and type, so large files never pass through it. Nothing about the file is believed: `complete` compares the size, the checksum and the first bytes, and the worker decodes the picture before it counts as `ready`. The worker writes three new files (480 and 1600 pixels as WebP, at most 5000 as JPEG for print) and then deletes the upload. That also drops the location and camera details that phones put in a photo. Viewing addresses last 10 to 20 minutes and stay the same within a 10-minute window, so a browser can cache the picture.
+
+HEIC is decoded with `heic-decode` (libheif, LGPL-3.0, used as an unchanged dependency), because the ready-made builds of `sharp` leave it out. Its colour profile is not read: a wide-colour iPhone photo is treated as sRGB and can look slightly less vivid.
+
+Outside production, when the storage address points to `localhost`, signed addresses use the host on which the client reached the API. A phone in the same network can then upload without extra settings.
+
+## ADR-023: A message in an edition stays as it was printed
+A draft is visible to its author alone; `submit` shows it to the family. Only the author changes the text, an admin can remove a message but not rewrite it. As soon as an edition with the message leaves the editing stage, changing and deleting answer 409, and archiving only takes it out of the feed. Deleting sets `deleted_at`, so a reference from an edition never breaks. How long deleted content is kept belongs to the retention schedule in `SECURITY.md`.
