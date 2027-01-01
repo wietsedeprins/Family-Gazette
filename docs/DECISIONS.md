@@ -29,3 +29,9 @@ MinIO ended its community edition: its images are gone from Docker Hub and quay.
 
 ## ADR-010: Ochtendronde is the house style
 The landing page, the app start screen and later the printed gazette share `packages/design`: one palette and one street illustration. The illustration uses flat colours without gradients, so it can be printed; the sunrise gradient belongs to the screens only. Tests check that text colours meet WCAG AA and that the illustration stays free of gradients.
+
+## ADR-011: Access tokens point to a session in the database
+An access token is a signed JWT of 15 minutes that carries only a session id. Each request reads the session and its user with one indexed query, so logging out, disabling an account or detecting a stolen token takes effect at once instead of after 15 minutes. Refresh tokens are random, stored as a hash and work once; a second use ends the session. They need no signing secret, so `JWT_REFRESH_SECRET` is gone.
+
+## ADR-012: The tenant comes from the membership
+A `tenantId` in a URL only selects one of the caller's own active memberships. The guard loads that membership and the handlers work with it, never with the id from the request. Someone without a membership gets 404, a member without the permission gets 403. The role matrix is in `packages/domain`.

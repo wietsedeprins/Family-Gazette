@@ -398,6 +398,31 @@ model ResidentFamilyLink {
   @@map("resident_family_links")
 }
 
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([sessionId], map: "idx_refresh_tokens_session")
+  @@map("refresh_tokens")
+}
+
+model Session {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt     DateTime       @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  refreshTokens RefreshToken[]
+
+  @@index([userId], map: "idx_sessions_user")
+  @@map("sessions")
+}
+
 model Subscription {
   id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId               String             @map("tenant_id") @db.Uuid
@@ -432,6 +457,7 @@ model TenantMembership {
   users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenantId, userId])
+  @@index([userId], map: "idx_tenant_memberships_user")
   @@map("tenant_memberships")
 }
 
@@ -481,6 +507,7 @@ model User {
   invitations         Invitation[]
   mediaAssets         MediaAsset[]
   messages            Message[]
+  sessions            Session[]
   tenantMemberships   TenantMembership[]
 
   @@map("users")

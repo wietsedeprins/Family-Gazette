@@ -9,21 +9,33 @@ Base URL: `/api/v1`. JSON requests and responses. Bearer access token except reg
 Every response carries `x-correlation-id`.
 
 ## Authentication
-- `POST /auth/register` `{email,password,displayName,locale}`
-- `POST /auth/login` `{email,password}` -> `{accessToken,refreshToken,user}`
-- `POST /auth/refresh` `{refreshToken}`
-- `POST /auth/logout`
-- `GET /me`
+- `POST /auth/register` `{email,password,displayName,locale?}` -> 201, same body as login; 409 when the address is taken
+- `POST /auth/login` `{email,password}` -> `{accessToken,expiresIn,refreshToken,user}`; 401 for an unknown address, a wrong password and a disabled account alike
+- `POST /auth/refresh` `{refreshToken}` -> same body as login, with a new refresh token
+- `POST /auth/logout` -> 204, ends the current session
+- `GET /me` -> `{id,email,displayName,locale}`
+- `PATCH /me` `{displayName?,locale?}`
 
-## Tenants and families
-- `GET /tenants`
-- `POST /tenants` `{name,type,defaultLocale}`
+Passwords have 12 to 128 characters. A refresh token works once: a second use ends the session, so a client must never send two refreshes at the same time. Login, registration and refresh answer 429 past their rate limit.
+
+## Tenants
+A tenant is an account: a family or a care organization. Roles: owner, admin, editor, member, viewer, care_staff.
+- `GET /tenants?cursor=&limit=` -> the caller's own accounts, each with the caller's role
+- `POST /tenants` `{name,type,defaultLocale?}`, with type `consumer` or `care_organization`; the caller becomes owner
+- `GET /tenants/{tenantId}` (every role)
+- `GET /tenants/{tenantId}/members?cursor=&limit=` (owner, admin, editor, member)
+- `PATCH /tenants/{tenantId}/members/{memberId}` `{role}` (owner, admin)
+- `POST /tenants/{tenantId}/invitations` `{email,role}` (owner, admin) -> `{id,token,expiresAt}`; the token is shown once and is valid for 7 days
+- `POST /invitations/accept` `{token}` -> the account; the caller must be signed in with the invited address
+
+Only an owner can appoint, change or invite an owner or admin. An account always keeps one owner. `care_staff` exists only in a care organization.
+
+## Families
 - `GET /families`
 - `POST /families` `{tenantId,name,timezone}`
 - `GET /families/{familyId}`
 - `PATCH /families/{familyId}` `{name?,timezone?,status?}`
 - `POST /families/{familyId}/invitations` `{email,role}`
-- `POST /invitations/accept` `{token}`
 - `GET /families/{familyId}/members`
 - `PATCH /families/{familyId}/members/{memberId}` `{role,status}`
 - `DELETE /families/{familyId}/members/{memberId}`

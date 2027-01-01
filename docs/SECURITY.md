@@ -6,15 +6,16 @@
 - [ ] DPIA screening for care/resident use completed.
 - [ ] EU data residency confirmed for database, storage, backups and AI/translation providers.
 - [ ] No customer content used to train provider models.
-- [ ] Passwords hashed with Argon2id.
-- [ ] Refresh token rotation and revocation.
+- [x] Passwords hashed with Argon2id.
+- [x] Refresh token rotation and revocation.
 - [ ] MFA for organization and platform admins.
-- [ ] Tenant and family authorization tests.
+- [ ] Tenant and family authorization tests. (Tenants done in Sprint 1; families follow in Sprint 2.)
 - [ ] PostgreSQL RLS policies enabled and tested.
 - [ ] Signed object URLs expire quickly; buckets remain private.
 - [ ] Upload validation and malware scanning.
 - [ ] Webhook signatures, timestamp tolerance and replay protection.
-- [ ] Rate limiting and bot protection.
+- [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration and invitations done; bot protection open.)
+- [ ] E-mail address verification. Until then, registration reveals whether an address has an account.
 - [ ] Audit logs for admin access, exports, deletion and role changes.
 - [ ] Data export, correction and deletion workflows.
 - [ ] Backup encryption and restore test.
