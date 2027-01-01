@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+export const dependencyStatusSchema = z.enum(['up', 'down']);
+export type DependencyStatus = z.infer<typeof dependencyStatusSchema>;
+
+export const healthResponseSchema = z.object({
+  status: z.enum(['ok', 'degraded']),
+  dependencies: z.object({
+    database: dependencyStatusSchema,
+    redis: dependencyStatusSchema,
+  }),
+});
+export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+export const errorResponseSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    correlationId: z.string(),
+  }),
+});
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;

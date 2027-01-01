@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: Family Gazette OS API
+  version: 1.0.0
+  description: REST API contract. See docs/API.md for endpoint behavior and authorization details.
+servers:
+  - url: http://localhost:3001/api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, correlationId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            correlationId: { type: string }
+    MessageCreate:
+      type: object
+      required: [body, sourceLocale]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 10000 }
+        messageType: { type: string, default: family_update }
+        sourceLocale: { type: string, example: nl-BE }
+        mediaIds:
+          type: array
+          items: { type: string, format: uuid }
+    RecipientCreate:
+      type: object
+      required: [displayName, deliveryMode, locale]
+      properties:
+        displayName: { type: string }
+        postalName: { type: string }
+        address: { type: object, additionalProperties: true }
+        locale: { type: string }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+    EditionCreate:
+      type: object
+      required: [recipientId, publicationType, periodStart, periodEnd, locale]
+      properties:
+        recipientId: { type: string, format: uuid }
+        publicationType: { type: string, enum: [gazette, yearbook, special] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        locale: { type: string }
+        templateId: { type: string, format: uuid }
+paths:
+  /health:
+    get:
+      security: []
+      summary: Health and dependency status
+      responses:
+        "200":
+          description: Service health
+  /ready:
+    get:
+      security: []
+      summary: Readiness for traffic
+      responses:
+        "200":
+          description: All dependencies are up
+        "503":
+          description: A dependency is down
+  /auth/register:
+    post:
+      security: []
+      summary: Register user
+      responses:
+        "201": { description: User created }
+        "400": { description: Validation error }
+  /auth/login:
+    post:
+      security: []
+      summary: Authenticate user
+      responses:
+        "200": { description: Tokens and user profile }
+        "401": { description: Invalid credentials }
+  /me:
+    get:
+      summary: Current authenticated user
+      responses:
+        "200": { description: User profile }
+  /families:
+    get:
+      summary: List accessible families
+      responses:
+        "200": { description: Family list }
+    post:
+      summary: Create family
+      responses:
+        "201": { description: Family created }
+  /families/{familyId}/recipients:
+    parameters:
+      - name: familyId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List family recipients
+      responses:
+        "200": { description: Recipient list }
+    post:
+      summary: Add recipient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipientCreate" }
+      responses:
+        "201": { description: Recipient created }
+  /families/{familyId}/messages:
+    parameters:
+      - name: familyId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      summary: List family messages
+      responses:
+        "200": { description: Paginated messages }
+    post:
+      summary: Create family message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageCreate" }
+      responses:
+        "201": { description: Message created }
+  /families/{familyId}/editions:
+    parameters:
+      - name: familyId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      summary: Create publication edition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EditionCreate" }
+      responses:
+        "201": { description: Edition created }
+  /editions/{editionId}/render:
+    post:
+      summary: Queue edition render
+      parameters:
+        - name: editionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "202": { description: Render queued }
+  /editions/{editionId}/print-orders:
+    post:
+      summary: Create idempotent print order
+      parameters:
+        - name: editionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Print order created }

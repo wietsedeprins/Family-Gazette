@@ -1,0 +1,487 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AuditLog {
+  id           BigInt   @id @default(autoincrement())
+  tenantId     String?  @map("tenant_id") @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.Uuid
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String   @map("resource_id")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  users        User?    @relation(fields: [actorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("audit_logs")
+}
+
+model ChatMessage {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roomId            String      @map("room_id") @db.Uuid
+  authorId          String      @map("author_id") @db.Uuid
+  body              String
+  attachmentMediaId String?     @map("attachment_media_id") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt          DateTime?   @map("edited_at") @db.Timestamptz(6)
+  mediaAssets       MediaAsset? @relation(fields: [attachmentMediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             User        @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chatRooms         ChatRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([roomId, createdAt(sort: Desc)], map: "idx_chat_messages_room_created")
+  @@map("chat_messages")
+}
+
+model ChatRoomMember {
+  roomId    String   @map("room_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  chatRooms ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([roomId, userId])
+  @@map("chat_room_members")
+}
+
+model ChatRoom {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId        String           @map("family_id") @db.Uuid
+  name            String           @default("Familiechat")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  chatMessages    ChatMessage[]
+  chatRoomMembers ChatRoomMember[]
+  families        Family           @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("chat_rooms")
+}
+
+model EditionMessage {
+  editionId String  @map("edition_id") @db.Uuid
+  messageId String  @map("message_id") @db.Uuid
+  sortOrder Int     @default(0) @map("sort_order")
+  editions  Edition @relation(fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  messages  Message @relation(fields: [messageId], references: [id], onUpdate: NoAction)
+
+  @@id([editionId, messageId])
+  @@map("edition_messages")
+}
+
+model Edition {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId             String               @map("tenant_id") @db.Uuid
+  familyId             String               @map("family_id") @db.Uuid
+  recipientId          String               @map("recipient_id") @db.Uuid
+  publicationType      String               @map("publication_type")
+  templateId           String?              @map("template_id") @db.Uuid
+  periodStart          DateTime             @map("period_start") @db.Date
+  periodEnd            DateTime             @map("period_end") @db.Date
+  locale               String               @default("nl-BE") @db.VarChar(10)
+  status               String               @default("draft")
+  contentSnapshot      Json?                @map("content_snapshot")
+  layoutSnapshot       Json?                @map("layout_snapshot")
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  editionMessages      EditionMessage[]
+  families             Family               @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipients           Recipient            @relation(fields: [recipientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  publicationTemplates PublicationTemplate? @relation(fields: [templateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  generatedDocuments   GeneratedDocument[]
+  printOrders          PrintOrder[]
+
+  @@index([familyId, periodStart, periodEnd], map: "idx_editions_family_period")
+  @@map("editions")
+}
+
+model Family {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  name                String
+  slug                String
+  createdBy           String               @map("created_by") @db.Uuid
+  status              String               @default("active")
+  timezone            String               @default("Europe/Brussels")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  chatRooms           ChatRoom[]
+  editions            Edition[]
+  users               User                 @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  familyContributions FamilyContribution[]
+  familyMembers       FamilyMember[]
+  invitations         Invitation[]
+  messages            Message[]
+  recipients          Recipient[]
+  residentFamilyLinks ResidentFamilyLink[]
+  subscriptions       Subscription[]
+
+  @@unique([tenantId, slug])
+  @@map("families")
+}
+
+model FamilyContribution {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId    String   @map("family_id") @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  paymentId   String?  @map("payment_id") @db.Uuid
+  amountMinor BigInt   @map("amount_minor")
+  currency    String   @default("EUR") @db.Char(3)
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  families    Family   @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  payments    Payment? @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       User     @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("family_contributions")
+}
+
+model FamilyMember {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  role      String
+  status    String    @default("active")
+  joinedAt  DateTime? @map("joined_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  families  Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([familyId, userId])
+  @@index([userId], map: "idx_family_members_user")
+  @@map("family_members")
+}
+
+model GeneratedDocument {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  editionId        String   @map("edition_id") @db.Uuid
+  documentType     String   @map("document_type")
+  storageKey       String   @map("storage_key")
+  checksumSha256   String?  @map("checksum_sha256")
+  pageCount        Int?     @map("page_count")
+  fileSizeBytes    BigInt?  @map("file_size_bytes")
+  validationReport Json?    @map("validation_report")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  editions         Edition  @relation(fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("generated_documents")
+}
+
+model GiftSubscription {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subscriptionId  String       @map("subscription_id") @db.Uuid
+  purchaserUserId String?      @map("purchaser_user_id") @db.Uuid
+  recipientEmail  String       @map("recipient_email")
+  giftMessage     String?      @map("gift_message")
+  redeemTokenHash String       @unique @map("redeem_token_hash")
+  redeemedAt      DateTime?    @map("redeemed_at") @db.Timestamptz(6)
+  startsAt        DateTime?    @map("starts_at") @db.Timestamptz(6)
+  expiresAt       DateTime?    @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  users           User?        @relation(fields: [purchaserUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subscriptions   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("gift_subscriptions")
+}
+
+model Invitation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  familyId   String?   @map("family_id") @db.Uuid
+  email      String
+  role       String
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(6)
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  users      User      @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  families   Family?   @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("invitations")
+}
+
+model MediaAsset {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @map("tenant_id") @db.Uuid
+  uploadedBy       String         @map("uploaded_by") @db.Uuid
+  storageKey       String         @unique @map("storage_key")
+  originalFilename String         @map("original_filename")
+  mimeType         String         @map("mime_type")
+  sizeBytes        BigInt         @map("size_bytes")
+  width            Int?
+  height           Int?
+  checksumSha256   String?        @map("checksum_sha256")
+  processingStatus String         @default("pending") @map("processing_status")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  chatMessages     ChatMessage[]
+  tenants          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            User           @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messageMedia     MessageMedia[]
+
+  @@map("media_assets")
+}
+
+model MessageMedia {
+  messageId    String     @map("message_id") @db.Uuid
+  mediaAssetId String     @map("media_asset_id") @db.Uuid
+  sortOrder    Int        @default(0) @map("sort_order")
+  caption      String?
+  mediaAssets  MediaAsset @relation(fields: [mediaAssetId], references: [id], onUpdate: NoAction)
+  messages     Message    @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([messageId, mediaAssetId])
+  @@map("message_media")
+}
+
+model MessageTranslation {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  messageId      String   @map("message_id") @db.Uuid
+  locale         String   @db.VarChar(10)
+  translatedBody String   @map("translated_body")
+  provider       String
+  reviewStatus   String   @default("machine") @map("review_status")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  messages       Message  @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([messageId, locale])
+  @@map("message_translations")
+}
+
+model Message {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  familyId            String               @map("family_id") @db.Uuid
+  authorId            String               @map("author_id") @db.Uuid
+  messageType         String               @default("family_update") @map("message_type")
+  body                String
+  sourceLocale        String               @default("nl-BE") @map("source_locale") @db.VarChar(10)
+  status              String               @default("draft")
+  scheduledFor        DateTime?            @map("scheduled_for") @db.Timestamptz(6)
+  submittedAt         DateTime?            @map("submitted_at") @db.Timestamptz(6)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  editionMessages     EditionMessage[]
+  messageMedia        MessageMedia[]
+  messageTranslations MessageTranslation[]
+  users               User                 @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  families            Family               @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([familyId, createdAt(sort: Desc)], map: "idx_messages_family_created")
+  @@map("messages")
+}
+
+model OrganizationSite {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  name           String
+  address        Json         @default("{}")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organizations  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("organization_sites")
+}
+
+model Organization {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String             @unique @map("tenant_id") @db.Uuid
+  legalName          String             @map("legal_name")
+  registrationNumber String?            @map("registration_number")
+  billingEmail       String?            @map("billing_email")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  organizationSites  OrganizationSite[]
+  tenants            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("organizations")
+}
+
+model Payment {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subscriptionId      String?              @map("subscription_id") @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  provider            String
+  providerPaymentId   String?              @map("provider_payment_id")
+  amountMinor         BigInt               @map("amount_minor")
+  currency            String               @default("EUR") @db.Char(3)
+  status              String
+  idempotencyKey      String               @unique @map("idempotency_key")
+  paidAt              DateTime?            @map("paid_at") @db.Timestamptz(6)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  familyContributions FamilyContribution[]
+  subscriptions       Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([subscriptionId], map: "idx_payments_subscription")
+  @@map("payments")
+}
+
+model PrintOrder {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  editionId               String   @map("edition_id") @db.Uuid
+  provider                String
+  providerOrderId         String?  @map("provider_order_id")
+  productionMode          String   @map("production_mode")
+  status                  String   @default("queued")
+  idempotencyKey          String   @unique @map("idempotency_key")
+  shippingAddressSnapshot Json     @map("shipping_address_snapshot")
+  trackingCode            String?  @map("tracking_code")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  editions                Edition  @relation(fields: [editionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status], map: "idx_print_orders_status")
+  @@map("print_orders")
+}
+
+model PublicationTemplate {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String?   @map("tenant_id") @db.Uuid
+  name            String
+  publicationType String    @map("publication_type")
+  version         Int       @default(1)
+  config          Json
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  editions        Edition[]
+  tenants         Tenant?   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("publication_templates")
+}
+
+model Recipient {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  familyId            String?              @map("family_id") @db.Uuid
+  organizationId      String?              @map("organization_id") @db.Uuid
+  residentExternalRef String?              @map("resident_external_ref")
+  displayName         String               @map("display_name")
+  postalName          String?              @map("postal_name")
+  addressLine1        String?              @map("address_line1")
+  addressLine2        String?              @map("address_line2")
+  postalCode          String?              @map("postal_code")
+  city                String?
+  region              String?
+  countryCode         String               @default("BE") @map("country_code") @db.Char(2)
+  email               String?
+  preferredLocale     String               @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
+  deliveryMode        String               @default("print") @map("delivery_mode")
+  status              String               @default("active")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  editions            Edition[]
+  families            Family?              @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  residentFamilyLinks ResidentFamilyLink[]
+  subscriptions       Subscription[]
+
+  @@map("recipients")
+}
+
+model ResidentFamilyLink {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId       String    @map("recipient_id") @db.Uuid
+  familyId          String    @map("family_id") @db.Uuid
+  relationshipLabel String?   @map("relationship_label")
+  accessScope       String    @default("content") @map("access_scope")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  families          Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipients        Recipient @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([recipientId, familyId])
+  @@map("resident_family_links")
+}
+
+model Subscription {
+  id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String             @map("tenant_id") @db.Uuid
+  familyId               String?            @map("family_id") @db.Uuid
+  recipientId            String?            @map("recipient_id") @db.Uuid
+  planCode               String             @map("plan_code")
+  status                 String
+  billingInterval        String             @map("billing_interval")
+  provider               String             @default("mock")
+  providerCustomerId     String?            @map("provider_customer_id")
+  providerSubscriptionId String?            @map("provider_subscription_id")
+  currentPeriodStart     DateTime?          @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd       DateTime?          @map("current_period_end") @db.Timestamptz(6)
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  giftSubscriptions      GiftSubscription[]
+  payments               Payment[]
+  families               Family?            @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipients             Recipient?         @relation(fields: [recipientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("subscriptions")
+}
+
+model TenantMembership {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenants   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenantId, userId])
+  @@map("tenant_memberships")
+}
+
+model Tenant {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                 String
+  slug                 String                @unique
+  tenantType           String                @map("tenant_type")
+  status               String                @default("active")
+  defaultLocale        String                @default("nl-BE") @map("default_locale") @db.VarChar(10)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
+  auditLogs            AuditLog[]
+  editions             Edition[]
+  families             Family[]
+  invitations          Invitation[]
+  mediaAssets          MediaAsset[]
+  messages             Message[]
+  organizations        Organization?
+  payments             Payment[]
+  publicationTemplates PublicationTemplate[]
+  recipients           Recipient[]
+  subscriptions        Subscription[]
+  tenantMemberships    TenantMembership[]
+
+  @@map("tenants")
+}
+
+model User {
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String               @unique @db.Citext
+  passwordHash        String?              @map("password_hash")
+  displayName         String               @map("display_name")
+  phone               String?
+  preferredLocale     String               @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
+  status              String               @default("active")
+  emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz(6)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  auditLogs           AuditLog[]
+  chatMessages        ChatMessage[]
+  chatRoomMembers     ChatRoomMember[]
+  families            Family[]
+  familyContributions FamilyContribution[]
+  familyMembers       FamilyMember[]
+  giftSubscriptions   GiftSubscription[]
+  invitations         Invitation[]
+  mediaAssets         MediaAsset[]
+  messages            Message[]
+  tenantMemberships   TenantMembership[]
+
+  @@map("users")
+}
