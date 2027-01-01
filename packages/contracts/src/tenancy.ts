@@ -34,10 +34,16 @@ export const tenantSchema = z.strictObject({
   name: z.string(),
   type: z.enum(['consumer', 'care_organization', 'platform']),
   defaultLocale: z.string(),
+  /** Whether content may go to translation or AI software of another company. */
+  externalAiEnabled: z.boolean(),
   /** The role of the person who asks. */
   role: tenantRoleSchema,
 });
 export type Tenant = z.infer<typeof tenantSchema>;
+
+export const updateTenantRequestSchema = z.object({ externalAiEnabled: z.boolean() });
+export type UpdateTenantRequest = z.infer<typeof updateTenantRequestSchema>;
+
 export const tenantPageSchema = page(tenantSchema);
 export type TenantPage = z.infer<typeof tenantPageSchema>;
 

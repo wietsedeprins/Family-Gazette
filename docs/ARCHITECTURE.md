@@ -88,7 +88,7 @@ InHousePrintProvider uses a local operator queue and downloadable production pac
 
 ## 7. AI and translation
 
-AIProvider interface: suggestLayout(content, constraints), proposeHeadline(content, locale), summarizeForPreview(content). TranslationProvider: translate(text, sourceLocale, targetLocale). AI output is untrusted suggestion, never auto-published by default. Keep original content and store translation provenance, provider, timestamp and review status. Provide deterministic mock providers for tests.
+`TranslationProvider.translate` and `AiProvider.suggestLayout` are in `packages/integrations`, with deterministic mocks. Their output is an untrusted suggestion: the worker validates it, a person approves it, and nothing publishes it. The original stays as it is, and every translation keeps its source text, provider, version, times and reviewer. The worker checks the setting and the budget of the account before each call and goes on to the next provider when one fails; layout then falls back on rules in `packages/domain`. See ADR-028 to ADR-030.
 
 ## 8. Security and privacy
 

@@ -29,5 +29,14 @@ The local storage is SeaweedFS (ADR-008), and its bucket is made when it starts.
 
 In production the bucket needs: no public access, CORS that allows `PUT` from the website with the `content-type` header, a lifecycle rule that deletes `uploads/` after 2 days as a safety net, and `S3_PUBLIC_ENDPOINT` only if browsers reach it at another address than the servers.
 
+## Translation and layout help
+The worker has to run, or the work stays on `queued`. The mock translates by putting the language in front, such as `[fr-BE] Dag oma`, so nobody mistakes it for real work.
+
+- `TRANSLATION_PROVIDER` and `AI_PROVIDER`: names in the order in which they are tried, or `none`. Production refuses `mock`.
+- `ASSISTANCE_TIMEOUT`: the time for one call.
+- `ASSISTANCE_MONTHLY_BUDGET_CENTS`: what one account may cost in a calendar month. Above it, translations fail with `budget` and layout falls back on the rules.
+
+What it costs, by account: `SELECT tenant_id, purpose, outcome, count(*), sum(cost_micros) / 1e6 AS euro FROM provider_calls WHERE started_at >= date_trunc('month', now()) GROUP BY 1, 2, 3;`
+
 ## Production guidance
 Do not deploy the local compose file unchanged. Use managed PostgreSQL, private S3 storage, managed Redis, secret manager, TLS ingress, separate worker scaling, database backups, object versioning, alerting, and EU-region providers. Use a real print partner only after validating their API, print specification, service-level agreement, data-processing terms and webhook security.

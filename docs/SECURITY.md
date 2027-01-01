@@ -29,6 +29,15 @@
 - Words of the chat are in no log, no audit row and no event. The audit log records deleting, reporting, settling a report and blocking, with ids only.
 - A report keeps a copy of the reported words. Deleted messages and reports stay in the database until the retention schedule exists.
 
+## Translation and layout help
+- Only mock providers exist, and they send nothing. Before the first real one:
+  - [ ] Processor agreement, EU region and no training on content, in writing.
+  - [ ] Privacy notice updated and every existing account told, with the setting explained. It is on by default.
+  - [ ] Budget and time limit chosen for its price and speed.
+- `external_ai_enabled` is read again right before each call, so turning it off also stops work that is already queued.
+- A translation sends the text of one message. Layout help sends texts and the sizes of photos, without names, and never a photo.
+- `provider_calls` and the audit log hold ids, costs and outcomes, never words.
+
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.
 

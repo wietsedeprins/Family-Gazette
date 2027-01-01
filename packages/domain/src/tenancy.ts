@@ -4,11 +4,12 @@ export type TenantType = (typeof tenantTypes)[number];
 export const tenantRoles = ['owner', 'admin', 'editor', 'member', 'viewer', 'care_staff'] as const;
 export type TenantRole = (typeof tenantRoles)[number];
 
-export type TenantPermission = 'tenant:read' | 'members:read' | 'members:manage';
+export type TenantPermission =
+  'tenant:read' | 'members:read' | 'members:manage' | 'settings:manage';
 
 const permissions: Record<TenantRole, ReadonlySet<TenantPermission>> = {
-  owner: new Set(['tenant:read', 'members:read', 'members:manage']),
-  admin: new Set(['tenant:read', 'members:read', 'members:manage']),
+  owner: new Set(['tenant:read', 'members:read', 'members:manage', 'settings:manage']),
+  admin: new Set(['tenant:read', 'members:read', 'members:manage', 'settings:manage']),
   editor: new Set(['tenant:read', 'members:read']),
   member: new Set(['tenant:read', 'members:read']),
   viewer: new Set(['tenant:read']),

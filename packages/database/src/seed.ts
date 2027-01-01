@@ -92,6 +92,20 @@ const messages = [
   },
 ];
 
+/** In the French of Opa Marcel: one approved, one still machine work, and one not asked for yet. */
+const translations = [
+  {
+    of: 'Weet je nog, oma,',
+    translatedBody:
+      'Tu te souviens, mamie, de cet été où nous dormions tous dans une seule tente à La Panne ? J’ai retrouvé les piquets dans le garage.',
+    approvedBy: 'karim@demo.local',
+  },
+  {
+    of: 'Poes Mosterd',
+    translatedBody: 'Moutarde le chat a conquis l’appui de fenêtre. Les plantes ont déménagé.',
+  },
+];
+
 const chat = [
   { author: 'karim@demo.local', hoursAgo: 30, body: 'Wie haalt oma zondag op?' },
   { author: 'lotte@demo.local', hoursAgo: 29, body: 'Ik! Dan rijden we langs de zee.' },
@@ -192,11 +206,44 @@ try {
         }),
       });
     }
+    await seedTranslations(familyId, idOf);
   }
   await seedOrganization(idOf);
   console.log(`Seed complete: ${users.length} users, ${tenants.length} tenants`);
 } finally {
   await db.$disconnect();
+}
+
+/** Also fills in the messages that an earlier version of this seed made. */
+async function seedTranslations(familyId: string, idOf: (email: string) => string): Promise<void> {
+  if ((await db.messageTranslation.count({ where: { messages: { familyId } } })) > 0) return;
+  const now = new Date();
+  for (const { of, translatedBody, approvedBy } of translations) {
+    const message = await db.message.findFirst({
+      where: { familyId, status: 'submitted', deletedAt: null, body: { startsWith: of } },
+    });
+    if (!message) continue;
+    await db.messageTranslation.create({
+      data: {
+        messageId: message.id,
+        locale: 'fr-BE',
+        version: 1,
+        status: 'ready',
+        translatedBody,
+        sourceLocale: message.sourceLocale,
+        sourceBody: message.body,
+        provider: 'demo',
+        providerVersion: '1',
+        requestedBy: idOf('karim@demo.local'),
+        completedAt: now,
+        ...(approvedBy && {
+          reviewStatus: 'approved',
+          reviewedBy: idOf(approvedBy),
+          reviewedAt: now,
+        }),
+      },
+    });
+  }
 }
 
 /** A short conversation in which Lotte still has the last messages to read. */

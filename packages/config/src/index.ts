@@ -50,7 +50,23 @@ const storageSchema = z
   .transform((env) => ({ ...env, S3_PUBLIC_ENDPOINT: env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT }));
 
 export type StorageEnv = z.infer<typeof storageSchema>;
-export type WorkerEnv = Env & StorageEnv;
+
+/** 'first,second' is the order in which providers are tried; 'none' turns the feature off. */
+const providers = z
+  .string()
+  .transform((text) => (text === 'none' ? [] : text.split(',')))
+  .pipe(z.array(z.enum(['mock'])));
+
+const assistanceSchema = z.object({
+  TRANSLATION_PROVIDER: providers.default(['mock']),
+  AI_PROVIDER: providers.default(['mock']),
+  // How long one call to a provider may take.
+  ASSISTANCE_TIMEOUT: duration.default(20),
+  // What translations and suggestions may cost per account and calendar month.
+  ASSISTANCE_MONTHLY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000).default(500),
+});
+
+export type WorkerEnv = Env & StorageEnv & z.infer<typeof assistanceSchema>;
 
 /** 'default=10,plus=30': photos per message for each plan code. */
 const imageLimits = z
@@ -93,11 +109,20 @@ export function loadEnv(source: Source = process.env): Env {
   return parse(schema, source);
 }
 
-/** Adds the file storage, which the API and the worker share. */
+/** Adds the file storage and the providers of translations and suggestions. */
 export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
-  const env = { ...loadEnv(source), ...parse(storageSchema, source) };
+  const env = {
+    ...loadEnv(source),
+    ...parse(storageSchema, source),
+    ...parse(assistanceSchema, source),
+  };
   if (env.NODE_ENV === 'production' && env.S3_SECRET_KEY.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('S3_SECRET_KEY: uses the local-only secret in production');
+  }
+  for (const name of ['TRANSLATION_PROVIDER', 'AI_PROVIDER'] as const) {
+    if (env.NODE_ENV === 'production' && env[name].includes('mock')) {
+      throw new Error(`${name}: mock makes no real texts; use none until there is a provider`);
+    }
   }
   return env;
 }

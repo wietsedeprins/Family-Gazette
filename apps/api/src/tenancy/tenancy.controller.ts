@@ -27,6 +27,8 @@ import {
   type TenantMember,
   type TenantMemberPage,
   type TenantPage,
+  type UpdateTenantRequest,
+  updateTenantRequestSchema,
 } from '@fgos/contracts';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -69,6 +71,15 @@ export class TenancyController {
   @RequireTenant('tenant:read')
   get(@CurrentMembership() membership: Membership): Promise<Tenant> {
     return this.tenants.get(membership);
+  }
+
+  @Patch('tenants/:tenantId')
+  @RequireTenant('settings:manage')
+  update(
+    @CurrentMembership() membership: Membership,
+    @Body(new ZodPipe(updateTenantRequestSchema)) body: UpdateTenantRequest,
+  ): Promise<Tenant> {
+    return this.tenants.update(membership, body);
   }
 
   @Get('tenants/:tenantId/members')

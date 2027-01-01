@@ -6,6 +6,7 @@ interface AuditEvent {
   actorUserId?: string;
   action:
     | 'tenant.created'
+    | 'tenant.external_ai_changed'
     | 'membership.role_changed'
     | 'invitation.created'
     | 'invitation.accepted'
@@ -35,6 +36,9 @@ interface AuditEvent {
     | 'message.archived'
     | 'message.restored'
     | 'message.deleted'
+    | 'translation.approved'
+    | 'layout_suggestion.accepted'
+    | 'layout_suggestion.rejected'
     | 'chat_message.deleted'
     | 'chat_message.reported'
     | 'chat_report.resolved'
@@ -53,6 +57,8 @@ interface AuditEvent {
     | 'organization'
     | 'site'
     | 'message'
+    | 'translation'
+    | 'layout_suggestion'
     | 'chat_message'
     | 'resident_link'
     | 'resident_link_invitation'

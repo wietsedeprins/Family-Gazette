@@ -125,11 +125,27 @@ Only members of the family reach these; everyone else gets 404. A reader (`reade
 Once an edition with the message is being made, editing and deleting answer 409. Archiving still works and changes nothing in that edition.
 
 ## Translation and AI
-- `POST /messages/{messageId}/translations` `{targetLocales[]}`
-- `GET /messages/{messageId}/translations`
-- `POST /publications/layout-suggestions` `{familyId,recipientId,periodStart,periodEnd,templateId?}`
-- `POST /editions/{editionId}/ai-suggestions/{suggestionId}/accept`
-AI suggestions never overwrite source content automatically.
+Nothing here ever changes a message, and nothing counts as approved before a person says so. See ADR-028 and ADR-029.
+
+- `GET /families/{familyId}/assistance` -> `{tenantId,externalAiEnabled,canChange}`
+- `PATCH /tenants/{tenantId}` `{externalAiEnabled}` (owner or admin of the account, audited). While it is off, nothing goes to a provider and asking for a translation answers 409.
+
+Translations, readable by whoever reads the messages. Asking and reviewing is for the author of the message, an editor and an admin; `canTranslate` on a message says so.
+- `GET /families/{familyId}/translations?locale=&cursor=&limit=` -> the feed, each message with its latest translation in that language, or null
+- `GET /messages/{messageId}/translations` -> the latest version for each language
+- `POST /messages/{messageId}/translations` `{targetLocales[],again?}` -> 202, the work is queued. At most 4 languages, none of them the language of the message. What is queued or still fits stays as it is, what failed is tried again, and what is outdated gets a new version. `again` makes a new version anyway. 409 for a draft.
+- `PATCH /translations/{translationId}` `{updatedAt,body}` -> `reviewed`
+- `POST /translations/{translationId}/approve` `{updatedAt}` -> `approved`. 409 when it changed since it was read, when the message changed after it was made, or when there is a newer version.
+- `POST /translations/{translationId}/withdraw` `{updatedAt}` -> back to `reviewed`
+
+`status` is about the work (`queued`, `ready`, `failed` with `failure` `unavailable`, `disabled`, `budget` or `gone`), `reviewStatus` about the words (`machine`, `reviewed`, `approved`). `outdated` means that the message changed since.
+
+Layout suggestions, for an editor and an admin:
+- `POST /families/{familyId}/layout-suggestions` `{recipientId,periodStart,periodEnd}` -> 202, both days included and at most a year. 409 when there are no messages.
+- `GET /families/{familyId}/layout-suggestions?recipientId=` -> `{run}`, the latest for that recipient, or null. Each suggestion is a `template`, `grouping`, `crop` or `headline`.
+- `POST /layout-suggestions/{suggestionId}/accept` and `/reject` -> the run. 409 when the run is `outdated`, or when a headline no longer stands in the message or its approved translation.
+
+Accepting records a choice. Composing an edition with it is Sprint 7.
 
 ## Chat
 Every family has one room. Whoever is an active member of the family reaches it, and nobody else; a reader (`reader`) reads along. Membership is checked on every request, so someone who is removed is out at once. Care staff have no access, see ADR-025.
