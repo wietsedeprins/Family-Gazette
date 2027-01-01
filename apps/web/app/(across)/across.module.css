@@ -1,0 +1,660 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--noon);
+  color: var(--night);
+}
+
+.page :focus-visible {
+  outline-color: var(--night);
+}
+
+/* A house on either side, as high as the conversation is long. */
+.street {
+  --strip: clamp(62px, 15.6vw, 200px);
+  --window: clamp(54px, 9.8vw, 126px);
+  --roof: 90px;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  /* Older messages come in above; the page itself keeps its place. */
+  overflow-anchor: none;
+}
+
+.street::before,
+.street::after {
+  position: absolute;
+  top: calc(var(--roof) + var(--strip) - 2px);
+  bottom: 0;
+  left: 0;
+  width: var(--strip);
+  background: var(--brick);
+  content: '';
+}
+
+.street::after {
+  right: 0;
+  left: auto;
+  background: var(--door);
+}
+
+/* The link back is on a line of its own here. */
+@media (max-width: 440px) {
+  .street {
+    --roof: 136px;
+  }
+}
+
+.gable {
+  position: absolute;
+  top: var(--roof);
+  left: 0;
+  width: var(--strip);
+  height: auto;
+}
+
+.gable + .gable {
+  right: 0;
+  left: auto;
+}
+
+.top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding-bottom: 34px;
+  text-align: center;
+}
+
+.top > :not(header) {
+  max-width: calc(100% - 2 * var(--strip) - 12px);
+  overflow-wrap: anywhere;
+}
+
+.top h1 {
+  font-size: clamp(1.9rem, 5.4vw, 4.25rem);
+  line-height: 1.05;
+  overflow-wrap: normal;
+}
+
+.top p a,
+.quiet a {
+  display: inline-block;
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.readers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+.faces {
+  display: flex;
+  padding-left: 10px;
+}
+
+.faces > span {
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  overflow: hidden;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--lamp);
+}
+
+/* Only the face, not the window around it. */
+.faces img {
+  display: block;
+  width: 76px;
+  height: auto;
+  margin: -14px 0 0 -19px;
+}
+
+/* Above the walls: a long bubble reaches over the house on the other side. */
+.talk {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+  margin: 0;
+  padding: 16px 0 8px;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.row[data-mine] {
+  flex-direction: row-reverse;
+}
+
+.row > img {
+  flex: none;
+  width: var(--window);
+  height: auto;
+  margin-inline: calc((var(--strip) - var(--window)) / 2);
+}
+
+.row > .opposite {
+  display: none;
+}
+
+.said {
+  --said: var(--paper);
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px 0 20px;
+}
+
+[data-lit] > .said {
+  --said: var(--lamp);
+}
+
+[data-mine] > .said {
+  justify-content: flex-end;
+  padding: 0 20px 0 4px;
+}
+
+/* The tail of the bubble, at the height of the face. */
+.said:has(.bubble)::before {
+  position: absolute;
+  top: calc(var(--window) * 0.34);
+  left: 2px;
+  width: 19px;
+  height: 24px;
+  background: var(--said);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  content: '';
+}
+
+[data-mine] > .said:has(.bubble)::before {
+  right: 2px;
+  left: auto;
+  clip-path: polygon(100% 50%, 0 0, 0 100%);
+}
+
+.bubble {
+  min-width: 0;
+  max-width: 520px;
+  min-height: calc(var(--window) * 0.34 + 42px);
+  padding: 11px clamp(12px, 1.4vw, 18px) 9px;
+  border-radius: 18px;
+  background: var(--said);
+  overflow-wrap: anywhere;
+}
+
+.words {
+  font-size: clamp(1.06rem, 1.6vw, 1.25rem);
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+.photo {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  max-width: 484px;
+  height: auto;
+  max-height: 60vh;
+  background: var(--noon);
+  object-fit: cover;
+}
+
+.by {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.more {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -10px -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.small {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.small:disabled {
+  background: var(--cobble);
+  cursor: progress;
+}
+
+.edit,
+.remark textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--night);
+  border-radius: 10px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+  resize: vertical;
+}
+
+.edit {
+  min-width: min(300px, 100%);
+}
+
+.gone {
+  padding: 6px 2px;
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.day {
+  align-self: center;
+  max-width: calc(100% - 2 * var(--strip));
+  font-weight: 800;
+  text-align: center;
+}
+
+.new,
+.pill {
+  align-self: center;
+  max-width: calc(100% - 2 * var(--strip, 20px));
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--night);
+  color: var(--paper);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.pill {
+  position: relative;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.pill:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiet {
+  position: relative;
+  max-width: calc(100% - 2 * var(--strip) - 24px);
+  padding-block: 20px;
+  font-size: 1.19rem;
+  text-align: center;
+}
+
+.end {
+  width: 1px;
+  height: 20px;
+}
+
+/* On a phone the house on the other side stays in sight. */
+@media (max-width: 719px) {
+  .talk .bubble {
+    max-width: calc(100% - 22px);
+  }
+}
+
+@media (min-width: 720px) {
+  .row > .opposite {
+    display: block;
+  }
+
+  .said {
+    padding-inline: 28px;
+  }
+
+  [data-mine] > .said {
+    padding-inline: 28px;
+  }
+
+  .said:has(.bubble)::before {
+    left: 10px;
+  }
+
+  [data-mine] > .said:has(.bubble)::before {
+    right: 10px;
+    left: auto;
+  }
+}
+
+/* The cobbles between the houses, always within reach. */
+.cobbles {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 14px clamp(12px, 3vw, 24px) max(16px, env(safe-area-inset-bottom));
+  border-top: 12px solid #fff4df;
+  background: #8fa3c2 url('/drawings/cobbles.svg') 0 0 / 46px 26px;
+}
+
+.slab {
+  max-width: 780px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #fff4df;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 780px;
+}
+
+.bar {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.camera {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.camera input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.camera:has(:focus-visible) {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+.bar textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  max-height: 30vh;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.bar textarea::placeholder {
+  color: var(--dusk);
+  opacity: 1;
+}
+
+.bar button {
+  flex: none;
+  min-height: 54px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bar button:disabled {
+  background: var(--cobble);
+  cursor: default;
+}
+
+.wide {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .wide {
+    display: inline;
+  }
+
+  .narrow {
+    display: none;
+  }
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 8px 14px 8px 8px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.chosen img {
+  width: 64px;
+  height: 64px;
+  background: var(--noon);
+  object-fit: cover;
+}
+
+.chosen p {
+  flex: 1;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Reporting: the window it came from, and a sheet below. */
+.report {
+  --strip: 112px;
+  --window: 98px;
+
+  width: min(100vw, 520px);
+  max-width: none;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(90deg, var(--brick) 112px, var(--noon) 112px);
+  color: var(--night);
+}
+
+.report::backdrop {
+  background: rgb(23 53 95 / 70%);
+}
+
+.about {
+  margin: 0;
+  padding: 28px 12px 28px 0;
+  list-style: none;
+}
+
+.about .opposite {
+  display: none;
+}
+
+.about .words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-top: 12px solid var(--paper);
+  background: #fff4df;
+}
+
+.sheet h2 {
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+
+.sheet fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sheet legend,
+.remark {
+  padding: 0 0 10px;
+  font-weight: 800;
+}
+
+.remark textarea {
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+.sheet fieldset label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sheet fieldset label:has(:checked) {
+  background: var(--night);
+  color: var(--paper);
+}
+
+.sheet input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--mailbox);
+}
+
+.sheet > button:last-child:not(:first-of-type) {
+  align-self: center;
+}
+
+/* For an admin. */
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px solid var(--night);
+}
+
+.writers {
+  padding: 30px clamp(16px, 4vw, 40px) 56px;
+  border-top: 12px solid var(--paper);
+  background: #fff4df;
+}
+
+.writers > div {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.writers h2 {
+  padding-bottom: 8px;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.writers ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.writers li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}

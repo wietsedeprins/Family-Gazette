@@ -1,4 +1,5 @@
 import {
+  chatRoomPageSchema,
   describeProblem,
   type Family,
   type FamilyInvitation,
@@ -22,6 +23,8 @@ export interface Street {
   recipients: Recipient[];
   linked: LinkedResident[];
   invitations: FamilyInvitation[];
+  /** What others said across the street since the last visit. */
+  unread: number;
 }
 
 const nothing = { ok: true, data: { items: [], nextCursor: null } } as const;
@@ -41,7 +44,7 @@ export function useFamily(familyId: string) {
     if (!family.ok) return refused(family);
     const manages = family.data.role === 'family_admin';
     const seesAddresses = manages || family.data.role === 'editor';
-    const [members, recipients, linked, invitations] = await Promise.all([
+    const [members, recipients, linked, invitations, rooms] = await Promise.all([
       client.request(`${path}/members?limit=100`, { schema: familyMemberPageSchema }),
       seesAddresses
         ? client.request(`${path}/recipients?limit=100`, { schema: recipientPageSchema })
@@ -52,11 +55,13 @@ export function useFamily(familyId: string) {
       manages
         ? client.request(`${path}/invitations?limit=100`, { schema: familyInvitationPageSchema })
         : nothing,
+      client.request(`${path}/chat/rooms`, { schema: chatRoomPageSchema }),
     ]);
     if (!members.ok) return refused(members);
     if (!recipients.ok) return refused(recipients);
     if (!linked.ok) return refused(linked);
     if (!invitations.ok) return refused(invitations);
+    if (!rooms.ok) return refused(rooms);
     setProblem(undefined);
     setStreet({
       family: family.data,
@@ -64,6 +69,7 @@ export function useFamily(familyId: string) {
       recipients: [...recipients.data.items],
       linked: [...linked.data.items],
       invitations: [...invitations.data.items],
+      unread: rooms.data.items[0]?.unreadCount ?? 0,
     });
   }, [client, familyId]);
 

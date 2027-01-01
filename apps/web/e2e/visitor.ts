@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 
 const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
 export const password = 'een-lang-wachtwoord';
@@ -11,10 +11,10 @@ export function newAddress() {
   return { 'x-forwarded-for': `10.${part()}.${part()}.${part()}` };
 }
 
-export async function register(page: Page): Promise<string> {
+export async function register(page: Page, name = 'Lotte Peeters'): Promise<string> {
   const email = `${randomUUID()}@voorbeeld.be`;
   await page.goto('/account-maken');
-  await page.getByLabel('Van').fill('Lotte Peeters');
+  await page.getByLabel('Van').fill(name);
   await page.getByLabel('E-mailadres').fill(email);
   await page.getByLabel(/^Wachtwoord/).fill(password);
   await page.getByRole('button', { name: 'Post mijn kaart' }).click();
@@ -50,4 +50,25 @@ export async function mailedLink(page: Page, email: string): Promise<string> {
   const message = await page.request.get(`${mailpit}/api/v1/message/${messages[0]?.ID}`);
   const { Text } = (await message.json()) as { Text: string };
   return Text.match(/\/uitnodiging\/\S+/)?.[0] ?? '';
+}
+
+/** Someone else, with a role in the family, in a browser of their own. */
+export async function join(
+  page: Page,
+  browser: Browser,
+  family: string,
+  role: string,
+  name?: string,
+): Promise<Page> {
+  const guest = await (await browser.newContext({ extraHTTPHeaders: newAddress() })).newPage();
+  const email = await register(guest, name);
+  await page.goto(`${family}/uitnodigen`);
+  await page.getByLabel('E-mailadres').fill(email);
+  await page.getByLabel(role).check();
+  await page.getByRole('button', { name: 'Verstuur de uitnodiging' }).click();
+  await expect(page.getByRole('status')).toHaveText('De uitnodiging is onderweg.');
+  await guest.goto(await mailedLink(page, email));
+  await guest.getByRole('button', { name: /^Ik / }).click();
+  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/De straat van/);
+  return guest;
 }

@@ -1,5 +1,5 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { fits, mailedLink, newAddress, password, register } from './visitor';
+import { expect, type Page, test } from '@playwright/test';
+import { fits, join, newAddress, password, register } from './visitor';
 
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(newAddress()));
 
@@ -32,21 +32,6 @@ async function post(page: Page, text: string) {
   await words(page).fill(text);
   await hang(page).click();
   await expect(card(page, text)).toBeVisible();
-}
-
-/** Someone else, with a role in the family, in a browser of their own. */
-async function join(page: Page, browser: Browser, line: string, role: string): Promise<Page> {
-  const guest = await (await browser.newContext({ extraHTTPHeaders: newAddress() })).newPage();
-  const email = await register(guest);
-  await page.goto(line.replace('/berichten', '/uitnodigen'));
-  await page.getByLabel('E-mailadres').fill(email);
-  await page.getByLabel(role).check();
-  await page.getByRole('button', { name: 'Verstuur de uitnodiging' }).click();
-  await expect(page.getByRole('status')).toHaveText('De uitnodiging is onderweg.');
-  await guest.goto(await mailedLink(page, email));
-  await guest.getByRole('button', { name: /^Ik / }).click();
-  await expect(guest.getByRole('heading', { level: 1 })).toHaveText(/De straat van/);
-  return guest;
 }
 
 test('a message with photos: hung up, changed, taken down, put back and deleted', async ({
@@ -100,7 +85,7 @@ test('a draft stays in the basket of its author; a reader only looks', async ({
   browser,
 }) => {
   const { line } = await openLine(page);
-  const reader = await join(page, browser, line, 'Leest alleen mee');
+  const reader = await join(page, browser, line.replace('/berichten', ''), 'Leest alleen mee');
   await page.goto(`${line}/nieuw`);
   await words(page).fill('Weet je nog, die zomer');
   await page.getByRole('button', { name: 'Bewaar als klad' }).click();

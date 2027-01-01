@@ -2,6 +2,7 @@ import {
   daysLeft,
   deliveryModeTexts,
   describeExpiry,
+  describeUnread,
   familyInvitationPageSchema,
   familyRoleDescriptions,
   linkedResidentPageSchema,
@@ -18,6 +19,7 @@ import {
   resumeDelivery,
   revokeInvitation,
 } from '../../../../lib/family-actions';
+import { loadRoom } from '../../../../lib/chat-api';
 import { load, loadFamily, loadMembers, loadUser } from '../../../../lib/family-api';
 import { ActionButton } from '../../action-button';
 import { Flat, House, initials, StreetHeader } from '../../street-page';
@@ -42,9 +44,10 @@ export default async function FamilyPage(props: {
   const seesAddresses = manages || family.role === 'editor';
   const base = `/families/${family.id}`;
   const none = { items: [], nextCursor: null };
-  const [user, members, recipients, linked, archived, invitations] = await Promise.all([
+  const [user, members, room, recipients, linked, archived, invitations] = await Promise.all([
     loadUser(),
     loadMembers(family.id),
+    loadRoom(family.id),
     seesAddresses ? load(`${base}/recipients?limit=100`, recipientPageSchema) : none,
     seesAddresses ? load(`${base}/residents?limit=100`, linkedResidentPageSchema) : none,
     manages ? load(`${base}/recipients?limit=100&status=archived`, recipientPageSchema) : none,
@@ -69,6 +72,10 @@ export default async function FamilyPage(props: {
           <p className={styles.toLine}>
             <Link href={`${base}/berichten`} className={styles.button}>
               Kijk wat er aan de waslijn hangt
+            </Link>
+            <Link href={`${base}/over-de-straat`} className={styles.across}>
+              Praat over de straat
+              {room.unreadCount > 0 && <span>{describeUnread(room.unreadCount)}</span>}
             </Link>
           </p>
           {family.status !== 'active' && (
