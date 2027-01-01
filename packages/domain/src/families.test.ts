@@ -17,6 +17,9 @@ it.each<[FamilyPermission, string[]]>([
   ['recipients:manage', ['family_admin']],
   ['messages:read', ['family_admin', 'editor', 'contributor', 'reader']],
   ['messages:write', ['family_admin', 'editor', 'contributor']],
+  ['chat:read', ['family_admin', 'editor', 'contributor', 'reader']],
+  ['chat:write', ['family_admin', 'editor', 'contributor']],
+  ['chat:moderate', ['family_admin']],
 ])('%s belongs to %j', (permission, roles) => {
   expect(familyRoles.filter((role) => hasFamilyPermission(role, permission))).toEqual(roles);
 });

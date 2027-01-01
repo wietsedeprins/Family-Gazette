@@ -141,7 +141,8 @@ export class MediaService {
         familyId,
         OR: [
           // Before it is in a message, and in a draft, a photo belongs to whoever uploaded it.
-          { uploadedBy: userId, messageMedia: null },
+          { uploadedBy: userId, messageMedia: null, chatMessage: null },
+          { chatMessage: { deletedAt: null } },
           {
             messageMedia: {
               messages: {

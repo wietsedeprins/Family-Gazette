@@ -92,6 +92,13 @@ const messages = [
   },
 ];
 
+const chat = [
+  { author: 'karim@demo.local', hoursAgo: 30, body: 'Wie haalt oma zondag op?' },
+  { author: 'lotte@demo.local', hoursAgo: 29, body: 'Ik! Dan rijden we langs de zee.' },
+  { author: 'karim@demo.local', hoursAgo: 3, body: 'Neem een sjaal mee. Het waait daar nogal.' },
+  { author: 'karim@demo.local', hoursAgo: 2, body: 'En handdoeken. Voor de hond, niet voor oma.' },
+];
+
 const sites = [
   {
     name: 'Lindehof',
@@ -164,6 +171,7 @@ try {
         create: { familyId, userId, role, joinedAt: new Date() },
       });
     }
+    await seedChat(familyId, idOf);
     if ((await db.recipient.count({ where: { familyId } })) === 0) {
       await db.recipient.createMany({
         data: recipients.map((r) => ({ tenantId, familyId, ...r })),
@@ -189,6 +197,30 @@ try {
   console.log(`Seed complete: ${users.length} users, ${tenants.length} tenants`);
 } finally {
   await db.$disconnect();
+}
+
+/** A short conversation in which Lotte still has the last messages to read. */
+async function seedChat(familyId: string, idOf: (email: string) => string): Promise<void> {
+  const room = await db.chatRoom.upsert({
+    where: { familyId },
+    update: {},
+    create: { familyId },
+  });
+  if (room.lastRevision > 0) return;
+  await db.chatMessage.createMany({
+    data: chat.map(({ author, hoursAgo, body }, index) => ({
+      roomId: room.id,
+      authorId: idOf(author),
+      body,
+      sequence: index + 1,
+      revision: index + 1,
+      createdAt: new Date(Date.now() - hoursAgo * 60 * 60 * 1000),
+    })),
+  });
+  await db.chatRoom.update({ where: { id: room.id }, data: { lastRevision: chat.length } });
+  await db.chatRoomMember.create({
+    data: { roomId: room.id, userId: idOf('lotte@demo.local'), lastReadSequence: 2 },
+  });
 }
 
 /** Two sites with residents, and Familie Peeters already linked to one of them. */

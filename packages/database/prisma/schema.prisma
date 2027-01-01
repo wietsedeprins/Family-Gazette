@@ -27,14 +27,21 @@ model ChatMessage {
   roomId            String      @map("room_id") @db.Uuid
   authorId          String      @map("author_id") @db.Uuid
   body              String
-  attachmentMediaId String?     @map("attachment_media_id") @db.Uuid
+  attachmentMediaId String?     @unique(map: "uq_chat_messages_attachment") @map("attachment_media_id") @db.Uuid
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   editedAt          DateTime?   @map("edited_at") @db.Timestamptz(6)
+  sequence          Int
+  revision          Int
+  clientMessageId   String?     @map("client_message_id") @db.Uuid
+  deletedAt         DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  chatReports       ChatReport[]
   mediaAssets       MediaAsset? @relation(fields: [attachmentMediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users             User        @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   chatRooms         ChatRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([roomId, createdAt(sort: Desc)], map: "idx_chat_messages_room_created")
+  @@unique([roomId, sequence], map: "uq_chat_messages_sequence")
+  @@unique([roomId, revision], map: "uq_chat_messages_revision")
+  @@unique([roomId, authorId, clientMessageId], map: "uq_chat_messages_client")
   @@map("chat_messages")
 }
 
@@ -42,17 +49,41 @@ model ChatRoomMember {
   roomId    String   @map("room_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastReadSequence Int? @map("last_read_sequence")
+  blockedAt DateTime? @map("blocked_at") @db.Timestamptz(6)
+  blockedBy String?   @map("blocked_by") @db.Uuid
+  blocker   User?     @relation("ChatBlocker", fields: [blockedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   chatRooms ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User     @relation("ChatMember", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([roomId, userId])
   @@map("chat_room_members")
 }
 
+model ChatReport {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  messageId    String      @map("message_id") @db.Uuid
+  reporterId   String      @map("reporter_id") @db.Uuid
+  reason       String
+  note         String?
+  reportedBody String      @map("reported_body")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  outcome      String?
+  resolvedAt   DateTime?   @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy   String?     @map("resolved_by") @db.Uuid
+  chatMessages ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reporter     User        @relation("ChatReporter", fields: [reporterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  resolver     User?       @relation("ChatReportResolver", fields: [resolvedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([messageId, reporterId], map: "uq_chat_reports_reporter")
+  @@map("chat_reports")
+}
+
 model ChatRoom {
   id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  familyId        String           @map("family_id") @db.Uuid
+  familyId        String           @unique(map: "uq_chat_rooms_family") @map("family_id") @db.Uuid
   name            String           @default("Familiechat")
+  lastRevision    Int              @default(0) @map("last_revision")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   chatMessages    ChatMessage[]
   chatRoomMembers ChatRoomMember[]
@@ -110,7 +141,7 @@ model Family {
   timezone            String               @default("Europe/Brussels")
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
-  chatRooms           ChatRoom[]
+  chatRoom            ChatRoom?
   editions            Edition[]
   users               User                 @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -226,7 +257,7 @@ model MediaAsset {
   rejectionReason  String?        @map("rejection_reason")
   familyId         String         @map("family_id") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  chatMessages     ChatMessage[]
+  chatMessage      ChatMessage?
   tenants          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users            User           @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   messageMedia     MessageMedia?
@@ -586,7 +617,10 @@ model User {
   updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
   auditLogs               AuditLog[]
   chatMessages            ChatMessage[]
-  chatRoomMembers         ChatRoomMember[]
+  chatRoomMembers         ChatRoomMember[]         @relation("ChatMember")
+  chatBlocks              ChatRoomMember[]         @relation("ChatBlocker")
+  chatReports             ChatReport[]             @relation("ChatReporter")
+  resolvedChatReports     ChatReport[]             @relation("ChatReportResolver")
   families                Family[]
   familyContributions     FamilyContribution[]
   familyMembers           FamilyMember[]
