@@ -198,6 +198,7 @@
 
 .plate a {
   display: inline-block;
+  margin-right: 18px;
   padding: 8px 0;
   color: inherit;
   font-weight: 800;

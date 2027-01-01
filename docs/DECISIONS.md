@@ -119,3 +119,10 @@ The worker calls every provider through `apps/worker/src/providers.ts`: the sett
 `external_ai_enabled` is on for a new account, because the sprint pack asks for a setting to turn it off. That is harmless as long as only the mock exists. Before a real provider is switched on, existing accounts have to be told first; see `SECURITY.md`. Production refuses the mock and accepts `none`.
 
 When all attempts are used up, the row ends on `failed` with a reason, and asking again tries again. Every hour the worker also releases work that Redis lost.
+
+## ADR-031: Het straatnaambord is the design of translations and layout help
+Every text is an enamel street sign on a wall. Blue with four screws is what someone wrote or approved; yellow, a little crooked and on one screw, is what software made and may still come down. Colour is never the only sign: each one says who made it and what it waits for. Layout suggestions are yellow signposts on the pavement. Colours and screws are in `packages/design`, flat, so an approved translation can hang as the same blue sign in the printed gazette, with the original below it. An unapproved one is never printed.
+
+Two ways lead to the signs. "Krant klaarmaken" at a house is for whoever composes the gazette and adds the layout. "Vertalingen" at the washing line is for everyone who reads along, because an author may translate and approve their own message without seeing any address.
+
+The preview shows photos and the headline, and lines instead of words, so nobody takes it for the final page. A page that waits for the worker asks again after one second and then ever more slowly, up to fifteen seconds.

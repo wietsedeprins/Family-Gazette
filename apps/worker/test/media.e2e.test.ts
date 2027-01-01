@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
 import { loadWorkerEnv, type WorkerEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
 import { PROCESS_MEDIA, uploadKey, variantKey } from '@fgos/domain';
@@ -41,6 +42,16 @@ afterAll(async () => {
 const heic = () => readFileSync('test/fixtures/zee.heic');
 const picture = (width = 2_000, height = 1_000) =>
   sharp({ create: { width, height, channels: 3, background: '#2f7d6b' } });
+
+/** A small PNG that says it is large, as a decompression bomb does. Making a real one takes seconds. */
+function claiming(png: Buffer, width: number, height: number): Buffer {
+  const changed = Buffer.from(png);
+  // The header chunk: its name at 12, both sizes at 16 and 20, and its checksum at 29.
+  changed.writeUInt32BE(width, 16);
+  changed.writeUInt32BE(height, 20);
+  changed.writeUInt32BE(crc32(changed.subarray(12, 29)), 29);
+  return changed;
+}
 
 /** A photo as it is after the API accepted it. */
 async function uploaded(body: Uint8Array, mimeType = 'image/jpeg', change: object = {}) {
@@ -140,7 +151,7 @@ describe('refusing', () => {
   it('stops at files that are broken, too small or too large', async () => {
     const small = await picture(400, 199).jpeg().toBuffer();
     expect(await rejectionOf(await uploaded(small))).toBe('bad_dimensions');
-    const bomb = await picture(12_000, 7_000).png({ compressionLevel: 1 }).toBuffer();
+    const bomb = claiming(await picture(400, 300).png().toBuffer(), 12_000, 7_000);
     expect(await rejectionOf(await uploaded(bomb, 'image/png'))).toBe('bad_dimensions');
     const broken = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500, 7)]);
     expect(await rejectionOf(await uploaded(broken))).toBe('unreadable');
