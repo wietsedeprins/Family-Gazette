@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { loadApiEnv, loadEnv } from './index.js';
+import { loadApiEnv, loadEnv, loadWorkerEnv } from './index.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:s3cret@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+};
+
+const storage = {
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_REGION: 'eu-west-1',
+  S3_BUCKET: 'krant',
+  S3_ACCESS_KEY: 'sleutel',
+  S3_SECRET_KEY: 'geheim',
 };
 
 describe('loadEnv', () => {
@@ -31,8 +39,33 @@ describe('loadEnv', () => {
   });
 });
 
+describe('loadWorkerEnv', () => {
+  it('uses one address for the storage unless told otherwise', () => {
+    const env = { ...valid, ...storage, S3_FORCE_PATH_STYLE: 'true' };
+    expect(loadWorkerEnv(env)).toMatchObject({
+      S3_PUBLIC_ENDPOINT: 'http://localhost:9000',
+      S3_FORCE_PATH_STYLE: true,
+    });
+    const S3_PUBLIC_ENDPOINT = 'https://files.voorbeeld.be';
+    expect(loadWorkerEnv({ ...env, S3_PUBLIC_ENDPOINT })).toMatchObject({ S3_PUBLIC_ENDPOINT });
+  });
+
+  it('refuses the local storage key in production', () => {
+    const env = { ...valid, ...storage, NODE_ENV: 'production', S3_SECRET_KEY: 'change_me' };
+    expect(() => loadWorkerEnv(env)).toThrow(/S3_SECRET_KEY/);
+  });
+});
+
 describe('loadApiEnv', () => {
-  const api = { ...valid, JWT_ACCESS_SECRET: 'x'.repeat(32) };
+  it('reads the number of photos per plan', () => {
+    const IMAGES_PER_MESSAGE = 'default=10,plus=30';
+    expect(loadApiEnv({ ...api, IMAGES_PER_MESSAGE }).IMAGES_PER_MESSAGE.get('plus')).toBe(30);
+    for (const wrong of ['plus=30', 'default=101', 'default']) {
+      expect(() => loadApiEnv({ ...api, IMAGES_PER_MESSAGE: wrong })).toThrow(/IMAGES_PER_MESSAGE/);
+    }
+  });
+
+  const api = { ...valid, ...storage, JWT_ACCESS_SECRET: 'x'.repeat(32) };
 
   it('reads durations as seconds', () => {
     expect(loadApiEnv({ ...api, REFRESH_TOKEN_TTL: '7d' })).toMatchObject({
@@ -43,7 +76,7 @@ describe('loadApiEnv', () => {
   });
 
   it('needs a long signing secret', () => {
-    expect(() => loadApiEnv(valid)).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => loadApiEnv({ ...valid, ...storage })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() => loadApiEnv({ ...api, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
   });
 

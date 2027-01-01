@@ -39,6 +39,10 @@ The seed creates demo accounts for local use, all with the password `ochtendrond
 Familie Peeters has three recipients: one on paper, one digital, and one both. Invitations arrive in
 Mailpit, at http://localhost:8025.
 
+The family also has a few messages and a draft of Lotte, without photos. Photos that you add are kept
+in the local storage and need the worker, which `pnpm dev` starts. See
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#photos).
+
 Huize Linde has two sites, Lindehof with four residents and Ter Beke with two. Familie Peeters is
 linked to Jeanne Peeters in Lindehof.
 

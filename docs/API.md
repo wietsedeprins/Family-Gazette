@@ -108,14 +108,21 @@ An organization cannot look up families. It invites an e-mail address, and a fam
 `organizationMayPrint` has no default: a link alone never lets the organization print or hand out what a family writes. Either side can end a link, which takes effect with the next request. A new link needs a new invitation and a new consent; the earlier record stays.
 
 ## Media and content
-- `POST /media/upload-intents` `{filename,mimeType,sizeBytes,checksum?}` -> signed upload URL + mediaAssetId
-- `POST /media/{mediaId}/complete`
-- `GET /families/{familyId}/messages?cursor=&limit=`
-- `POST /families/{familyId}/messages` `{body,messageType,sourceLocale,mediaIds[]}`
+Only members of the family reach these; everyone else gets 404. A reader (`reader`) can only look.
+
+- `GET /families/{familyId}/content-limits` -> photos per message for this plan, largest file, accepted types
+- `POST /families/{familyId}/media` `{filename,mimeType,sizeBytes,checksum?}` -> `{mediaId,uploadUrl,headers,expiresAt}`. Send the file with one `PUT` to `uploadUrl`, with exactly those headers.
+- `POST /media/{mediaId}/complete` checks the size, the checksum and the first bytes, and queues the photo. Repeating it changes nothing; on a `failed` photo it tries again.
+- `GET /media/{mediaId}` -> `status` `pending`, `processing`, `ready`, `rejected` (with a `rejection`) or `failed`. Ask again until it is one of the last three. `thumbnailUrl` and `displayUrl` expire.
+- `GET /families/{familyId}/messages?status=&cursor=&limit=`: `submitted` (default), `archived`, or `draft` for your own drafts. Newest first.
+- `POST /families/{familyId}/messages` `{body?,messageType?,sourceLocale?,mediaIds?}` makes a draft; it needs a text or a photo. Photos keep the order of `mediaIds`.
 - `GET /messages/{messageId}`
-- `PATCH /messages/{messageId}` `{body?,mediaIds?}`
-- `POST /messages/{messageId}/submit`
-- `DELETE /messages/{messageId}` (soft delete; reject if included in immutable edition unless explicit correction workflow)
+- `PATCH /messages/{messageId}` `{updatedAt,body?,messageType?,sourceLocale?,mediaIds?}`, by the author only. 409 when it changed since `updatedAt`.
+- `POST /messages/{messageId}/submit`: 409 while a photo is not ready
+- `POST /messages/{messageId}/archive` and `/restore`, by the author, an editor or an admin
+- `DELETE /messages/{messageId}`, by the author or an admin. A soft delete.
+
+Once an edition with the message is being made, editing and deleting answer 409. Archiving still works and changes nothing in that edition.
 
 ## Translation and AI
 - `POST /messages/{messageId}/translations` `{targetLocales[]}`

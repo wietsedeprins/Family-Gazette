@@ -124,16 +124,83 @@ components:
       required: [token]
       properties:
         token: { type: string }
+    MessageType: { type: string, enum: [family_update, birthday, memory, pet] }
     MessageCreate:
       type: object
-      required: [body, sourceLocale]
+      description: Needs a body or at least one photo
       properties:
-        body: { type: string, minLength: 1, maxLength: 10000 }
-        messageType: { type: string, default: family_update }
-        sourceLocale: { type: string, example: nl-BE }
-        mediaIds:
-          type: array
-          items: { type: string, format: uuid }
+        body: { type: string, maxLength: 5000, default: "" }
+        messageType: { $ref: "#/components/schemas/MessageType" }
+        sourceLocale: { type: string, default: nl-BE }
+        mediaIds: { type: array, uniqueItems: true, maxItems: 100, items: { type: string, format: uuid } }
+    MessageUpdate:
+      type: object
+      required: [updatedAt]
+      minProperties: 2
+      properties:
+        updatedAt: { type: string, format: date-time }
+        body: { type: string, maxLength: 5000 }
+        messageType: { $ref: "#/components/schemas/MessageType" }
+        sourceLocale: { type: string }
+        mediaIds: { type: array, uniqueItems: true, maxItems: 100, items: { type: string, format: uuid } }
+    Message:
+      type: object
+      required: [id, familyId, authorName, messageType, body, sourceLocale, status, submittedAt, createdAt, updatedAt, media, canEdit, canArchive, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        authorName: { type: string }
+        messageType: { $ref: "#/components/schemas/MessageType" }
+        body: { type: string }
+        sourceLocale: { type: string }
+        status: { type: string, enum: [draft, submitted, archived] }
+        submittedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        media: { type: array, items: { $ref: "#/components/schemas/Media" } }
+        canEdit: { type: boolean }
+        canArchive: { type: boolean }
+        canDelete: { type: boolean }
+    MessagePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Message" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    ContentLimits:
+      type: object
+      required: [imagesPerMessage, maxUploadBytes, mimeTypes]
+      properties:
+        imagesPerMessage: { type: integer }
+        maxUploadBytes: { type: integer }
+        mimeTypes: { type: array, items: { type: string, enum: [image/jpeg, image/png, image/heic] } }
+    UploadCreate:
+      type: object
+      required: [filename, mimeType, sizeBytes]
+      properties:
+        filename: { type: string, minLength: 1, maxLength: 255 }
+        mimeType: { type: string, enum: [image/jpeg, image/png, image/heic] }
+        sizeBytes: { type: integer, minimum: 1 }
+        checksum: { type: string, pattern: "^[0-9a-f]{64}$", description: SHA-256 in hexadecimal }
+    UploadIntent:
+      type: object
+      required: [mediaId, uploadUrl, headers, expiresAt]
+      properties:
+        mediaId: { type: string, format: uuid }
+        uploadUrl: { type: string, format: uri }
+        headers: { type: object, additionalProperties: { type: string } }
+        expiresAt: { type: string, format: date-time }
+    Media:
+      type: object
+      required: [id, status, rejection, width, height, thumbnailUrl, displayUrl]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, processing, ready, rejected, failed] }
+        rejection: { type: [string, "null"], enum: [unsupported, size_mismatch, checksum_mismatch, bad_dimensions, unreadable, null] }
+        width: { type: [integer, "null"] }
+        height: { type: [integer, "null"] }
+        thumbnailUrl: { type: [string, "null"], format: uri }
+        displayUrl: { type: [string, "null"], format: uri }
     FamilyCreate:
       type: object
       required: [tenantId, name]
@@ -1513,25 +1580,175 @@ paths:
         "204": { description: Link ended }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/content-limits:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: What a message may hold on this plan
+      responses:
+        "200":
+          description: The limits
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentLimits" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/media:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Ask for an address to upload a photo to
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadCreate" }
+      responses:
+        "201":
+          description: Signed upload address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadIntent" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /media/{mediaId}:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: State of a photo
+      responses:
+        "200":
+          description: The photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Media" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /media/{mediaId}/complete:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: The upload is done, process the photo
+      responses:
+        "200":
+          description: The photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Media" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
   /families/{familyId}/messages:
     parameters:
-      - name: familyId
-        in: path
-        required: true
-        schema: { type: string, format: uuid }
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
     get:
-      summary: List family messages
+      summary: Messages of a family, newest first
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, submitted, archived], default: submitted } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       responses:
-        "200": { description: Paginated messages }
+        "200":
+          description: A page of messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
     post:
-      summary: Create family message
+      summary: Write a draft
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/MessageCreate" }
       responses:
-        "201": { description: Message created }
+        "201":
+          description: The draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /messages/{messageId}:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One message
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "404": { description: "Not found, or not visible to the caller" }
+    patch:
+      summary: Change a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageUpdate" }
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+    delete:
+      summary: Delete a message
+      responses:
+        "204": { description: Deleted }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /messages/{messageId}/submit:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Show a draft to the family
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /messages/{messageId}/archive:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Take a message out of the feed
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /messages/{messageId}/restore:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Bring an archived message back
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
   /families/{familyId}/editions:
     parameters:
       - name: familyId

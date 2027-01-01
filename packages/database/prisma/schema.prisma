@@ -69,6 +69,7 @@ model EditionMessage {
   messages  Message @relation(fields: [messageId], references: [id], onUpdate: NoAction)
 
   @@id([editionId, messageId])
+  @@index([messageId], map: "idx_edition_messages_message")
   @@map("edition_messages")
 }
 
@@ -117,6 +118,7 @@ model Family {
   familyMembers       FamilyMember[]
   invitations         Invitation[]
   messages            Message[]
+  mediaAssets         MediaAsset[]
   recipients          Recipient[]
   residentFamilyLinks ResidentFamilyLink[]
   subscriptions       Subscription[]
@@ -221,18 +223,22 @@ model MediaAsset {
   height           Int?
   checksumSha256   String?        @map("checksum_sha256")
   processingStatus String         @default("pending") @map("processing_status")
+  rejectionReason  String?        @map("rejection_reason")
+  familyId         String         @map("family_id") @db.Uuid
   createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   chatMessages     ChatMessage[]
   tenants          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users            User           @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  messageMedia     MessageMedia[]
+  messageMedia     MessageMedia?
+  families         Family         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([familyId], map: "idx_media_assets_family")
   @@map("media_assets")
 }
 
 model MessageMedia {
   messageId    String     @map("message_id") @db.Uuid
-  mediaAssetId String     @map("media_asset_id") @db.Uuid
+  mediaAssetId String     @unique(map: "uq_message_media_asset") @map("media_asset_id") @db.Uuid
   sortOrder    Int        @default(0) @map("sort_order")
   caption      String?
   mediaAssets  MediaAsset @relation(fields: [mediaAssetId], references: [id], onUpdate: NoAction)
@@ -269,6 +275,7 @@ model Message {
   submittedAt         DateTime?            @map("submitted_at") @db.Timestamptz(6)
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(6)
   editionMessages     EditionMessage[]
   messageMedia        MessageMedia[]
   messageTranslations MessageTranslation[]
@@ -277,6 +284,7 @@ model Message {
   tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([familyId, createdAt(sort: Desc)], map: "idx_messages_family_created")
+  @@index([familyId, status, submittedAt(sort: Desc), id(sort: Desc)], map: "idx_messages_feed")
   @@map("messages")
 }
 

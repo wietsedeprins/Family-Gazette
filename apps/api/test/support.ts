@@ -4,14 +4,18 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { loadApiEnv } from '@fgos/config';
 import { authResponseSchema, type AuthResponse } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
-import type { MockEmailProvider } from '@fgos/integrations';
+import type { MockEmailProvider, ObjectStorage } from '@fgos/integrations';
 import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
-import { DATABASE, EMAIL, REDIS } from '../src/infrastructure.js';
+import { MediaQueue } from '../src/content/media-queue.js';
+import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 // Tests read mail from memory, whatever the local .env sends it to.
 process.env.EMAIL_PROVIDER = 'mock';
+process.env.IMAGES_PER_MESSAGE = 'default=10,plus=12';
+// A Redis database of their own, or a worker that happens to run would take the photos.
+process.env.REDIS_URL = new URL('/1', process.env.REDIS_URL).href;
 
 export const password = 'een-lang-wachtwoord';
 
@@ -38,6 +42,15 @@ export class TestApi {
     return this.app.get<MockEmailProvider>(EMAIL);
   }
 
+  get storage(): ObjectStorage {
+    return this.app.get<ObjectStorage>(STORAGE);
+  }
+
+  /** Whether a photo waits for the worker. */
+  async queuedMedia(mediaId: string): Promise<boolean> {
+    return this.app.get(MediaQueue).has(mediaId);
+  }
+
   /** Lets the next run start from zero when a test used a fixed address. */
   async clearRateLimits(): Promise<void> {
     const redis = this.app.get<Redis>(REDIS);
@@ -53,7 +66,7 @@ export class TestApi {
   async call(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
-    options: { token?: string; body?: unknown; address?: string } = {},
+    options: { token?: string; body?: unknown; address?: string; host?: string } = {},
   ) {
     const response = await this.app.inject({
       method,
@@ -61,6 +74,7 @@ export class TestApi {
       remoteAddress: options.address ?? randomAddress(),
       headers: {
         ...(options.token && { authorization: `Bearer ${options.token}` }),
+        ...(options.host && { host: options.host }),
         ...(options.body !== undefined && { 'content-type': 'application/json' }),
       },
       ...(options.body !== undefined && { payload: options.body as object }),

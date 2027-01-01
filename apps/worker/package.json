@@ -12,8 +12,13 @@
   },
   "dependencies": {
     "@fgos/config": "workspace:*",
+    "@fgos/database": "workspace:*",
+    "@fgos/domain": "workspace:*",
+    "@fgos/integrations": "workspace:*",
     "bullmq": "^6.9.13",
-    "ioredis": "catalog:"
+    "heic-decode": "^2.1.0",
+    "ioredis": "catalog:",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "catalog:",

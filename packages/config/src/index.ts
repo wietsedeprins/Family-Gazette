@@ -36,6 +36,38 @@ const schema = z
 
 export type Env = z.infer<typeof schema>;
 
+const storageSchema = z
+  .object({
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
+    // Where browsers and phones reach the storage, when that differs from the API and the worker.
+    S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    S3_REGION: z.string().min(1),
+    S3_BUCKET: z.string().min(1),
+    S3_ACCESS_KEY: z.string().min(1),
+    S3_SECRET_KEY: z.string().min(1),
+    S3_FORCE_PATH_STYLE: z.stringbool().default(false),
+  })
+  .transform((env) => ({ ...env, S3_PUBLIC_ENDPOINT: env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT }));
+
+export type StorageEnv = z.infer<typeof storageSchema>;
+export type WorkerEnv = Env & StorageEnv;
+
+/** 'default=10,plus=30': photos per message for each plan code. */
+const imageLimits = z
+  .string()
+  .regex(/^[\w-]+=\d{1,3}(,[\w-]+=\d{1,3})*$/)
+  .transform(
+    (text) =>
+      new Map(
+        text.split(',').map((pair): [string, number] => {
+          const [plan = '', limit] = pair.split('=');
+          return [plan, Number(limit)];
+        }),
+      ),
+  )
+  .refine((limits) => limits.has('default'), 'needs a value for default')
+  .refine((limits) => [...limits.values()].every((limit) => limit <= 100), 'allows at most 100');
+
 const apiSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
   ACCESS_TOKEN_TTL: duration.default(15 * 60),
@@ -49,9 +81,10 @@ const apiSchema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
   SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
+  IMAGES_PER_MESSAGE: imageLimits.default(new Map([['default', 10]])),
 });
 
-export type ApiEnv = Env & z.infer<typeof apiSchema>;
+export type ApiEnv = WorkerEnv & z.infer<typeof apiSchema>;
 
 type Source = Record<string, string | undefined>;
 
@@ -60,9 +93,18 @@ export function loadEnv(source: Source = process.env): Env {
   return parse(schema, source);
 }
 
+/** Adds the file storage, which the API and the worker share. */
+export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
+  const env = { ...loadEnv(source), ...parse(storageSchema, source) };
+  if (env.NODE_ENV === 'production' && env.S3_SECRET_KEY.includes(LOCAL_SECRET_MARKER)) {
+    throw new Error('S3_SECRET_KEY: uses the local-only secret in production');
+  }
+  return env;
+}
+
 /** Adds what only the API needs, so the worker never has to hold the signing secret. */
 export function loadApiEnv(source: Source = process.env): ApiEnv {
-  const env = { ...loadEnv(source), ...parse(apiSchema, source) };
+  const env = { ...loadWorkerEnv(source), ...parse(apiSchema, source) };
   if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('JWT_ACCESS_SECRET: uses the local-only secret in production');
   }

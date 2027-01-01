@@ -32,6 +32,9 @@ interface AuditEvent {
     | 'resident_link.consented'
     | 'resident_link.updated'
     | 'resident_link.revoked'
+    | 'message.archived'
+    | 'message.restored'
+    | 'message.deleted'
     | 'staff.sites_changed'
     | 'staff.removed'
     | 'session.reuse_detected';
@@ -44,6 +47,7 @@ interface AuditEvent {
     | 'recipient'
     | 'organization'
     | 'site'
+    | 'message'
     | 'resident_link'
     | 'resident_link_invitation'
     | 'session';

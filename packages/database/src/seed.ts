@@ -61,6 +61,37 @@ const recipients = [
   { displayName: 'Tante Rosa', preferredLocale: 'en-GB', deliveryMode: 'digital' },
 ];
 
+const messages = [
+  {
+    author: 'karim@demo.local',
+    daysAgo: 9,
+    messageType: 'memory',
+    status: 'submitted',
+    body: 'Weet je nog, oma, die zomer dat we met z’n allen in één tent in De Panne sliepen? Ik vond de haringen terug in de garage.',
+  },
+  {
+    author: 'lotte@demo.local',
+    daysAgo: 5,
+    messageType: 'pet',
+    status: 'submitted',
+    body: 'Poes Mosterd heeft de vensterbank veroverd. De planten zijn verhuisd.',
+  },
+  {
+    author: 'karim@demo.local',
+    daysAgo: 2,
+    messageType: 'birthday',
+    status: 'submitted',
+    body: 'Opa Marcel wordt 82! Er komt taart, en hij mag zelf kiezen welke.',
+  },
+  {
+    author: 'lotte@demo.local',
+    daysAgo: 0,
+    messageType: 'family_update',
+    status: 'draft',
+    body: 'We hebben eindelijk de sleutel van',
+  },
+];
+
 const sites = [
   {
     name: 'Lindehof',
@@ -136,6 +167,21 @@ try {
     if ((await db.recipient.count({ where: { familyId } })) === 0) {
       await db.recipient.createMany({
         data: recipients.map((r) => ({ tenantId, familyId, ...r })),
+      });
+    }
+    if ((await db.message.count({ where: { familyId } })) === 0) {
+      await db.message.createMany({
+        data: messages.map(({ author, daysAgo, ...message }) => {
+          const writtenAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+          return {
+            ...message,
+            tenantId,
+            familyId,
+            authorId: idOf(author),
+            createdAt: writtenAt,
+            submittedAt: message.status === 'submitted' ? writtenAt : null,
+          };
+        }),
       });
     }
   }

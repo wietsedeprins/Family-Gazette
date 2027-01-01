@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export * from './content.js';
 export * from './families.js';
 export * from './forms.js';
 export * from './identity.js';

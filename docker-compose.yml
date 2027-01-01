@@ -46,7 +46,8 @@ services:
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-local_only_change_me}
       S3_BUCKET: ${S3_BUCKET:-family-gazette-local}
     ports:
-      - '127.0.0.1:9000:8333'
+      # Open to the local network, because a phone uploads its photos straight to the storage.
+      - '9000:8333'
     volumes:
       - storage_data:/data
     healthcheck:
@@ -74,6 +75,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-familygazette}:${POSTGRES_PASSWORD:-local_only_change_me}@postgres:5432/${POSTGRES_DB:-familygazette}
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://storage:8333
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
       SMTP_HOST: mailpit
     ports:
       - '127.0.0.1:${API_PORT:-3001}:3001'
@@ -103,6 +105,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      storage:
         condition: service_healthy
 
 volumes:
