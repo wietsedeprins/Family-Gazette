@@ -1,3 +1,5 @@
+export * from './tenancy.js';
+
 export const publicationTypes = ['gazette', 'yearbook', 'special'] as const;
 export type PublicationType = (typeof publicationTypes)[number];
 

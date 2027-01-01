@@ -9,6 +9,14 @@ import {
 import type { ErrorResponse } from '@fgos/contracts';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+/** Fastify reports an unreadable or oversized body with an error of its own. */
+function requestErrorStatus(exception: unknown): number {
+  const status = exception instanceof Error && 'statusCode' in exception && exception.statusCode;
+  return typeof status === 'number' && status >= 400 && status < 500
+    ? status
+    : HttpStatus.INTERNAL_SERVER_ERROR;
+}
+
 /** Gives every error the envelope from docs/API.md and keeps internals out of the response. */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
@@ -19,9 +27,9 @@ export class ErrorFilter implements ExceptionFilter {
     const reply = http.getResponse<FastifyReply>();
     const correlationId = String(http.getRequest<FastifyRequest>().id);
     const known = exception instanceof HttpException;
-    const status = known ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = known ? exception.getStatus() : requestErrorStatus(exception);
 
-    if (!known) {
+    if (!known && status >= 500) {
       const name = exception instanceof Error ? exception.name : 'UnknownError';
       this.logger.error(`Unhandled ${name} (correlationId=${correlationId})`);
     }
@@ -29,7 +37,11 @@ export class ErrorFilter implements ExceptionFilter {
     const body: ErrorResponse = {
       error: {
         code: HttpStatus[status] ?? 'ERROR',
-        message: known ? exception.message : 'Something went wrong.',
+        message: known
+          ? exception.message
+          : status < 500
+            ? 'The request could not be read.'
+            : 'Something went wrong.',
         correlationId,
       },
     };

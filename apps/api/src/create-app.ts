@@ -3,16 +3,25 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import type { Env } from '@fgos/config';
+import type { ApiEnv } from '@fgos/config';
 import { LogController } from 'fastify';
 import { AppModule } from './app.module.js';
 import { ErrorFilter } from './error.filter.js';
 
 const SAFE_ID = /^[\w-]{8,64}$/;
 
-export async function createApp(env: Env): Promise<NestFastifyApplication> {
+export async function createApp(
+  env: ApiEnv,
+  logStream?: { write(line: string): void },
+): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    logger: { level: env.LOG_LEVEL, redact: ['req.headers.authorization', 'req.headers.cookie'] },
+    logger: {
+      level: env.LOG_LEVEL,
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
+      ...(logStream && { stream: logStream }),
+    },
+    // Believing X-Forwarded-For without a proxy in front would let anyone dodge the rate limits.
+    trustProxy: (_address: string, hop: number) => hop < env.TRUST_PROXY_HOPS,
     // Only accept a caller's id when it is harmless to echo and log.
     genReqId: (request: IncomingMessage) => {
       const supplied = request.headers['x-correlation-id'];
@@ -28,7 +37,7 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     logger: ['error', 'warn'],
   });
   app.setGlobalPrefix('api/v1');
-  app.enableCors({ origin: env.APP_URL });
+  app.enableCors({ origin: env.APP_URL, methods: ['GET', 'POST', 'PATCH'] });
   app.useGlobalFilters(new ErrorFilter());
   app.enableShutdownHooks();
   return app;

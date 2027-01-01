@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from './index.js';
+import { loadApiEnv, loadEnv } from './index.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:s3cret@localhost:5432/db',
@@ -28,5 +28,29 @@ describe('loadEnv', () => {
       DATABASE_URL: 'postgresql://familygazette:local_only_change_me@db:5432/app',
     };
     expect(() => loadEnv(env)).toThrow(/local-only password/);
+  });
+});
+
+describe('loadApiEnv', () => {
+  const api = { ...valid, JWT_ACCESS_SECRET: 'x'.repeat(32) };
+
+  it('reads durations as seconds', () => {
+    expect(loadApiEnv({ ...api, REFRESH_TOKEN_TTL: '7d' })).toMatchObject({
+      ACCESS_TOKEN_TTL: 900,
+      REFRESH_TOKEN_TTL: 604_800,
+      TRUST_PROXY_HOPS: 0,
+    });
+  });
+
+  it('needs a long signing secret', () => {
+    expect(() => loadApiEnv(valid)).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => loadApiEnv({ ...api, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('refuses the local signing secret in production', () => {
+    const JWT_ACCESS_SECRET = 'local_dev_access_secret_change_me_32_chars';
+    expect(() => loadApiEnv({ ...api, NODE_ENV: 'production', JWT_ACCESS_SECRET })).toThrow(
+      /local-only secret/,
+    );
   });
 });

@@ -1,8 +1,10 @@
 import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
 import type { HealthResponse } from '@fgos/contracts';
 import type { FastifyReply } from 'fastify';
+import { Public } from '../identity/auth.guard.js';
 import { HealthService } from './health.service.js';
 
+@Public()
 @Controller()
 export class HealthController {
   constructor(@Inject(HealthService) private readonly health: HealthService) {}

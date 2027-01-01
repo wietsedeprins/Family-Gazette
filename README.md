@@ -25,6 +25,18 @@ pnpm dev           # API, worker and web
 | S3 storage    | http://localhost:9000               |
 | Mailpit       | http://localhost:8025               |
 
+The seed creates demo accounts for local use, all with the password `ochtendronde-demo`:
+
+| E-mail              | Role                                                |
+| ------------------- | --------------------------------------------------- |
+| `lotte@demo.local`  | owner of Familie Peeters, care staff in Huize Linde |
+| `karim@demo.local`  | editor in Familie Peeters                           |
+| `jeanne@demo.local` | viewer in Familie Peeters                           |
+| `sofie@demo.local`  | owner of Huize Linde, a care organization           |
+| `weg@demo.local`    | disabled, cannot sign in                            |
+
+To try the API: `curl -X POST localhost:3001/api/v1/auth/login -H 'content-type: application/json' -d '{"email":"lotte@demo.local","password":"ochtendronde-demo"}'`
+
 The mobile app starts separately: `pnpm dev:mobile`. Scan the QR code with Expo Go for SDK 58 on a phone
 in the same Wi-Fi network.
 

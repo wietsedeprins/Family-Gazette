@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { loadEnv } from '@fgos/config';
+import { loadApiEnv } from '@fgos/config';
 import { errorResponseSchema, healthResponseSchema } from '@fgos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/create-app.js';
@@ -9,7 +9,7 @@ if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 process.env.LOG_LEVEL = 'silent';
 
 async function start(): Promise<NestFastifyApplication> {
-  const app = await createApp(loadEnv());
+  const app = await createApp(loadApiEnv());
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   return app;

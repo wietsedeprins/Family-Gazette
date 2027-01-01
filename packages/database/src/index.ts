@@ -1,10 +1,15 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
-export type { PrismaClient } from '../generated/prisma/client.js';
+export type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export function createDatabase(connectionString: string): PrismaClient {
   return new PrismaClient({
     adapter: new PrismaPg({ connectionString, max: 10, connectionTimeoutMillis: 2_000 }),
   });
+}
+
+/** True when a write hit a unique constraint. */
+export function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }

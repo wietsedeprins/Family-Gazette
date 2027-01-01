@@ -1,0 +1,87 @@
+import { randomBytes } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import type { CreateTenantRequest, PageQuery, Tenant, TenantPage } from '@fgos/contracts';
+import type { PrismaClient } from '@fgos/database';
+import type { TenantRole, TenantType } from '@fgos/domain';
+import { recordAudit } from '../common/audit.js';
+import { DATABASE } from '../infrastructure.js';
+import type { Membership } from './membership.service.js';
+import { toPage } from './page.js';
+
+const tenantFields = { id: true, name: true, tenantType: true, defaultLocale: true } as const;
+
+interface TenantRow {
+  id: string;
+  name: string;
+  tenantType: string;
+  defaultLocale: string;
+}
+
+function toTenant(row: TenantRow, role: TenantRole): Tenant {
+  const { id, name, defaultLocale } = row;
+  return { id, name, type: row.tenantType as TenantType, defaultLocale, role };
+}
+
+/** Readable, and unique without asking the database: two Peeters families may both register. */
+export function createSlug(name: string): string {
+  const base = name
+    .normalize('NFKD')
+    .replace(/\p{Mark}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 40)
+    .replace(/^-|-$/g, '');
+  return `${base || 'krant'}-${randomBytes(5).toString('hex')}`;
+}
+
+@Injectable()
+export class TenantService {
+  constructor(@Inject(DATABASE) private readonly database: PrismaClient) {}
+
+  create(userId: string, { name, type, defaultLocale }: CreateTenantRequest): Promise<Tenant> {
+    return this.database.$transaction(async (tx) => {
+      const tenant = await tx.tenant.create({
+        data: {
+          name,
+          slug: createSlug(name),
+          tenantType: type,
+          defaultLocale,
+          tenantMemberships: { create: { userId, role: 'owner' } },
+        },
+        select: tenantFields,
+      });
+      await recordAudit(tx, {
+        tenantId: tenant.id,
+        actorUserId: userId,
+        action: 'tenant.created',
+        resourceType: 'tenant',
+        resourceId: tenant.id,
+        metadata: { type },
+      });
+      return toTenant(tenant, 'owner');
+    });
+  }
+
+  async list(userId: string, query: PageQuery): Promise<TenantPage> {
+    const rows = await this.database.tenantMembership.findMany({
+      where: {
+        userId,
+        status: 'active',
+        tenants: { status: 'active' },
+        ...(query.cursor && { id: { gt: query.cursor } }),
+      },
+      orderBy: { id: 'asc' },
+      take: query.limit + 1,
+      select: { id: true, role: true, tenants: { select: tenantFields } },
+    });
+    return toPage(rows, query.limit, (row) => toTenant(row.tenants, row.role as TenantRole));
+  }
+
+  async get({ tenantId, role }: Membership): Promise<Tenant> {
+    const tenant = await this.database.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: tenantFields,
+    });
+    return toTenant(tenant, role);
+  }
+}

@@ -2,6 +2,17 @@ import { z } from 'zod';
 
 const LOCAL_SECRET_MARKER = 'change_me';
 
+const secondsPerUnit = { s: 1, m: 60, h: 3_600, d: 86_400 } as const;
+
+/** '15m' or '30d', converted to seconds. */
+const duration = z
+  .string()
+  .regex(/^[1-9]\d{0,5}[smhd]$/)
+  .transform(
+    (text) =>
+      Number(text.slice(0, -1)) * secondsPerUnit[text.slice(-1) as keyof typeof secondsPerUnit],
+  );
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -25,9 +36,34 @@ const schema = z
 
 export type Env = z.infer<typeof schema>;
 
+const apiSchema = z.object({
+  JWT_ACCESS_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL: duration.default(15 * 60),
+  REFRESH_TOKEN_TTL: duration.default(30 * 24 * 60 * 60),
+  // Number of reverse proxies in front of the API. Rate limits count per client address.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+});
+
+export type ApiEnv = Env & z.infer<typeof apiSchema>;
+
+type Source = Record<string, string | undefined>;
+
 /** Validates the environment once at start-up. Error text names variables, never their values. */
-export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
-  const result = schema.safeParse(source);
+export function loadEnv(source: Source = process.env): Env {
+  return parse(schema, source);
+}
+
+/** Adds what only the API needs, so the worker never has to hold the signing secret. */
+export function loadApiEnv(source: Source = process.env): ApiEnv {
+  const env = { ...loadEnv(source), ...parse(apiSchema, source) };
+  if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.includes(LOCAL_SECRET_MARKER)) {
+    throw new Error('JWT_ACCESS_SECRET: uses the local-only secret in production');
+  }
+  return env;
+}
+
+function parse<T>(validator: z.ZodType<T>, source: Source): T {
+  const result = validator.safeParse(source);
   if (!result.success) {
     const problems = result.error.issues
       .map((issue) => `- ${issue.path.join('.')}: ${issue.message}`)

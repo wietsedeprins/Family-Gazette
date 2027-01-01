@@ -25,6 +25,105 @@ components:
             code: { type: string }
             message: { type: string }
             correlationId: { type: string }
+    Register:
+      type: object
+      required: [email, password, displayName]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 12, maxLength: 128 }
+        displayName: { type: string }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    Refresh:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    User:
+      type: object
+      required: [id, email, displayName, locale]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        displayName: { type: string }
+        locale: { type: string }
+    ProfileUpdate:
+      type: object
+      properties:
+        displayName: { type: string }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+    Session:
+      type: object
+      required: [accessToken, expiresIn, refreshToken, user]
+      properties:
+        accessToken: { type: string }
+        expiresIn: { type: integer, description: Seconds }
+        refreshToken: { type: string }
+        user: { $ref: "#/components/schemas/User" }
+    TenantCreate:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [consumer, care_organization] }
+        defaultLocale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+    Tenant:
+      type: object
+      required: [id, name, type, defaultLocale, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [consumer, care_organization, platform] }
+        defaultLocale: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+    TenantPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Tenant" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    Member:
+      type: object
+      required: [id, userId, displayName, role]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+    MemberPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Member" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    RoleChange:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+    InvitationCreate:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+    Invitation:
+      type: object
+      required: [id, token, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+    InvitationAccept:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
     MessageCreate:
       type: object
       required: [body, sourceLocale]
@@ -74,22 +173,191 @@ paths:
   /auth/register:
     post:
       security: []
-      summary: Register user
+      summary: Register and sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Register" }
       responses:
-        "201": { description: User created }
+        "201":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
         "400": { description: Validation error }
+        "409": { description: Address already has an account }
+        "429": { description: Too many attempts }
   /auth/login:
     post:
       security: []
-      summary: Authenticate user
+      summary: Sign in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Login" }
       responses:
-        "200": { description: Tokens and user profile }
-        "401": { description: Invalid credentials }
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { description: Invalid credentials or disabled account }
+        "429": { description: Too many attempts }
+  /auth/refresh:
+    post:
+      security: []
+      summary: Swap a refresh token for a new session pair
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Refresh" }
+      responses:
+        "200":
+          description: Renewed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { description: Unknown, expired or reused token }
+        "429": { description: Too many attempts }
+  /auth/logout:
+    post:
+      summary: End the current session
+      responses:
+        "204": { description: Session ended }
   /me:
     get:
       summary: Current authenticated user
       responses:
-        "200": { description: User profile }
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+    patch:
+      summary: Change display name or locale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { description: Validation error }
+  /tenants:
+    get:
+      summary: List the caller's accounts
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of accounts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TenantPage" }
+    post:
+      summary: Create a family or care organization account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TenantCreate" }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tenant" }
+        "400": { description: Validation error }
+  /tenants/{tenantId}:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One account
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tenant" }
+        "404": { description: Not a member }
+  /tenants/{tenantId}/members:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: List members
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemberPage" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not a member }
+  /tenants/{tenantId}/members/{memberId}:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Change a role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleChange" }
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Member" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found }
+        "409": { description: Last owner }
+  /tenants/{tenantId}/invitations:
+    parameters:
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Invite someone to the account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationCreate" }
+      responses:
+        "201":
+          description: Invitation with its one-time token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Invitation" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not a member }
+  /invitations/accept:
+    post:
+      summary: Accept an invitation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tenant" }
+        "404": { description: Invitation not valid }
+        "409": { description: Already a member }
   /families:
     get:
       summary: List accessible families

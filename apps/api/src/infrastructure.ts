@@ -1,5 +1,5 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { type Env, loadEnv } from '@fgos/config';
+import { type ApiEnv, loadApiEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
 import { Redis } from 'ioredis';
 
@@ -10,16 +10,16 @@ export const REDIS = Symbol('REDIS');
 @Global()
 @Module({
   providers: [
-    { provide: ENV, useFactory: () => loadEnv() },
+    { provide: ENV, useFactory: () => loadApiEnv() },
     {
       provide: DATABASE,
       inject: [ENV],
-      useFactory: (env: Env) => createDatabase(env.DATABASE_URL),
+      useFactory: (env: ApiEnv) => createDatabase(env.DATABASE_URL),
     },
     {
       provide: REDIS,
       inject: [ENV],
-      useFactory: (env: Env) => {
+      useFactory: (env: ApiEnv) => {
         const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, connectTimeout: 2_000 });
         // Without a listener an outage would crash the process; readiness reports it instead.
         redis.on('error', () => undefined);

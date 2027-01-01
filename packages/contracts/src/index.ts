@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export * from './identity.js';
+export * from './tenancy.js';
+
 export const dependencyStatusSchema = z.enum(['up', 'down']);
 export type DependencyStatus = z.infer<typeof dependencyStatusSchema>;
 
