@@ -19,7 +19,7 @@ test('the menu leads to a section that exists', async ({ page }) => {
   }
 });
 
-for (const width of [320, 768, 1440]) {
+for (const width of [320, 768, 900, 1440]) {
   test(`the landing page fits a screen of ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -27,6 +27,12 @@ for (const width of [320, 768, 1440]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+    const spilling = await page
+      .locator('li')
+      .evaluateAll((items) =>
+        items.filter((item) => item.scrollWidth > item.clientWidth).map((item) => item.textContent),
+      );
+    expect(spilling).toEqual([]);
   });
 }
 
