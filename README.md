@@ -25,7 +25,8 @@ pnpm dev           # API, worker and web
 | S3 storage    | http://localhost:9000               |
 | Mailpit       | http://localhost:8025               |
 
-The mobile app starts separately: `pnpm --filter @fgos/mobile start`.
+The mobile app starts separately: `pnpm dev:mobile`. Scan the QR code with Expo Go for SDK 58 on a phone
+in the same Wi-Fi network.
 
 To run the API and worker in containers as well:
 `docker compose --profile app up -d --build api worker`.
