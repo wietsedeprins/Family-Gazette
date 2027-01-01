@@ -44,6 +44,8 @@ function Screens() {
           <Stack.Screen name="families/[familyId]/waslijn" />
           <Stack.Screen name="families/[familyId]/bericht" />
           <Stack.Screen name="families/[familyId]/schrijven" />
+          <Stack.Screen name="families/[familyId]/over-de-straat" />
+          <Stack.Screen name="families/[familyId]/meldingen" />
           <Stack.Screen name="organisaties/[organizationId]/index" />
           <Stack.Screen name="organisaties/[organizationId]/bewoner" />
           <Stack.Screen name="organisaties/[organizationId]/gegevens" />

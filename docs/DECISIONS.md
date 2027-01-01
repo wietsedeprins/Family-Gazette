@@ -95,3 +95,10 @@ An admin sees a reported message as it was when it was reported, because the aut
 One counter per room numbers every new, changed and deleted message. Taking a number locks the room until the message is stored, so numbers become visible in order and a screen that asks for everything after the last number it saw never misses one. A time stamp cannot promise that. When nothing happened, polling costs two small queries.
 
 After each change the API publishes a `ChatEvent` on the Redis channel `chat-events`, with ids and the revision but never the words. Nothing listens yet. A WebSocket or SSE gateway and notifications can subscribe to it, and let the client fetch the change with its own access. An event that gets lost does no harm, because polling finds the change anyway.
+
+## ADR-027: Over de straat is the design of the chat
+Everyone leans out of a window: the others on the left, whoever is looking on the right. A light is on for what is new. Windows, houses and cobbles are in `packages/design` in flat colours, so the gazette can show its own messages in the same street. The chat itself is never printed.
+
+Nobody chooses how they are drawn. The figure follows from the id of the account, just like the house of a recipient, and there are 48. Hair, hat and sweater differ and the skin is the same for all, so a drawing never claims something about a real person.
+
+Website and app share `ChatFeed` in `packages/contracts`: what is loaded, what is new, when to ask again, and sending twice without saying it twice. It asks every three seconds, slows down to fifteen when it is quiet, and stops when nobody is looking. In the browser, reading goes through a route of the website, so tokens stay on the server (ADR-013) and a slow upload does not hold up new messages.

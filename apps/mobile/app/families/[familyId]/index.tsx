@@ -6,6 +6,7 @@ import {
   familyRoleDescriptions,
   type LinkedResident,
   localeLabels,
+  maxUnreadCount,
   ownFamilyRoleDescriptions,
   type Recipient,
   sentFamilyInvitationSchema,
@@ -52,7 +53,7 @@ export default function StreetOfFamily() {
     );
   }
 
-  const { family, members, recipients, linked, invitations } = street;
+  const { family, members, recipients, linked, invitations, unread } = street;
   const open = family.status !== 'archived';
   const manages = family.role === 'family_admin' && open;
   const seesAddresses = family.role === 'family_admin' || family.role === 'editor';
@@ -99,16 +100,32 @@ export default function StreetOfFamily() {
       below="night"
       houses={seesAddresses ? [] : [0, 1, 2]}
       action={
-        <Action
-          label="Kijk wat er aan de waslijn hangt"
-          tone="primary"
-          onPress={() =>
-            router.push({
-              pathname: '/families/[familyId]/waslijn',
-              params: { familyId: family.id },
-            })
-          }
-        />
+        <View style={styles.doors}>
+          <Action
+            label="Kijk wat er aan de waslijn hangt"
+            tone="primary"
+            onPress={() =>
+              router.push({
+                pathname: '/families/[familyId]/waslijn',
+                params: { familyId: family.id },
+              })
+            }
+          />
+          <Action
+            label={
+              unread > 0
+                ? `Praat over de straat (${unread >= maxUnreadCount ? '99+' : unread} nieuw)`
+                : 'Praat over de straat'
+            }
+            tone="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/families/[familyId]/over-de-straat',
+                params: { familyId: family.id },
+              })
+            }
+          />
+        </View>
       }
       street={
         seesAddresses && (
@@ -280,6 +297,7 @@ const styles = StyleSheet.create({
   dark: { color: colors.night, fontFamily: 'NunitoSans_500Medium', fontSize: 18 },
   light,
   flexible: { flex: 1 },
+  doors: { gap: 12 },
   houses: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, paddingBottom: 20 },
   lot: { alignItems: 'center' },
   wall: {

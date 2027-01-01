@@ -61,6 +61,11 @@ From the street, a button leads to the washing line with the messages of the fam
 show them, older ones included, and let you write one with photos, keep it as a draft in your laundry
 basket, change it, take it off the line, hang it back and delete it.
 
+Another button leads to the private chat of the family, "Over de straat", with the number of new
+messages. Website and app look for new messages every few seconds while the chat is open. Both let you
+send a photo, change or delete your own message, and report one of someone else. An admin of the family
+settles reports and decides who may write. As Lotte you find two unread messages from Karim.
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing

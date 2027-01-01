@@ -10,6 +10,16 @@ export {
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
 export { basketAspectRatio, basketSvg, pegAspectRatio, pegSvg, ropeSvg } from './laundry.js';
 export {
+  closedWindowSvg,
+  cobblesSvg,
+  gableSvgs,
+  neighbourAspectRatio,
+  neighbourCount,
+  neighbourIndex,
+  neighbourSvg,
+  pavedSvg,
+} from './neighbours.js';
+export {
   airmailAspectRatio,
   airmailSvg,
   postmarkAspectRatio,

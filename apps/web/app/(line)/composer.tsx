@@ -9,12 +9,12 @@ import {
   photosBroken,
   photosBusy,
   type PhotoSteps,
-  type UploadIntent,
   uploadPhoto,
 } from '@fgos/contracts';
 import { type ChangeEvent, useActionState, useEffect, useRef, useState } from 'react';
 import { checkUpload, completeUpload, requestUpload } from '../../lib/content-actions';
 import type { FormAction } from '../../lib/form-state';
+import { sendFile } from '../../lib/send-file';
 import street from '../(street)/street.module.css';
 import styles from './line.module.css';
 
@@ -27,24 +27,6 @@ interface Photo {
   /** From 0 to 1; 1 means that it arrived and is being made ready. */
   progress: number;
   problem?: string;
-}
-
-/** `fetch` cannot tell how far an upload is. */
-function sendFile(
-  { uploadUrl, headers }: UploadIntent,
-  file: File,
-  onProgress: (progress: number) => void,
-  signal: AbortSignal,
-): Promise<boolean> {
-  return new Promise((resolve) => {
-    const request = new XMLHttpRequest();
-    request.open('PUT', uploadUrl);
-    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
-    request.upload.onprogress = ({ loaded, total }) => onProgress(loaded / total);
-    request.onloadend = () => resolve(request.status === 200);
-    signal.addEventListener('abort', () => request.abort());
-    request.send(file);
-  });
 }
 
 const AT_ONCE = 3;

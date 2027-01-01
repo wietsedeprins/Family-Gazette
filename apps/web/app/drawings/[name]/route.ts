@@ -1,7 +1,12 @@
 import {
   airmailSvg,
   basketSvg,
+  closedWindowSvg,
+  cobblesSvg,
+  gableSvgs,
   houseSvgs,
+  neighbourCount,
+  neighbourSvg,
   pegSvg,
   plotSvg,
   postmarkSvg,
@@ -20,7 +25,17 @@ const drawings: Record<string, string> = {
   'rope.svg': ropeSvg,
   'peg.svg': pegSvg,
   'basket.svg': basketSvg,
+  'window-closed.svg': closedWindowSvg,
+  'cobbles.svg': cobblesSvg,
+  'gable-brick.svg': gableSvgs.brick,
+  'gable-door.svg': gableSvgs.door,
   ...Object.fromEntries(houseSvgs.map((drawing, index) => [`house-${index}.svg`, drawing])),
+  ...Object.fromEntries(
+    Array.from({ length: neighbourCount }, (_, index) => [
+      [`neighbour-${index}.svg`, neighbourSvg(index, false)],
+      [`neighbour-${index}-lit.svg`, neighbourSvg(index, true)],
+    ]).flat(),
+  ),
   ...Object.fromEntries(
     Object.entries(windowSvgs).map(([state, drawing]) => [`window-${state}.svg`, drawing]),
   ),

@@ -2,9 +2,16 @@ import { expect, it } from 'vitest';
 import {
   airmailSvg,
   basketSvg,
+  closedWindowSvg,
+  cobblesSvg,
   colors,
+  gableSvgs,
   houseIndex,
   houseSvgs,
+  neighbourCount,
+  neighbourIndex,
+  neighbourSvg,
+  pavedSvg,
   pegSvg,
   plotSvg,
   postmarkSvg,
@@ -32,6 +39,8 @@ it.each(textPairs)('%s on %s is readable (WCAG AA)', (foreground, background) =>
   expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
 
+const neighbours = Array.from({ length: neighbourCount }, (_, index) => neighbourSvg(index, true));
+
 it.each([
   ['street', streetSvg],
   ['stamp', stampSvg],
@@ -41,6 +50,8 @@ it.each([
   ['empty plot', plotSvg],
   ['roof', roofSvg],
   ['washing line', ropeSvg + pegSvg + basketSvg],
+  ['neighbours', neighbours.join('') + closedWindowSvg],
+  ['facing houses', Object.values(gableSvgs).join('') + cobblesSvg + pavedSvg(3, 2)],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
@@ -52,6 +63,14 @@ it('has 18 different houses and keeps giving someone the same one', () => {
   expect(houseIndex(id)).toBe(houseIndex(id));
   const ids = Array.from({ length: 200 }, () => crypto.randomUUID());
   expect(new Set(ids.map(houseIndex)).size).toBeGreaterThan(12);
+});
+
+it('has 48 different neighbours and keeps giving someone the same window', () => {
+  expect(new Set(neighbours).size).toBe(48);
+  expect(neighbourSvg(3, false)).not.toBe(neighbourSvg(3, true));
+  const ids = Array.from({ length: 400 }, () => crypto.randomUUID());
+  expect(ids.map(neighbourIndex)).toEqual(ids.map(neighbourIndex));
+  expect(new Set(ids.map(neighbourIndex)).size).toBeGreaterThan(40);
 });
 
 it.each([
