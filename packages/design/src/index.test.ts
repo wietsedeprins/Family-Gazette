@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { colors, streetSvg, textPairs } from './index.js';
+import { airmailSvg, colors, postmarkSvg, stampSvg, streetSvg, textPairs } from './index.js';
 
 function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((start) => {
@@ -16,6 +16,11 @@ it.each(textPairs)('%s on %s is readable (WCAG AA)', (foreground, background) =>
   expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
 
-it('keeps the street printable: no gradients, filters or embedded images', () => {
-  expect(streetSvg).not.toMatch(/Gradient|filter|<image|data:/);
+it.each([
+  ['street', streetSvg],
+  ['stamp', stampSvg],
+  ['postmark', postmarkSvg],
+  ['airmail edging', airmailSvg],
+])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
+  expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
 });

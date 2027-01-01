@@ -1,0 +1,22 @@
+import type { AuthResponse } from '@fgos/contracts';
+
+export const ACCESS_COOKIE = 'fg_access';
+export const REFRESH_COOKIE = 'fg_refresh';
+
+const options = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+} as const;
+
+/** The API decides when a session really ends; this only says how long the browser keeps it. */
+const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
+
+/** The access cookie disappears just before its token expires, which is the cue to refresh. */
+export function sessionCookies({ accessToken, expiresIn, refreshToken }: AuthResponse) {
+  return [
+    { ...options, name: ACCESS_COOKIE, value: accessToken, maxAge: Math.max(expiresIn - 30, 1) },
+    { ...options, name: REFRESH_COOKIE, value: refreshToken, maxAge: REFRESH_MAX_AGE },
+  ];
+}

@@ -1,0 +1,35 @@
+import { authResponseSchema } from '@fgos/contracts';
+import { type NextRequest, NextResponse } from 'next/server';
+import { callApi } from './lib/api';
+import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-cookies';
+
+export const config = { matcher: '/families/:path*' };
+
+/** Renews an expired session before the page renders; a page itself cannot set cookies. */
+export async function proxy(request: NextRequest) {
+  if (request.cookies.has(ACCESS_COOKIE)) return NextResponse.next();
+
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  if (!refreshToken) return toLogin(request);
+
+  const result = await callApi('/auth/refresh', {
+    method: 'POST',
+    body: { refreshToken },
+    forwardedFor: request.headers.get('x-forwarded-for'),
+    schema: authResponseSchema,
+  });
+  // Only a refusal ends the session. During an outage the page shows that something is wrong.
+  if (!result.ok) return result.status === 401 ? toLogin(request) : NextResponse.next();
+
+  const cookies = sessionCookies(result.data);
+  for (const { name, value } of cookies) request.cookies.set(name, value);
+  const response = NextResponse.next({ request: { headers: request.headers } });
+  for (const cookie of cookies) response.cookies.set(cookie);
+  return response;
+}
+
+function toLogin(request: NextRequest) {
+  const response = NextResponse.redirect(new URL('/inloggen', request.url), 303);
+  response.cookies.delete(REFRESH_COOKIE);
+  return response;
+}

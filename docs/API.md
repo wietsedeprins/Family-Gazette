@@ -16,7 +16,7 @@ Every response carries `x-correlation-id`.
 - `GET /me` -> `{id,email,displayName,locale}`
 - `PATCH /me` `{displayName?,locale?}`
 
-Passwords have 12 to 128 characters. A refresh token works once: a second use ends the session, so a client must never send two refreshes at the same time. Login, registration and refresh answer 429 past their rate limit.
+Passwords have 12 to 128 characters. A refresh token works once. A second use within 10 seconds counts as a retry and gets a new token; a later one ends the session. Login, registration and refresh answer 429 past their rate limit.
 
 ## Tenants
 A tenant is an account: a family or a care organization. Roles: owner, admin, editor, member, viewer, care_staff.

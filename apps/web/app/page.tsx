@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import styles from './page.module.css';
 import { Mailbox, Page, Phone, Proof } from './step-drawings';
 
@@ -24,6 +25,7 @@ export default function LandingPage() {
         <nav aria-label="Hoofdmenu" className={styles.nav}>
           <a href="#werking">Zo werkt het</a>
           <a href="#wie">Voor wie</a>
+          <Link href="/inloggen">Inloggen</Link>
         </nav>
       </header>
       <main>
@@ -34,11 +36,11 @@ export default function LandingPage() {
               Jullie sturen foto’s en verhalen. Wij bezorgen ze als krant bij oma, opa, of wie je
               maar mist.
             </p>
-            {/* Sprint 1 (accounts) and Sprint 9 (gifts) give these buttons their own destination. */}
+            {/* Sprint 9 (gifts) gives the second button its own destination. */}
             <div className={styles.actions}>
-              <a href="#werking" className={styles.primary}>
+              <Link href="/account-maken" className={styles.primary}>
                 Begin jullie krant
-              </a>
+              </Link>
               <a href="#wie" className={styles.secondary}>
                 Geef ze cadeau
               </a>

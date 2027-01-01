@@ -1,3 +1,11 @@
+export {
+  airmailAspectRatio,
+  airmailSvg,
+  postmarkAspectRatio,
+  postmarkSvg,
+  stampAspectRatio,
+  stampSvg,
+} from './post.js';
 export { streetAspectRatio, streetSvg } from './street.js';
 
 /** The Ochtendronde palette. Text pairs are checked against WCAG AA in the tests. */
@@ -24,5 +32,7 @@ export const textPairs: ReadonlyArray<readonly [ColorName, ColorName]> = [
   ['paper', 'door'],
   ['night', 'paper'],
   ['night', 'dawn'],
+  ['night', 'apricot'],
+  ['mailbox', 'paper'],
   ['lamp', 'night'],
 ];
