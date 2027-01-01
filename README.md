@@ -11,7 +11,7 @@ You need Docker with Compose v2, Node.js 22.12 or newer, and pnpm 10 (`corepack 
 ```sh
 cp .env.example .env
 pnpm install
-pnpm infra:up      # PostgreSQL, Redis, MinIO and Mailpit
+pnpm infra:up      # PostgreSQL, Redis, file storage and Mailpit
 pnpm db:migrate
 pnpm db:seed
 pnpm dev           # API, worker and web
@@ -22,7 +22,7 @@ pnpm dev           # API, worker and web
 | Web           | http://localhost:3000               |
 | API health    | http://localhost:3001/api/v1/health |
 | API readiness | http://localhost:3001/api/v1/ready  |
-| MinIO console | http://localhost:9001               |
+| S3 storage    | http://localhost:9000               |
 | Mailpit       | http://localhost:8025               |
 
 The mobile app starts separately: `pnpm --filter @fgos/mobile start`.

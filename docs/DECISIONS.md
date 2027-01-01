@@ -21,8 +21,8 @@ AI only suggests layouts and optional text refinements. Original content is reta
 ## ADR-007: Migrations own the database schema
 The supplied `database/init.sql` became the first Prisma migration, unchanged. Docker no longer runs it on start-up, because two sources for one schema drift apart and Prisma refuses to migrate a database it did not create.
 
-## ADR-008: MinIO from quay.io
-`minio/minio` and `minio/mc` are no longer available on Docker Hub. The compose file uses fixed versions from MinIO's own registry at quay.io. These images no longer receive updates, so they are for local development only; production uses managed S3 storage.
+## ADR-008: SeaweedFS instead of MinIO for local storage
+MinIO ended its community edition: its images are gone from Docker Hub and quay.io refuses them. SeaweedFS offers the same S3 API under an open-source licence and creates the private local bucket itself. It is for local development only; production uses managed S3 storage. Where the sprint prompts say MinIO, read the `storage` service.
 
 ## ADR-009: Liveness and readiness are separate
 `/health` always answers 200 while the process runs and lists the dependency status. `/ready` answers 503 when PostgreSQL or Redis is down, so an outage takes an instance out of rotation without restarting it.
