@@ -101,6 +101,7 @@ export const messageSchema = z.strictObject({
   /** What the person who asks may do with this message. */
   canEdit: z.boolean(),
   canArchive: z.boolean(),
+  canTranslate: z.boolean(),
   canDelete: z.boolean(),
 });
 export type Message = z.infer<typeof messageSchema>;

@@ -23,21 +23,21 @@ model AuditLog {
 }
 
 model ChatMessage {
-  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  roomId            String      @map("room_id") @db.Uuid
-  authorId          String      @map("author_id") @db.Uuid
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roomId            String       @map("room_id") @db.Uuid
+  authorId          String       @map("author_id") @db.Uuid
   body              String
-  attachmentMediaId String?     @unique(map: "uq_chat_messages_attachment") @map("attachment_media_id") @db.Uuid
-  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  editedAt          DateTime?   @map("edited_at") @db.Timestamptz(6)
+  attachmentMediaId String?      @unique(map: "uq_chat_messages_attachment") @map("attachment_media_id") @db.Uuid
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt          DateTime?    @map("edited_at") @db.Timestamptz(6)
   sequence          Int
   revision          Int
-  clientMessageId   String?     @map("client_message_id") @db.Uuid
-  deletedAt         DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  clientMessageId   String?      @map("client_message_id") @db.Uuid
+  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(6)
   chatReports       ChatReport[]
-  mediaAssets       MediaAsset? @relation(fields: [attachmentMediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users             User        @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  chatRooms         ChatRoom    @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mediaAssets       MediaAsset?  @relation(fields: [attachmentMediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users             User         @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chatRooms         ChatRoom     @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([roomId, sequence], map: "uq_chat_messages_sequence")
   @@unique([roomId, revision], map: "uq_chat_messages_revision")
@@ -46,15 +46,15 @@ model ChatMessage {
 }
 
 model ChatRoomMember {
-  roomId    String   @map("room_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
-  joinedAt  DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
-  lastReadSequence Int? @map("last_read_sequence")
-  blockedAt DateTime? @map("blocked_at") @db.Timestamptz(6)
-  blockedBy String?   @map("blocked_by") @db.Uuid
-  blocker   User?     @relation("ChatBlocker", fields: [blockedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  chatRooms ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users     User     @relation("ChatMember", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  roomId           String    @map("room_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  joinedAt         DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  lastReadSequence Int?      @map("last_read_sequence")
+  blockedAt        DateTime? @map("blocked_at") @db.Timestamptz(6)
+  blockedBy        String?   @map("blocked_by") @db.Uuid
+  blocker          User?     @relation("ChatBlocker", fields: [blockedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chatRooms        ChatRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            User      @relation("ChatMember", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([roomId, userId])
   @@map("chat_room_members")
@@ -148,6 +148,7 @@ model Family {
   familyContributions FamilyContribution[]
   familyMembers       FamilyMember[]
   invitations         Invitation[]
+  layoutRuns          LayoutRun[]
   messages            Message[]
   mediaAssets         MediaAsset[]
   recipients          Recipient[]
@@ -243,25 +244,25 @@ model Invitation {
 }
 
 model MediaAsset {
-  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId         String         @map("tenant_id") @db.Uuid
-  uploadedBy       String         @map("uploaded_by") @db.Uuid
-  storageKey       String         @unique @map("storage_key")
-  originalFilename String         @map("original_filename")
-  mimeType         String         @map("mime_type")
-  sizeBytes        BigInt         @map("size_bytes")
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String        @map("tenant_id") @db.Uuid
+  uploadedBy       String        @map("uploaded_by") @db.Uuid
+  storageKey       String        @unique @map("storage_key")
+  originalFilename String        @map("original_filename")
+  mimeType         String        @map("mime_type")
+  sizeBytes        BigInt        @map("size_bytes")
   width            Int?
   height           Int?
-  checksumSha256   String?        @map("checksum_sha256")
-  processingStatus String         @default("pending") @map("processing_status")
-  rejectionReason  String?        @map("rejection_reason")
-  familyId         String         @map("family_id") @db.Uuid
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  checksumSha256   String?       @map("checksum_sha256")
+  processingStatus String        @default("pending") @map("processing_status")
+  rejectionReason  String?       @map("rejection_reason")
+  familyId         String        @map("family_id") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   chatMessage      ChatMessage?
-  tenants          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users            User           @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            User          @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   messageMedia     MessageMedia?
-  families         Family         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  families         Family        @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([familyId], map: "idx_media_assets_family")
   @@map("media_assets")
@@ -280,17 +281,91 @@ model MessageMedia {
 }
 
 model MessageTranslation {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  messageId      String   @map("message_id") @db.Uuid
-  locale         String   @db.VarChar(10)
-  translatedBody String   @map("translated_body")
-  provider       String
-  reviewStatus   String   @default("machine") @map("review_status")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  messages       Message  @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  messageId       String    @map("message_id") @db.Uuid
+  locale          String    @db.VarChar(10)
+  translatedBody  String?   @map("translated_body")
+  provider        String?
+  reviewStatus    String    @default("machine") @map("review_status")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  version         Int
+  status          String    @default("queued")
+  failure         String?
+  sourceLocale    String    @map("source_locale") @db.VarChar(10)
+  sourceBody      String    @map("source_body")
+  providerVersion String?   @map("provider_version")
+  requestedBy     String    @map("requested_by") @db.Uuid
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  messages        Message   @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  requester       User      @relation("TranslationRequester", fields: [requestedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reviewer        User?     @relation("TranslationReviewer", fields: [reviewedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([messageId, locale])
+  @@unique([messageId, locale, version], map: "uq_message_translations_version")
   @@map("message_translations")
+}
+
+model LayoutRun {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  familyId        String             @map("family_id") @db.Uuid
+  recipientId     String             @map("recipient_id") @db.Uuid
+  periodStart     DateTime           @map("period_start") @db.Date
+  periodEnd       DateTime           @map("period_end") @db.Date
+  locale          String             @db.VarChar(10)
+  messageIds      String[]           @map("message_ids") @db.Uuid
+  status          String             @default("queued")
+  failure         String?
+  provider        String?
+  providerVersion String?            @map("provider_version")
+  promptVersion   String?            @map("prompt_version")
+  requestedBy     String             @map("requested_by") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt     DateTime?          @map("completed_at") @db.Timestamptz(6)
+  suggestions     LayoutSuggestion[]
+  tenants         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  families        Family             @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipients      Recipient          @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  requester       User               @relation("LayoutRequester", fields: [requestedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([familyId, recipientId, createdAt(sort: Desc)], map: "idx_layout_runs_recipient")
+  @@map("layout_runs")
+}
+
+model LayoutSuggestion {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId     String    @map("run_id") @db.Uuid
+  kind      String
+  sortOrder Int       @map("sort_order")
+  proposal  Json
+  status    String    @default("pending")
+  decidedBy String?   @map("decided_by") @db.Uuid
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+  run       LayoutRun @relation(fields: [runId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  decider   User?     @relation("LayoutDecider", fields: [decidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([runId, sortOrder], map: "uq_layout_suggestions_order")
+  @@map("layout_suggestions")
+}
+
+model ProviderCall {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  purpose         String
+  resourceId      String    @map("resource_id") @db.Uuid
+  provider        String
+  providerVersion String    @map("provider_version")
+  promptVersion   String?   @map("prompt_version")
+  outcome         String    @default("started")
+  costMicros      Int       @map("cost_micros")
+  startedAt       DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt      DateTime? @map("finished_at") @db.Timestamptz(6)
+  tenants         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenantId, startedAt], map: "idx_provider_calls_budget")
+  @@map("provider_calls")
 }
 
 model Message {
@@ -426,6 +501,7 @@ model Recipient {
   createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
   editions                Edition[]
+  layoutRuns              LayoutRun[]
   families                Family?                  @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                 Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   residentFamilyLinks     ResidentFamilyLink[]
@@ -586,6 +662,9 @@ model Tenant {
   tenantType           String                @map("tenant_type")
   status               String                @default("active")
   defaultLocale        String                @default("nl-BE") @map("default_locale") @db.VarChar(10)
+  externalAiEnabled    Boolean               @default(true) @map("external_ai_enabled")
+  layoutRuns           LayoutRun[]
+  providerCalls        ProviderCall[]
   createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
   auditLogs            AuditLog[]
@@ -617,6 +696,10 @@ model User {
   updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
   auditLogs               AuditLog[]
   chatMessages            ChatMessage[]
+  requestedTranslations   MessageTranslation[]     @relation("TranslationRequester")
+  reviewedTranslations    MessageTranslation[]     @relation("TranslationReviewer")
+  layoutRuns              LayoutRun[]              @relation("LayoutRequester")
+  layoutDecisions         LayoutSuggestion[]       @relation("LayoutDecider")
   chatRoomMembers         ChatRoomMember[]         @relation("ChatMember")
   chatBlocks              ChatRoomMember[]         @relation("ChatBlocker")
   chatReports             ChatReport[]             @relation("ChatReporter")

@@ -100,6 +100,8 @@ export function messageRights(actor: MessageActor, message: MessageFacts) {
   return {
     canEdit: mine && !message.frozen,
     canArchive: mine || actor.role === 'family_admin' || actor.role === 'editor',
+    /** Asking for a translation and approving it, for the same people who put a message aside. */
+    canTranslate: mine || actor.role === 'family_admin' || actor.role === 'editor',
     canDelete: (mine || actor.role === 'family_admin') && !message.frozen,
   };
 }

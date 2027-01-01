@@ -102,3 +102,20 @@ Everyone leans out of a window: the others on the left, whoever is looking on th
 Nobody chooses how they are drawn. The figure follows from the id of the account, just like the house of a recipient, and there are 48. Hair, hat and sweater differ and the skin is the same for all, so a drawing never claims something about a real person.
 
 Website and app share `ChatFeed` in `packages/contracts`: what is loaded, what is new, when to ask again, and sending twice without saying it twice. It asks every three seconds, slows down to fifteen when it is quiet, and stops when nobody is looking. In the browser, reading goes through a route of the website, so tokens stay on the server (ADR-013) and a slow upload does not hold up new messages.
+
+## ADR-028: A translation stands next to the message
+A translation is a row of its own with the text it was made from, so the message is never touched and a later change to it shows as `outdated`. Every new attempt after a finished one is a new version; an approved text is therefore never replaced by a machine. `status` follows the work and `review_status` the words. A check constraint refuses `reviewed` and `approved` without a person and a time, so no code path can approve by itself.
+
+Only a message that the family can see is translated, and only its text goes out: no names, no photos, no ids. What a provider answers is stored as it is, as plain text.
+
+## ADR-029: Layout help has rules underneath
+The AI may suggest four things: a template, a grouping of pages, the focus of a crop and a headline. Its answer is untrusted input: it must fit a strict schema, name only messages and photos of the run, and take a headline word for word from the message or from its approved translation. A provider can therefore not invent a fact. One wrong suggestion rejects the answer.
+
+When every provider fails, the budget is spent or the account opted out, plain rules in `packages/domain` make the same four suggestions, so the screen always has something to show. The run says `rules` as its provider. Everything starts as `pending` and a check constraint refuses a decision without a person. The prompt has a version, stored with each run.
+
+## ADR-030: One place calls providers
+The worker calls every provider through `apps/worker/src/providers.ts`: the setting of the account first, then the budget of the month, a time limit, a second try, and the next provider in the list. Each call is a row in `provider_calls` with the purpose, the outcome, the cost and the time, never the words. That table is both the budget and the record of what left the product.
+
+`external_ai_enabled` is on for a new account, because the sprint pack asks for a setting to turn it off. That is harmless as long as only the mock exists. Before a real provider is switched on, existing accounts have to be told first; see `SECURITY.md`. Production refuses the mock and accepts `none`.
+
+When all attempts are used up, the row ends on `failed` with a reason, and asking again tries again. Every hour the worker also releases work that Redis lost.

@@ -18,6 +18,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
     "@aws-sdk/s3-request-presigner": "^3.1200.0",
+    "@fgos/domain": "workspace:*",
     "nodemailer": "^11.4.1"
   },
   "devDependencies": {

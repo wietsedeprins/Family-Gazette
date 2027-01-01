@@ -56,7 +56,29 @@ describe('loadWorkerEnv', () => {
   });
 });
 
+describe('providers of translations and suggestions', () => {
+  const env = { ...valid, ...storage };
+
+  it('are mocks unless told otherwise, in the order of the list', () => {
+    expect(loadWorkerEnv(env)).toMatchObject({
+      TRANSLATION_PROVIDER: ['mock'],
+      AI_PROVIDER: ['mock'],
+      ASSISTANCE_TIMEOUT: 20,
+    });
+    expect(loadWorkerEnv({ ...env, AI_PROVIDER: 'none' }).AI_PROVIDER).toEqual([]);
+    expect(() => loadWorkerEnv({ ...env, AI_PROVIDER: 'mock,onbekend' })).toThrow(/AI_PROVIDER/);
+  });
+
+  it('are never mocks in production', () => {
+    const production = { ...env, NODE_ENV: 'production', TRANSLATION_PROVIDER: 'none' };
+    expect(() => loadWorkerEnv(production)).toThrow(/AI_PROVIDER/);
+    expect(loadWorkerEnv({ ...production, AI_PROVIDER: 'none' }).TRANSLATION_PROVIDER).toEqual([]);
+  });
+});
+
 describe('loadApiEnv', () => {
+  const noMocks = { TRANSLATION_PROVIDER: 'none', AI_PROVIDER: 'none' };
+
   it('reads the number of photos per plan', () => {
     const IMAGES_PER_MESSAGE = 'default=10,plus=30';
     expect(loadApiEnv({ ...api, IMAGES_PER_MESSAGE }).IMAGES_PER_MESSAGE.get('plus')).toBe(30);
@@ -82,13 +104,13 @@ describe('loadApiEnv', () => {
 
   it('refuses the local signing secret in production', () => {
     const JWT_ACCESS_SECRET = 'local_dev_access_secret_change_me_32_chars';
-    expect(() => loadApiEnv({ ...api, NODE_ENV: 'production', JWT_ACCESS_SECRET })).toThrow(
-      /local-only secret/,
-    );
+    expect(() =>
+      loadApiEnv({ ...api, ...noMocks, NODE_ENV: 'production', JWT_ACCESS_SECRET }),
+    ).toThrow(/local-only secret/);
   });
 
   it('refuses a mail provider that delivers nothing in production', () => {
-    const production = { ...api, NODE_ENV: 'production' };
+    const production = { ...api, ...noMocks, NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
     expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
   });

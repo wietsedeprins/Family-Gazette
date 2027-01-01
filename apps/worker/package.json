@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fgos/config": "workspace:*",
+    "@fgos/contracts": "workspace:*",
     "@fgos/database": "workspace:*",
     "@fgos/domain": "workspace:*",
     "@fgos/integrations": "workspace:*",

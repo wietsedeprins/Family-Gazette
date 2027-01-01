@@ -7,6 +7,7 @@ import type { PrismaClient } from '@fgos/database';
 import type { MockEmailProvider, ObjectStorage } from '@fgos/integrations';
 import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
+import { AssistanceQueue } from '../src/assistance/assistance-queue.js';
 import { MediaQueue } from '../src/content/media-queue.js';
 import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
 
@@ -49,6 +50,11 @@ export class TestApi {
   /** Whether a photo waits for the worker. */
   async queuedMedia(mediaId: string): Promise<boolean> {
     return this.app.get(MediaQueue).has(mediaId);
+  }
+
+  /** Whether a translation or a layout run waits for the worker. */
+  async queuedAssistance(id: string): Promise<boolean> {
+    return this.app.get(AssistanceQueue).has(id);
   }
 
   /** Lets the next run start from zero when a test used a fixed address. */

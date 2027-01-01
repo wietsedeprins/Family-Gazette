@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AssistanceQueue } from './assistance/assistance-queue.js';
+import { LayoutController } from './assistance/layout.controller.js';
+import { LayoutService } from './assistance/layout.service.js';
+import { TranslationController } from './assistance/translation.controller.js';
+import { TranslationService } from './assistance/translation.service.js';
 import { ChatController } from './chat/chat.controller.js';
 import { ChatEvents } from './chat/chat-events.js';
 import { ChatModerationController } from './chat/chat-moderation.controller.js';
@@ -81,9 +86,16 @@ class FamiliesModule {}
   imports: [CommonModule, FamiliesModule],
   controllers: [MessageController, MediaController],
   providers: [MessageService, MediaService, MediaQueue],
-  exports: [MediaService],
+  exports: [MediaService, MessageService],
 })
 class ContentModule {}
+
+@Module({
+  imports: [CommonModule, FamiliesModule, ContentModule],
+  controllers: [TranslationController, LayoutController],
+  providers: [TranslationService, LayoutService, AssistanceQueue],
+})
+class AssistanceModule {}
 
 @Module({
   imports: [CommonModule, FamiliesModule, ContentModule],
@@ -119,6 +131,7 @@ class OrganizationsModule {}
     TenancyModule,
     FamiliesModule,
     ContentModule,
+    AssistanceModule,
     ChatModule,
     OrganizationsModule,
   ],

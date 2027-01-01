@@ -21,6 +21,7 @@ export type FamilyPermission =
   | 'recipients:manage'
   | 'messages:read'
   | 'messages:write'
+  | 'layout:manage'
   | 'chat:read'
   | 'chat:write'
   | 'chat:moderate';
@@ -35,6 +36,7 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:manage',
     'messages:read',
     'messages:write',
+    'layout:manage',
     'chat:read',
     'chat:write',
     'chat:moderate',
@@ -46,6 +48,7 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:read',
     'messages:read',
     'messages:write',
+    'layout:manage',
     'chat:read',
     'chat:write',
   ]),

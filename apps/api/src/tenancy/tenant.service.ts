@@ -1,5 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateTenantRequest, PageQuery, Tenant, TenantPage } from '@fgos/contracts';
+import type {
+  CreateTenantRequest,
+  PageQuery,
+  Tenant,
+  TenantPage,
+  UpdateTenantRequest,
+} from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
 import type { TenantRole, TenantType } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
@@ -10,18 +16,25 @@ import { DATABASE } from '../infrastructure.js';
 import type { Membership } from './membership.service.js';
 import { toPage } from './page.js';
 
-const tenantFields = { id: true, name: true, tenantType: true, defaultLocale: true } as const;
+const tenantFields = {
+  id: true,
+  name: true,
+  tenantType: true,
+  defaultLocale: true,
+  externalAiEnabled: true,
+} as const;
 
 interface TenantRow {
   id: string;
   name: string;
   tenantType: string;
   defaultLocale: string;
+  externalAiEnabled: boolean;
 }
 
 function toTenant(row: TenantRow, role: TenantRole): Tenant {
-  const { id, name, defaultLocale } = row;
-  return { id, name, type: row.tenantType as TenantType, defaultLocale, role };
+  const { id, name, defaultLocale, externalAiEnabled } = row;
+  return { id, name, type: row.tenantType as TenantType, defaultLocale, externalAiEnabled, role };
 }
 
 @Injectable()
@@ -76,5 +89,32 @@ export class TenantService {
       select: tenantFields,
     });
     return toTenant(tenant, role);
+  }
+
+  update(
+    { tenantId, userId, role }: Membership,
+    { externalAiEnabled }: UpdateTenantRequest,
+  ): Promise<Tenant> {
+    return this.database.$transaction(async (tx) => {
+      const { count } = await tx.tenant.updateMany({
+        where: { id: tenantId, externalAiEnabled: !externalAiEnabled },
+        data: { externalAiEnabled, updatedAt: new Date() },
+      });
+      if (count > 0) {
+        await recordAudit(tx, {
+          tenantId,
+          actorUserId: userId,
+          action: 'tenant.external_ai_changed',
+          resourceType: 'tenant',
+          resourceId: tenantId,
+          metadata: { to: externalAiEnabled ? 'on' : 'off' },
+        });
+      }
+      const tenant = await tx.tenant.findUniqueOrThrow({
+        where: { id: tenantId },
+        select: tenantFields,
+      });
+      return toTenant(tenant, role);
+    });
   }
 }
