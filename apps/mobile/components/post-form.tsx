@@ -79,13 +79,19 @@ export function PostForm<T>(props: PostFormProps<T>) {
       {choice && !choice.segmented && question}
       {fields.map(({ name, label, secret = false, options, ...input }) =>
         options ? (
-          <Folded
-            key={name}
-            legend={label}
-            options={options}
-            value={values[name]}
-            onChange={(value) => change(name, value)}
-          />
+          <View key={name}>
+            <Folded
+              legend={label}
+              options={options}
+              value={values[name]}
+              onChange={(value) => change(name, value)}
+            />
+            {errors[name] && (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {errors[name]}
+              </Text>
+            )}
+          </View>
         ) : (
           <View key={name}>
             <Text style={styles.label}>{label}</Text>

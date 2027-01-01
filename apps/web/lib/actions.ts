@@ -14,7 +14,12 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { callApi } from './api';
 import { type FormState, readForm } from './form-state';
-import { acceptInvitation } from './invitations';
+import {
+  acceptInvitation,
+  type Invitation,
+  invitationPath,
+  waitingInvitation,
+} from './invitations';
 import {
   ACCESS_COOKIE,
   INVITATION_COOKIE,
@@ -50,8 +55,8 @@ async function signIn<T>(
 
 /** Someone who came with an invitation goes on with that one; all others go to `otherwise`. */
 async function continueTo(otherwise: string): Promise<never> {
-  const token = (await cookies()).get(INVITATION_COOKIE)?.value;
-  redirect(token ? await acceptInvitation(token) : otherwise);
+  const invitation = await waitingInvitation();
+  redirect(invitation ? await acceptInvitation(invitation) : otherwise);
 }
 
 export async function register(_previous: FormState, form: FormData): Promise<FormState> {
@@ -78,7 +83,8 @@ export async function createFamily(_previous: FormState, form: FormData): Promis
     if (result.status === 401) redirect('/inloggen');
     return { errors: {}, problem: describeProblem(result.status), values };
   }
-  redirect('/families');
+  // Someone who needed a family to write to a resident goes back to that invitation.
+  return continueTo('/families');
 }
 
 async function endSession(): Promise<void> {
@@ -99,7 +105,7 @@ export async function logout(): Promise<void> {
 }
 
 /** For an invitation that was sent to another address than the one that is logged in. */
-export async function switchAccount(token: string): Promise<void> {
+export async function switchAccount(invitation: Invitation): Promise<void> {
   await endSession();
-  redirect(`/uitnodiging/${encodeURIComponent(token)}`);
+  redirect(invitationPath(invitation));
 }

@@ -1,4 +1,5 @@
 import type { AuthResponse } from '@fgos/contracts';
+import type { Invitation } from './invitations';
 
 export const ACCESS_COOKIE = 'fg_access';
 export const REFRESH_COOKIE = 'fg_refresh';
@@ -23,9 +24,9 @@ export function sessionCookies({ accessToken, expiresIn, refreshToken }: AuthRes
 
 /** Remembers the invitation while someone makes an account or logs in. */
 export const INVITATION_COOKIE = 'fg_invitation';
-export const invitationCookie = (token: string) => ({
+export const invitationCookie = ({ kind, token }: Invitation) => ({
   ...options,
   name: INVITATION_COOKIE,
-  value: token,
+  value: `${kind}/${token}`,
   maxAge: 60 * 60,
 });

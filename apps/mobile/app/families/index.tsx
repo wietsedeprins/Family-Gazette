@@ -1,9 +1,9 @@
 import {
+  describeOwnWork,
   describeProblem,
   familyPageSchema,
+  organizationPageSchema,
   ownFamilyRoleDescriptions,
-  roleDescriptions,
-  tenantPageSchema,
 } from '@fgos/contracts';
 import { colors } from '@fgos/design';
 import { router, useFocusEffect } from 'expo-router';
@@ -19,18 +19,14 @@ interface Letterbox {
   id: string;
   name: string;
   role: string;
-  /** A care organization gets its own screens in a later sprint. */
-  opens: boolean;
+  open: () => void;
 }
 
 function LetterboxButton({ box, color }: { box: Letterbox; color: string | undefined }) {
   return (
     <Pressable
-      accessibilityRole={box.opens ? 'button' : 'text'}
-      disabled={!box.opens}
-      onPress={() =>
-        router.push({ pathname: '/families/[familyId]', params: { familyId: box.id } })
-      }
+      accessibilityRole="button"
+      onPress={box.open}
       style={({ pressed }) => [styles.box, { backgroundColor: color, opacity: pressed ? 0.8 : 1 }]}
     >
       <View style={styles.slot} />
@@ -48,21 +44,31 @@ export default function FamiliesScreen() {
   const [problem, setProblem] = useState<string>();
 
   const load = useCallback(async () => {
-    const [families, tenants] = await Promise.all([
+    const [families, organizations] = await Promise.all([
       client.request('/families?limit=100', { schema: familyPageSchema }),
-      client.request('/tenants?limit=100', { schema: tenantPageSchema }),
+      client.request('/organizations?limit=100', { schema: organizationPageSchema }),
     ]);
     // A failed reload keeps the letterboxes that were already there.
     if (!families.ok) return setProblem(describeProblem(families.status));
-    if (!tenants.ok) return setProblem(describeProblem(tenants.status));
+    if (!organizations.ok) return setProblem(describeProblem(organizations.status));
     setProblem(undefined);
     setBoxes([
-      ...families.data.items.map(({ id, name, role }) => {
-        return { id, name, role: ownFamilyRoleDescriptions[role], opens: true };
-      }),
-      ...tenants.data.items
-        .filter(({ type }) => type === 'care_organization')
-        .map(({ id, name, role }) => ({ id, name, role: roleDescriptions[role], opens: false })),
+      ...families.data.items.map(({ id: familyId, name, role }) => ({
+        id: familyId,
+        name,
+        role: ownFamilyRoleDescriptions[role],
+        open: () => router.push({ pathname: '/families/[familyId]', params: { familyId } }),
+      })),
+      ...organizations.data.items.map(({ id: organizationId, legalName, role }) => ({
+        id: organizationId,
+        name: legalName,
+        role: describeOwnWork(role),
+        open: () =>
+          router.push({
+            pathname: '/organisaties/[organizationId]',
+            params: { organizationId },
+          }),
+      })),
     ]);
   }, [client]);
 
@@ -90,7 +96,7 @@ export default function FamiliesScreen() {
         <>
           <Text style={styles.text}>
             {boxes.length > 0
-              ? 'Open de bus van je familie om te zien wie de krant krijgt.'
+              ? 'Open een bus om te zien wie de krant krijgt.'
               : 'Er hangt nog geen bus. Hang de eerste op voor je familie.'}
           </Text>
           {boxes.map((box, index) => (

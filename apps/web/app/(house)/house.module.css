@@ -1,0 +1,420 @@
+/* The building stands in the daylight; everything else comes from the street. */
+.sky {
+  position: relative;
+  overflow: hidden;
+  background: var(--noon);
+  color: var(--night);
+}
+
+/* The sun. Flat, and behind everything else. */
+.sky::before {
+  position: absolute;
+  top: 84px;
+  right: 9%;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--lamp);
+  content: '';
+}
+
+@media (max-width: 699px) {
+  .sky::before {
+    top: 20px;
+    right: 16px;
+    width: 104px;
+    height: 104px;
+  }
+}
+
+.sky > * {
+  position: relative;
+}
+
+.inner {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.sky h1 {
+  max-width: 14em;
+  padding-top: 8px;
+  font-size: clamp(2.3rem, 5vw, 3.9rem);
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: 34em;
+  margin-top: 12px;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sites li {
+  min-width: 0;
+}
+
+.sites a {
+  display: block;
+  min-height: 52px;
+  padding: 11px 20px;
+  background: var(--paper);
+  color: var(--night);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.sites a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sites a[aria-current] {
+  background: var(--night);
+  color: var(--paper);
+}
+
+.sites .add {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* On a phone the gable stays tall enough to recognise, and the sides fall off. */
+.roof {
+  display: block;
+  width: 100%;
+  height: clamp(84px, 11.2vw, 130px);
+  margin-top: 8px;
+  object-fit: cover;
+  object-position: 36% 100%;
+}
+
+.walls {
+  margin-top: -1px;
+  padding: 24px clamp(16px, 3.4vw, 44px) 34px;
+  background: var(--brick);
+  color: var(--paper);
+}
+
+.sky .walls :focus-visible,
+.front :focus-visible {
+  outline-color: var(--lamp);
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(124px, 20%), 1fr));
+  gap: 30px clamp(18px, 3vw, 34px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room {
+  display: block;
+  color: inherit;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.room img,
+.pane {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.room strong {
+  display: block;
+  padding-top: 10px;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.31rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.room:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.room span {
+  display: block;
+  font-size: 1rem;
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  padding-top: 30px;
+}
+
+.doors:first-child,
+.empty + .doors {
+  padding-top: 18px;
+}
+
+.doors a:not(.lamp),
+.moved a {
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.lamp {
+  display: inline-block;
+  min-height: 56px;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--lamp);
+  color: var(--night);
+  font: inherit;
+  font-size: 1.19rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lamp:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.empty {
+  max-width: 34em;
+  font-size: 1.19rem;
+}
+
+.moved {
+  margin-top: 24px;
+}
+
+.moved summary,
+.confirm summary {
+  padding: 10px 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.moved ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk {
+  border-top: 14px solid #fff4df;
+}
+
+/* One resident, or a form about the building: brick with a window in it. */
+.front {
+  border-bottom: 12px solid #fff4df;
+  background: var(--brick);
+  color: var(--paper);
+}
+
+.view {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.viewText {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding-block: 8px 28px;
+}
+
+.viewText h1 {
+  font-size: clamp(2.3rem, 4.8vw, 3.4rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.viewText p {
+  margin-top: 10px;
+  font-size: 1.19rem;
+  line-height: 1.45;
+}
+
+.view .pane {
+  flex: 0 1 auto;
+  width: 210px;
+  margin: 0 auto;
+}
+
+.view .wide {
+  width: min(100%, 340px);
+}
+
+.families {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.families > li {
+  padding: 14px 18px 8px;
+  background: var(--lamp);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.families > li:nth-child(3n + 2) {
+  background: var(--noon);
+}
+
+.families > li:nth-child(3n) {
+  background: var(--apricot);
+}
+
+.families h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.44rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.section h2 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.waiting {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waiting li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 3px solid var(--apricot);
+}
+
+.waiting p {
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.consent {
+  width: 100%;
+  padding-left: 16px;
+  border-left: 8px solid var(--door);
+}
+
+.confirm p {
+  max-width: 32em;
+}
+
+/* A family is asked to light a window. */
+.ask {
+  padding: 26px 16px 0;
+  border-top: 16px solid #fff4df;
+  background: var(--brick);
+}
+
+.ask .pane {
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+
+.askTitle {
+  padding-bottom: 28px;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.answer label.check {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  min-height: 44px;
+  font-size: 1.19rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--mailbox);
+}
+
+.error {
+  color: var(--mailbox);
+  font-weight: 800;
+}
+
+.pick {
+  width: 100%;
+  max-width: 420px;
+  font-weight: 800;
+}
+
+.pick select {
+  display: block;
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-bottom: 3px solid var(--night);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}

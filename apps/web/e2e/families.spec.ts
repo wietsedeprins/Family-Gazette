@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
-import { fits, newAddress, register } from './visitor';
-
-const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
+import { fits, mailedLink, newAddress, register } from './visitor';
 
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(newAddress()));
 
@@ -32,15 +30,6 @@ async function invite(page: Page, email: string, role: string) {
   await page.getByLabel(role).check();
   await page.getByRole('button', { name: 'Verstuur de uitnodiging' }).click();
   await expect(page.getByRole('status')).toHaveText('De uitnodiging is onderweg.');
-}
-
-/** The newest link that was mailed to this address, as a path on the website. */
-async function mailedLink(page: Page, email: string): Promise<string> {
-  const search = await page.request.get(`${mailpit}/api/v1/search?query=to:${email}`);
-  const { messages } = (await search.json()) as { messages: { ID: string }[] };
-  const message = await page.request.get(`${mailpit}/api/v1/message/${messages[0]?.ID}`);
-  const { Text } = (await message.json()) as { Text: string };
-  return Text.match(/\/uitnodiging\/\S+/)?.[0] ?? '';
 }
 
 test('a house in the street: added, changed, and no longer delivered to', async ({ page }) => {

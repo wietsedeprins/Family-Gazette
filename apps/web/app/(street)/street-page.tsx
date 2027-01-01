@@ -2,10 +2,26 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import styles from './street.module.css';
 
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => [...word][0]?.toUpperCase() ?? '')
+    .join('');
+
 export function House({ index, className }: { index?: number | undefined; className?: string }) {
   const name = index === undefined ? 'plot' : `house-${index}`;
   return (
     <img className={className} src={`/drawings/${name}.svg`} width={170} height={262} alt="" />
+  );
+}
+
+/** Someone who lives in a care home: a lit window in its wall instead of a house. */
+export function Flat() {
+  return (
+    <span className={styles.flat}>
+      <img src="/drawings/window-one.svg" width={180} height={124} alt="" />
+    </span>
   );
 }
 

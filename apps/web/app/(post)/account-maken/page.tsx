@@ -15,7 +15,7 @@ export default async function RegisterPage() {
       title="Stuur je eerste kaart"
       text={
         invitation
-          ? `Drie regels en je hoort bij ${invitation.familyName}. Hou het e-mailadres van je uitnodiging, want die geldt alleen voor dat adres.`
+          ? `Drie regels en ${invitation.then}. Hou het e-mailadres van je uitnodiging, want die geldt alleen voor dat adres.`
           : 'Drie regels en je account is klaar. Hoe je hier tekent, zo staat je naam straks onder je berichten in de krant.'
       }
     >

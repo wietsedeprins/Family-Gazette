@@ -6,9 +6,12 @@ import {
   houseSvgs,
   plotSvg,
   postmarkSvg,
+  roofSvg,
   stampSvg,
   streetSvg,
   textPairs,
+  windowState,
+  windowSvgs,
 } from './index.js';
 
 function luminance(hex: string): number {
@@ -33,6 +36,8 @@ it.each([
   ['airmail edging', airmailSvg],
   ['houses', houseSvgs.join('')],
   ['empty plot', plotSvg],
+  ['roof', roofSvg],
+  ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
 });
@@ -43,4 +48,19 @@ it('has 18 different houses and keeps giving someone the same one', () => {
   expect(houseIndex(id)).toBe(houseIndex(id));
   const ids = Array.from({ length: 200 }, () => crypto.randomUUID());
   expect(new Set(ids.map(houseIndex)).size).toBeGreaterThan(12);
+});
+
+it.each([
+  [0, false, 'dark'],
+  [0, true, 'waiting'],
+  [1, true, 'one'],
+  [2, false, 'two'],
+  [7, false, 'three'],
+] as const)('shows %i families (waiting: %s) as a %s window', (families, waiting, state) =>
+  expect(windowState(families, waiting)).toBe(state),
+);
+
+it('puts one figure per family behind the window', () => {
+  const figures = (drawing: string) => drawing.match(/<circle/g)?.length ?? 0;
+  expect(Object.values(windowSvgs).map(figures)).toEqual([0, 0, 1, 2, 3]);
 });

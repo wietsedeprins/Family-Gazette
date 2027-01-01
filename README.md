@@ -53,6 +53,12 @@ with everyone who gets the gazette, adding and changing an address, inviting som
 an invitation. Changing roles, renaming, pausing and closing a family, and bringing back an archived
 address are on the website only.
 
+Someone who works for a care organization finds its building behind a letterbox of its own. Website
+and app show the residents per site, who writes to them, and adding, changing and linking a resident.
+Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing
+back a resident are on the website only. A family answers the invitation of an organization, and
+changes or ends its consent, in both.
+
 The link in an invitation opens the website. In the app, choose "Ik heb een uitnodiging" and paste
 it; on a phone that reads Mailpit, use the address of your computer instead of `localhost`.
 

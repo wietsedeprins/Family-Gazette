@@ -4,6 +4,7 @@ import {
   describeExpiry,
   familyInvitationPageSchema,
   familyRoleDescriptions,
+  linkedResidentPageSchema,
   localeLabels,
   ownFamilyRoleDescriptions,
   recipientPageSchema,
@@ -19,7 +20,7 @@ import {
 } from '../../../../lib/family-actions';
 import { load, loadFamily, loadMembers, loadUser } from '../../../../lib/family-api';
 import { ActionButton } from '../../action-button';
-import { House, StreetHeader } from '../../street-page';
+import { Flat, House, initials, StreetHeader } from '../../street-page';
 import styles from '../../street.module.css';
 
 export const metadata: Metadata = { title: 'De straat van je familie | Family Gazette' };
@@ -29,13 +30,6 @@ const notices: Record<string, string> = {
   mislukt: 'De uitnodiging staat klaar, maar de e-mail vertrok niet. Stuur ze straks opnieuw.',
   ingetrokken: 'De uitnodiging is ingetrokken. De link in de e-mail werkt niet meer.',
 };
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => [...word][0]?.toUpperCase() ?? '')
-    .join('');
 
 export default async function FamilyPage(props: {
   params: Promise<{ familyId: string }>;
@@ -48,10 +42,11 @@ export default async function FamilyPage(props: {
   const seesAddresses = manages || family.role === 'editor';
   const base = `/families/${family.id}`;
   const none = { items: [], nextCursor: null };
-  const [user, members, recipients, archived, invitations] = await Promise.all([
+  const [user, members, recipients, linked, archived, invitations] = await Promise.all([
     loadUser(),
     loadMembers(family.id),
     seesAddresses ? load(`${base}/recipients?limit=100`, recipientPageSchema) : none,
+    seesAddresses ? load(`${base}/residents?limit=100`, linkedResidentPageSchema) : none,
     manages ? load(`${base}/recipients?limit=100&status=archived`, recipientPageSchema) : none,
     manages ? load(`${base}/invitations?limit=100`, familyInvitationPageSchema) : none,
   ]);
@@ -66,7 +61,7 @@ export default async function FamilyPage(props: {
           <h1>De straat van {family.name}</h1>
           <p>
             {seesAddresses
-              ? recipients.items.length > 0
+              ? recipients.items.length + linked.items.length > 0
                 ? 'Bij elk huis valt jullie krant in de bus.'
                 : 'Hier staat nog geen huis. Wie mag de eerste krant krijgen?'
               : `${ownFamilyRoleDescriptions[family.role]}. Binnenkort lees en maak je hier jullie kranten.`}
@@ -113,6 +108,25 @@ export default async function FamilyPage(props: {
                         Aanpassen
                       </Link>
                     )}
+                  </div>
+                </li>
+              ))}
+              {linked.items.map(({ id, displayName, siteName, organizationName }) => (
+                <li key={id}>
+                  <Flat />
+                  <div className={styles.plate}>
+                    <h2>{displayName}</h2>
+                    <p>
+                      Woont in {siteName}
+                      <br />
+                      {organizationName}
+                    </p>
+                    <Link
+                      href={`${base}/bewoners/${id}`}
+                      aria-label={`Bekijk het raam van ${displayName}`}
+                    >
+                      Bekijk het raam
+                    </Link>
                   </div>
                 </li>
               ))}

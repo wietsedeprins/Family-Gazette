@@ -69,7 +69,7 @@ export default async function InvitationPage(props: {
                     Deze uitnodiging is voor {invitation.data.email}, en jij bent ingelogd als{' '}
                     {user.email}.
                   </p>
-                  <form action={switchAccount.bind(null, token)}>
+                  <form action={switchAccount.bind(null, { kind: 'familie', token })}>
                     <button type="submit" className={styles.button}>
                       Ga verder met een ander account
                     </button>
@@ -78,7 +78,10 @@ export default async function InvitationPage(props: {
               ) : (
                 <>
                   {failed && <p role="alert">Het lukte net niet. Probeer het nog eens.</p>}
-                  <form action={answerInvitation.bind(null, token)} className={styles.answers}>
+                  <form
+                    action={answerInvitation.bind(null, { kind: 'familie', token })}
+                    className={styles.answers}
+                  >
                     <button type="submit" className={styles.button}>
                       {invitation.data.role === 'reader' ? 'Ik lees mee' : 'Ik schrijf mee'}
                     </button>
