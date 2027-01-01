@@ -22,6 +22,10 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
+      // Makes the uploaded photos ready. It has no address; the tests wait for the photos.
+      command: 'node --env-file-if-exists=../../.env ../worker/dist/main.js',
+    },
+    {
       command: 'pnpm start',
       url: 'http://localhost:3000',
       reuseExistingServer: !process.env.CI,

@@ -1,9 +1,12 @@
 import {
   airmailSvg,
+  basketSvg,
   houseSvgs,
+  pegSvg,
   plotSvg,
   postmarkSvg,
   roofSvg,
+  ropeSvg,
   stampSvg,
   windowSvgs,
 } from '@fgos/design';
@@ -14,6 +17,9 @@ const drawings: Record<string, string> = {
   'stamp.svg': stampSvg,
   'plot.svg': plotSvg,
   'roof.svg': roofSvg,
+  'rope.svg': ropeSvg,
+  'peg.svg': pegSvg,
+  'basket.svg': basketSvg,
   ...Object.fromEntries(houseSvgs.map((drawing, index) => [`house-${index}.svg`, drawing])),
   ...Object.fromEntries(
     Object.entries(windowSvgs).map(([state, drawing]) => [`window-${state}.svg`, drawing]),

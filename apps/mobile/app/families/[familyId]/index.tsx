@@ -94,10 +94,22 @@ export default function StreetOfFamily() {
           ? recipients.length + linked.length > 0
             ? 'Bij elk huis valt jullie krant in de bus.'
             : 'Hier staat nog geen huis. Wie mag de eerste krant krijgen?'
-          : `${ownFamilyRoleDescriptions[family.role]}. Binnenkort lees en maak je hier jullie kranten.`
+          : `${ownFamilyRoleDescriptions[family.role]}. Aan de waslijn hangen jullie berichten en foto’s.`
       }
       below="night"
       houses={seesAddresses ? [] : [0, 1, 2]}
+      action={
+        <Action
+          label="Kijk wat er aan de waslijn hangt"
+          tone="primary"
+          onPress={() =>
+            router.push({
+              pathname: '/families/[familyId]/waslijn',
+              params: { familyId: family.id },
+            })
+          }
+        />
+      }
       street={
         seesAddresses && (
           <View style={styles.houses}>

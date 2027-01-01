@@ -32,12 +32,14 @@ export function StreetScreen(props: {
   text?: string | undefined;
   /** Houses along the pavement; an undefined one is an empty plot. */
   houses?: (number | undefined)[];
+  /** The first thing to do here, above the houses. */
+  action?: ReactNode;
   /** What stands in the street instead of a few houses. */
   street?: ReactNode;
   below?: 'paper' | 'night';
   children?: ReactNode;
 }) {
-  const { title, text, houses = [], street, below = 'paper', children } = props;
+  const { title, text, houses = [], action, street, below = 'paper', children } = props;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const houseWidth = Math.min((Math.min(width, 560) - 40 - 24) / 3, 130);
@@ -60,6 +62,7 @@ export function StreetScreen(props: {
               {title}
             </Text>
             {text && <Text style={styles.text}>{text}</Text>}
+            {action && <View style={styles.action}>{action}</View>}
             {street}
             {houses.length > 0 && (
               <View style={styles.houses}>
@@ -116,6 +119,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
   },
+  action: { marginTop: 18 },
   houses: { flexDirection: 'row', gap: 12, justifyContent: 'center', marginTop: 24 },
   below: { gap: 16, paddingTop: 24 },
 });

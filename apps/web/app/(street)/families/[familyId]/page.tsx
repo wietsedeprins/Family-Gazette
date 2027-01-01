@@ -64,7 +64,12 @@ export default async function FamilyPage(props: {
               ? recipients.items.length + linked.items.length > 0
                 ? 'Bij elk huis valt jullie krant in de bus.'
                 : 'Hier staat nog geen huis. Wie mag de eerste krant krijgen?'
-              : `${ownFamilyRoleDescriptions[family.role]}. Binnenkort lees en maak je hier jullie kranten.`}
+              : `${ownFamilyRoleDescriptions[family.role]}. Aan de waslijn hangen jullie berichten en foto’s.`}
+          </p>
+          <p className={styles.toLine}>
+            <Link href={`${base}/berichten`} className={styles.button}>
+              Kijk wat er aan de waslijn hangt
+            </Link>
           </p>
           {family.status !== 'active' && (
             <div className={styles.closed}>
