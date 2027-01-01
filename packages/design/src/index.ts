@@ -8,6 +8,7 @@ export {
   windowSvgs,
 } from './building.js';
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
+export { basketAspectRatio, basketSvg, pegAspectRatio, pegSvg, ropeSvg } from './laundry.js';
 export {
   airmailAspectRatio,
   airmailSvg,

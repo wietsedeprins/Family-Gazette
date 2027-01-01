@@ -78,3 +78,8 @@ Outside production, when the storage address points to `localhost`, signed addre
 
 ## ADR-023: A message in an edition stays as it was printed
 A draft is visible to its author alone; `submit` shows it to the family. Only the author changes the text, an admin can remove a message but not rewrite it. As soon as an edition with the message leaves the editing stage, changing and deleting answer 409, and archiving only takes it out of the feed. Deleting sets `deleted_at`, so a reference from an edition never breaks. How long deleted content is kept belongs to the retention schedule in `SECURITY.md`.
+
+## ADR-024: De waslijn is the design of the messages
+Every message hangs on a washing line, drafts lie in the laundry basket of their author. The rope, the peg and the basket are in `packages/design` in flat colours, so the gazette can hang the same messages on paper. The website draws three messages on a line and the app one and then two; with large letters every message gets its own line.
+
+Website and app share the steps of an upload in `uploadPhoto` of `packages/contracts`: ask for an address, send, complete, and look until the photo is ready. Losing the connection on the way is not an error until two minutes have passed. The browser sends photos straight to the storage but asks the website for the rest, so tokens stay on the server (ADR-013). The app asks an iPhone for JPEG instead of HEIC, which keeps the colour profile that ADR-022 loses.

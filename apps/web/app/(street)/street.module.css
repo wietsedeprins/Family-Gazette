@@ -87,6 +87,10 @@
   line-height: 1.45;
 }
 
+.street > .toLine {
+  margin-top: 20px;
+}
+
 .closed {
   display: flex;
   flex-wrap: wrap;
@@ -393,6 +397,11 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.link:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .problem {

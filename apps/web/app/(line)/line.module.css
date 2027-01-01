@@ -1,0 +1,643 @@
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--noon);
+  color: var(--night);
+}
+
+/* The sun. Flat, and behind everything else. */
+.page::before {
+  position: absolute;
+  top: 96px;
+  left: 56%;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--lamp);
+  content: '';
+}
+
+.page > * {
+  position: relative;
+}
+
+.page :focus-visible {
+  outline-color: var(--night);
+}
+
+.main {
+  flex: 1;
+  padding-bottom: 56px;
+}
+
+.top,
+.hung,
+.basket,
+.empty,
+.prints,
+.adding,
+.noteInner,
+.discard,
+.after {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 30px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-block: 8px 30px;
+}
+
+.top h1 {
+  max-width: 11em;
+  font-size: clamp(2.4rem, 5.4vw, 4.1rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.top p {
+  max-width: 34em;
+  margin-top: 10px;
+}
+
+/* On a phone every card hangs on a line of its own, from edge to edge. */
+.hung > .card,
+.line[data-solo] {
+  background: url('/drawings/rope.svg') 50% 0 / 100vw 36px no-repeat;
+}
+
+.hung {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  padding-bottom: 34px;
+}
+
+.hung > .card {
+  min-width: 0;
+  margin-inline: calc(-1 * clamp(16px, 4vw, 40px));
+  padding: 24px clamp(22px, 6vw, 40px) 0;
+}
+
+.cloth {
+  position: relative;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 14px 14px 16px;
+  background: var(--paper);
+  transform: rotate(var(--tilt, -0.7deg));
+  transform-origin: 50% 0;
+}
+
+.card:nth-child(3n + 2) .cloth {
+  --tilt: 1.3deg;
+}
+
+.card:nth-child(3n) .cloth {
+  --tilt: -1.2deg;
+
+  background: #fff4df;
+}
+
+.cloth:hover {
+  --tilt: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloth {
+    transition: transform 0.25s ease-out;
+  }
+}
+
+/* Without a photo on top, the words stay clear of the pegs. */
+.cloth:not(:has(.photos, .album)) {
+  padding-top: 30px;
+}
+
+.peg {
+  position: absolute;
+  z-index: 1;
+  top: -17px;
+  left: 16%;
+}
+
+.peg + .peg {
+  right: 16%;
+  left: auto;
+}
+
+.photos {
+  display: flex;
+  gap: 8px;
+  height: clamp(190px, 52vw, 250px);
+  margin-bottom: 12px;
+}
+
+.photos > * {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 100%;
+  background: var(--noon);
+  object-fit: cover;
+}
+
+.words {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.4rem;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+.words a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.words .wordless {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 1.125rem;
+}
+
+/* The link covers the card, and shows where the keyboard is. */
+.words a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.cloth:has(.words a:focus-visible) {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+.words a:focus-visible {
+  outline: none;
+}
+
+.more {
+  margin-top: 8px;
+  font-weight: 800;
+}
+
+.signature {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.signature p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.signature strong {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.signature span {
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .line {
+    background: url('/drawings/rope.svg') 0 0 / 100% 56px no-repeat;
+  }
+
+  .hung {
+    flex-direction: row;
+    gap: 34px;
+    align-items: flex-start;
+    padding-top: 30px;
+    padding-bottom: 46px;
+  }
+
+  .hung > .card {
+    flex: 1 1 0;
+    max-width: 420px;
+    margin: 8px 0 0;
+    padding: 0;
+    background: none;
+  }
+
+  .hung > .card[data-wide] {
+    flex-grow: 1.9;
+    max-width: 640px;
+  }
+
+  .hung > .card:first-child,
+  .hung > .card:nth-child(3) {
+    margin-top: 0;
+  }
+
+  .cloth {
+    max-width: none;
+  }
+
+  [data-wide] .words {
+    font-size: 1.7rem;
+  }
+}
+
+.basket {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  align-items: flex-end;
+  padding-block: 10px;
+}
+
+.basket > img {
+  flex: none;
+  width: clamp(130px, 18vw, 190px);
+  height: auto;
+}
+
+.basket > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.basket h2 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.basket ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.basket li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.basket li span {
+  min-width: 0;
+}
+
+.basket a,
+.after a:not([class]) {
+  display: inline-block;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.empty {
+  padding-block: 84px 40px;
+  font-size: 1.25rem;
+}
+
+.grass {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 36px;
+  justify-content: center;
+  min-height: 76px;
+  padding: 6px 16px;
+  border-top: 12px solid #fff4df;
+  background: var(--door);
+  color: var(--paper);
+}
+
+.grass a {
+  padding: 14px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.grass :focus-visible {
+  outline-color: var(--lamp);
+}
+
+/* One message, close by. */
+.close {
+  padding-inline: clamp(16px, 4vw, 40px);
+  padding-top: 2px;
+}
+
+.close .cloth {
+  --tilt: 0deg;
+
+  max-width: 860px;
+  padding: clamp(14px, 3vw, 28px);
+}
+
+.album {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.album img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 82vh;
+  background: var(--noon);
+  object-fit: contain;
+}
+
+.story {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  line-height: 1.32;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: flex-start;
+  max-width: 940px;
+  padding-top: 28px;
+}
+
+.after > p {
+  width: 100%;
+}
+
+/* Writing a message. */
+.line[data-solo] {
+  padding-top: 22px;
+  background-size: 100% 30px;
+}
+
+.prints {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(104px, 15%)), 1fr));
+  gap: 26px 16px;
+  margin-block: 0;
+  padding-block: 0;
+  list-style: none;
+}
+
+.print {
+  position: relative;
+  min-width: 0;
+  padding: 7px 7px 16px;
+  background: var(--paper);
+  font-size: 1rem;
+  transform: rotate(-1deg);
+  transform-origin: 50% 0;
+}
+
+.print:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+
+.print .peg {
+  left: calc(50% - 6px);
+}
+
+.picture {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: var(--noon);
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.picture img[hidden] {
+  display: none;
+}
+
+.progress {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px;
+  background: var(--night);
+  color: var(--paper);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.progress progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 5px;
+  border: 0;
+  background: var(--paper);
+  appearance: none;
+}
+
+.progress progress::-webkit-progress-bar {
+  background: var(--paper);
+}
+
+.progress progress::-webkit-progress-value {
+  background: var(--lamp);
+}
+
+.progress progress::-moz-progress-bar {
+  background: var(--lamp);
+}
+
+.wrong {
+  padding-top: 8px;
+  color: var(--mailbox);
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.remove svg {
+  display: block;
+}
+
+.adding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding-block: 30px 28px;
+}
+
+.add {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  background: var(--paper);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.add:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.add input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.add:has(:focus-visible) {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+/* The paper reaches down to the grass. */
+.main:has(.note) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.main form:has(.note) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.note,
+.discard {
+  padding-block: 28px;
+  background: #fff4df;
+}
+
+.note {
+  flex: 1;
+}
+
+.discard {
+  max-width: none;
+  padding-block: 0 28px;
+}
+
+.discard > * {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+.noteInner {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.noteInner > * {
+  max-width: 760px;
+}
+
+.label {
+  display: block;
+  padding: 0 0 8px;
+  font-weight: 800;
+}
+
+.note textarea {
+  display: block;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+  min-height: 9.5em;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.types label {
+  position: relative;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.types label:has(:checked) {
+  background: var(--night);
+  color: var(--paper);
+}
+
+.types input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.types label:has(:focus-visible) {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  align-items: center;
+}
+
+.hold:empty {
+  display: none;
+}

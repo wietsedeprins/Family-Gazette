@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
 const mailpit = process.env.MAILPIT_URL ?? 'http://localhost:8025';
-const password = 'een-lang-wachtwoord';
+export const password = 'een-lang-wachtwoord';
 
 // Every test is a visitor of its own, so the tests do not use up each other's rate limits.
 export function newAddress() {

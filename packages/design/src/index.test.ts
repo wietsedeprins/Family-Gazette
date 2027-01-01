@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
 import {
   airmailSvg,
+  basketSvg,
   colors,
   houseIndex,
   houseSvgs,
+  pegSvg,
   plotSvg,
   postmarkSvg,
   roofSvg,
+  ropeSvg,
   stampSvg,
   streetSvg,
   textPairs,
@@ -37,6 +40,7 @@ it.each([
   ['houses', houseSvgs.join('')],
   ['empty plot', plotSvg],
   ['roof', roofSvg],
+  ['washing line', ropeSvg + pegSvg + basketSvg],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);

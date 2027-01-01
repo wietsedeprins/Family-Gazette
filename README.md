@@ -57,6 +57,10 @@ with everyone who gets the gazette, adding and changing an address, inviting som
 an invitation. Changing roles, renaming, pausing and closing a family, and bringing back an archived
 address are on the website only.
 
+From the street, a button leads to the washing line with the messages of the family. Website and app
+show them, older ones included, and let you write one with photos, keep it as a draft in your laundry
+basket, change it, take it off the line, hang it back and delete it.
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing

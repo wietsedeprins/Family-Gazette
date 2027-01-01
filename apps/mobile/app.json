@@ -5,7 +5,18 @@
     "scheme": "familygazette",
     "version": "0.0.0",
     "orientation": "default",
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Family Gazette gebruikt alleen de foto’s die je zelf kiest voor een bericht.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "local.familygazette.app"
