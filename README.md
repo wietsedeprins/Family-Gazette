@@ -1,1 +1,64 @@
-# Family-Gazette
+# Family Gazette
+
+A family newspaper that everyone writes: relatives send in photos and messages, and the
+recipient gets a printed or digital gazette. The full specification is in [`docs/`](docs) and the
+sprint prompts are in [`prompts/`](prompts).
+
+## Start locally
+
+You need Docker with Compose v2, Node.js 22.12 or newer, and pnpm 10 (`corepack enable`).
+
+```sh
+cp .env.example .env
+pnpm install
+pnpm infra:up      # PostgreSQL, Redis, MinIO and Mailpit
+pnpm db:migrate
+pnpm db:seed
+pnpm dev           # API, worker and web
+```
+
+| Service       | URL                                 |
+| ------------- | ----------------------------------- |
+| Web           | http://localhost:3000               |
+| API health    | http://localhost:3001/api/v1/health |
+| API readiness | http://localhost:3001/api/v1/ready  |
+| MinIO console | http://localhost:9001               |
+| Mailpit       | http://localhost:8025               |
+
+The mobile app starts separately: `pnpm --filter @fgos/mobile start`.
+
+To run the API and worker in containers as well:
+`docker compose --profile app up -d --build api worker`.
+
+## Reset
+
+`pnpm infra:down` stops the services and keeps the data. `docker compose down -v` also deletes all
+local data; run `pnpm infra:up`, `pnpm db:migrate` and `pnpm db:seed` afterwards.
+
+## Commands
+
+| Command                      | What it does                                         |
+| ---------------------------- | ---------------------------------------------------- |
+| `pnpm lint`                  | ESLint and Prettier                                  |
+| `pnpm typecheck`             | TypeScript in strict mode, every package             |
+| `pnpm test`                  | Unit tests, no services needed                       |
+| `pnpm test:e2e`              | API, worker, database and browser tests; needs infra |
+| `pnpm build`                 | Production build of everything                       |
+| `pnpm db:migrate`, `db:seed` | Apply migrations, load demo data                     |
+
+The browser tests need Chromium once: `pnpm --filter @fgos/web exec playwright install chromium`.
+
+## Layout
+
+```
+apps/api            NestJS on Fastify
+apps/worker         BullMQ worker
+apps/web            Next.js, statically rendered where possible
+apps/mobile         Expo
+packages/config        environment validation, shared tsconfig
+packages/contracts     API schemas shared by server and clients
+packages/database      Prisma schema, migrations, seed
+packages/domain        business rules without dependencies
+packages/integrations  provider interfaces and mocks
+packages/publication   print specifications and, later, the layout engine
+```

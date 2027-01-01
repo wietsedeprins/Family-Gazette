@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Family Gazette",
+    "slug": "family-gazette",
+    "scheme": "familygazette",
+    "version": "0.0.0",
+    "orientation": "default",
+    "plugins": ["expo-router"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "local.familygazette.app" },
+    "android": { "package": "local.familygazette.app" }
+  }
+}

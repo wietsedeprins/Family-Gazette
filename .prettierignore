@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+dist
+.next
+.expo
+.turbo
+generated
+next-env.d.ts
+prompts
+docs
+CLAUDE.md
