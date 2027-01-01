@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { callApi } from './lib/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-cookies';
 
-export const config = { matcher: '/families/:path*' };
+export const config = { matcher: ['/families/:path*', '/uitnodiging/:path*'] };
 
 /** Renews an expired session before the page renders; a page itself cannot set cookies. */
 export async function proxy(request: NextRequest) {
@@ -29,7 +29,10 @@ export async function proxy(request: NextRequest) {
 }
 
 function toLogin(request: NextRequest) {
-  const response = NextResponse.redirect(new URL('/inloggen', request.url), 303);
+  // Whoever opens an invitation may still have to make an account.
+  const response = request.nextUrl.pathname.startsWith('/uitnodiging/')
+    ? NextResponse.next()
+    : NextResponse.redirect(new URL('/inloggen', request.url), 303);
   response.cookies.delete(REFRESH_COOKIE);
   return response;
 }

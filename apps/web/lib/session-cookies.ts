@@ -20,3 +20,12 @@ export function sessionCookies({ accessToken, expiresIn, refreshToken }: AuthRes
     { ...options, name: REFRESH_COOKIE, value: refreshToken, maxAge: REFRESH_MAX_AGE },
   ];
 }
+
+/** Remembers the invitation while someone makes an account or logs in. */
+export const INVITATION_COOKIE = 'fg_invitation';
+export const invitationCookie = (token: string) => ({
+  ...options,
+  name: INVITATION_COOKIE,
+  value: token,
+  maxAge: 60 * 60,
+});

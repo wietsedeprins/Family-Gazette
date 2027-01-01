@@ -44,8 +44,13 @@ The mobile app starts separately: `pnpm dev:mobile`. Scan the QR code with Expo 
 in the same Wi-Fi network. The app calls the API on that same computer at port 3001, so keep `pnpm dev`
 running. `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` points the app to another API.
 
-Screens of Sprint 1, in both website and app: create an account, sign in, your families, and add a
-family. Sign in with a demo account, or create one.
+Screens, in both website and app: create an account, sign in, your families, the street of a family
+with everyone who gets the gazette, adding and changing an address, inviting someone, and answering
+an invitation. Changing roles, renaming, pausing and closing a family, and bringing back an archived
+address are on the website only.
+
+The link in an invitation opens the website. In the app, choose "Ik heb een uitnodiging" and paste
+it; on a phone that reads Mailpit, use the address of your computer instead of `localhost`.
 
 To run the API and worker in containers as well:
 `docker compose --profile app up -d --build api worker`.

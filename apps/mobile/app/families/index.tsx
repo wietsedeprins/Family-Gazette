@@ -1,36 +1,69 @@
-import { describeProblem, roleDescriptions, type Tenant, tenantPageSchema } from '@fgos/contracts';
+import {
+  describeProblem,
+  familyPageSchema,
+  ownFamilyRoleDescriptions,
+  roleDescriptions,
+  tenantPageSchema,
+} from '@fgos/contracts';
 import { colors } from '@fgos/design';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Action } from '../../components/action';
 import { PostScreen } from '../../components/post-screen';
 import { useSession } from '../../lib/session';
 
 const paint = [colors.mailbox, colors.door, colors.night];
 
-function Letterbox({ tenant, color }: { tenant: Tenant; color: string | undefined }) {
+interface Letterbox {
+  id: string;
+  name: string;
+  role: string;
+  /** A care organization gets its own screens in a later sprint. */
+  opens: boolean;
+}
+
+function LetterboxButton({ box, color }: { box: Letterbox; color: string | undefined }) {
   return (
-    <View accessible style={[styles.box, { backgroundColor: color }]}>
+    <Pressable
+      accessibilityRole={box.opens ? 'button' : 'text'}
+      disabled={!box.opens}
+      onPress={() =>
+        router.push({ pathname: '/families/[familyId]', params: { familyId: box.id } })
+      }
+      style={({ pressed }) => [styles.box, { backgroundColor: color, opacity: pressed ? 0.8 : 1 }]}
+    >
       <View style={styles.slot} />
       <View style={styles.plate}>
-        <Text style={styles.name}>{tenant.name}</Text>
+        <Text style={styles.name}>{box.name}</Text>
       </View>
-      <Text style={styles.role}>{roleDescriptions[tenant.role]}</Text>
-    </View>
+      <Text style={styles.role}>{box.role}</Text>
+    </Pressable>
   );
 }
 
 export default function FamiliesScreen() {
   const { client } = useSession();
-  const [tenants, setTenants] = useState<Tenant[]>();
+  const [boxes, setBoxes] = useState<Letterbox[]>();
   const [problem, setProblem] = useState<string>();
 
   const load = useCallback(async () => {
-    const result = await client.request('/tenants?limit=100', { schema: tenantPageSchema });
+    const [families, tenants] = await Promise.all([
+      client.request('/families?limit=100', { schema: familyPageSchema }),
+      client.request('/tenants?limit=100', { schema: tenantPageSchema }),
+    ]);
     // A failed reload keeps the letterboxes that were already there.
-    if (result.ok) setTenants(result.data.items);
-    setProblem(result.ok ? undefined : describeProblem(result.status));
+    if (!families.ok) return setProblem(describeProblem(families.status));
+    if (!tenants.ok) return setProblem(describeProblem(tenants.status));
+    setProblem(undefined);
+    setBoxes([
+      ...families.data.items.map(({ id, name, role }) => {
+        return { id, name, role: ownFamilyRoleDescriptions[role], opens: true };
+      }),
+      ...tenants.data.items
+        .filter(({ type }) => type === 'care_organization')
+        .map(({ id, name, role }) => ({ id, name, role: roleDescriptions[role], opens: false })),
+    ]);
   }, [client]);
 
   useFocusEffect(
@@ -52,16 +85,16 @@ export default function FamiliesScreen() {
           <Action label="Opnieuw proberen" tone="secondary" onPress={() => void load()} />
         </>
       )}
-      {!tenants && !problem && <ActivityIndicator color={colors.night} size="large" />}
-      {tenants && (
+      {!boxes && !problem && <ActivityIndicator color={colors.night} size="large" />}
+      {boxes && (
         <>
           <Text style={styles.text}>
-            {tenants.length > 0
-              ? 'Binnenkort lees en maak je hier jullie kranten.'
+            {boxes.length > 0
+              ? 'Open de bus van je familie om te zien wie de krant krijgt.'
               : 'Er hangt nog geen bus. Hang de eerste op voor je familie.'}
           </Text>
-          {tenants.map((tenant, index) => (
-            <Letterbox key={tenant.id} tenant={tenant} color={paint[index % paint.length]} />
+          {boxes.map((box, index) => (
+            <LetterboxButton key={box.id} box={box} color={paint[index % paint.length]} />
           ))}
         </>
       )}
@@ -69,6 +102,11 @@ export default function FamiliesScreen() {
         label="Hang een nieuwe bus op"
         tone="dashed"
         onPress={() => router.push('/families/nieuw')}
+      />
+      <Action
+        label="Ik heb een uitnodiging"
+        tone="link"
+        onPress={() => router.push('/uitnodiging')}
       />
       <Action label="Uitloggen" tone="link" onPress={() => void client.signOut()} />
     </PostScreen>

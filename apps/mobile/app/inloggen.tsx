@@ -1,11 +1,13 @@
 import { checkForm, describeProblem, loginRequestSchema } from '@fgos/contracts';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PostScreen } from '../components/post-screen';
 import { Postcard } from '../components/postcard';
 import { useSession } from '../lib/session';
 
 export default function LoginScreen() {
   const { client, setSignedIn } = useSession();
+  // Filled in when someone comes from an invitation, which only works for that address.
+  const { email = '' } = useLocalSearchParams<{ email?: string }>();
   return (
     <PostScreen>
       <Postcard
@@ -18,6 +20,7 @@ export default function LoginScreen() {
           setSignedIn(true);
           return undefined;
         }}
+        initial={{ email }}
         fields={[
           {
             name: 'email',
@@ -36,7 +39,7 @@ export default function LoginScreen() {
         ]}
         other={{
           label: 'Ik heb nog geen account',
-          onPress: () => router.replace('/account-maken'),
+          onPress: () => router.replace({ pathname: '/account-maken', params: { email } }),
         }}
       />
     </PostScreen>

@@ -11,7 +11,7 @@ export interface TokenStore {
 }
 
 interface RequestOptions<T> {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   schema: ZodType<T>;
 }
@@ -89,7 +89,8 @@ export class ApiClient {
     const response = await this.fetch(path, options);
     if (!response?.ok) return { ok: false, status: response?.status };
     try {
-      return { ok: true, data: options.schema.parse(await response.json()) };
+      const payload: unknown = response.status === 204 ? undefined : await response.json();
+      return { ok: true, data: options.schema.parse(payload) };
     } catch {
       return { ok: false, status: undefined };
     }

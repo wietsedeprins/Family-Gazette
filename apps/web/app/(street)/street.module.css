@@ -1,0 +1,479 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.sky {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 14px solid #fff4df;
+  background: var(--apricot);
+  color: var(--night);
+}
+
+/* The sun. Flat, and behind everything else. */
+.sky::before {
+  position: absolute;
+  top: 34px;
+  left: calc(50% + 40px);
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--lamp);
+  content: '';
+}
+
+.sky > * {
+  position: relative;
+}
+
+.header,
+.street,
+.inner,
+.corner,
+.welcome {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 16px;
+}
+
+.header a {
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.header .logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.sky :focus-visible,
+.sheet :focus-visible {
+  outline-color: var(--night);
+}
+
+.street {
+  padding-block: 12px 40px;
+}
+
+.street h1,
+.corner h1,
+.welcome h1 {
+  max-width: 13em;
+  font-size: clamp(2.3rem, 4.8vw, 3.75rem);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.street > p {
+  max-width: 36em;
+  margin: 12px 0 0;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.closed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  margin-top: 20px;
+  padding: 10px 18px;
+  background: var(--paper);
+}
+
+.houses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 220px), 1fr));
+  gap: 32px 14px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.houses > li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.houses img {
+  display: block;
+  width: 78%;
+  max-width: 210px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.plate,
+.newPlate {
+  flex: 1;
+  padding: 14px clamp(10px, 1.6vw, 18px) 12px;
+  border-top: 8px solid #fff4df;
+  background: var(--paper);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.plate h2,
+.newPlate strong {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.44rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.plate p {
+  margin-top: 4px;
+}
+
+.plate .small {
+  font-size: 1rem;
+}
+
+.plate a {
+  display: inline-block;
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.newPlate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--mailbox);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.newPlate:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.moved {
+  margin-top: 28px;
+}
+
+.moved summary {
+  padding: 10px 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.moved ul {
+  margin: 0;
+  padding: 6px 18px;
+  background: var(--paper);
+  list-style: none;
+}
+
+.moved li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.neighbours {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  max-width: 520px;
+  margin-top: 28px;
+}
+
+.neighbours img {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+}
+
+/* With no name plates below, the houses stand on the pavement. */
+.street:has(.neighbours) {
+  padding-bottom: 0;
+}
+
+.newsroom {
+  flex: 1;
+  padding-block: 32px 56px;
+  background: var(--night);
+  color: var(--paper);
+}
+
+.newsroomTop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.newsroom h2 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+.newsroom a:not(.button),
+.newsroom .link {
+  color: var(--lamp);
+}
+
+.notice {
+  margin-top: 18px;
+  padding: 12px 16px;
+  background: var(--door);
+  font-weight: 800;
+}
+
+.members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.members li {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.members li > div {
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.members h3 {
+  font-size: 1.19rem;
+  font-weight: 800;
+}
+
+.members a {
+  display: inline-block;
+  padding: 6px 0;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+/* A lit round window with someone behind it. */
+.portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 5px solid #fff4df;
+  border-radius: 50%;
+  background: var(--lamp);
+  color: var(--night);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.44rem;
+}
+
+.members li:nth-child(3n + 2) .portrait {
+  background: var(--apricot);
+}
+
+.members li:nth-child(3n) .portrait {
+  background: #c5dbe8;
+}
+
+.invitations {
+  margin: 30px 0 0;
+  padding: 16px 0 0;
+  border-top: 3px dashed #6f8ab5;
+  list-style: none;
+}
+
+.invitations li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+
+.invitations p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invitations p span {
+  display: inline-block;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.settings {
+  margin-top: 28px;
+  font-weight: 800;
+}
+
+.settings a {
+  display: inline-block;
+  padding: 8px 0;
+  text-underline-offset: 3px;
+}
+
+.button {
+  display: inline-block;
+  min-height: 56px;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font: inherit;
+  font-size: 1.19rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button:disabled {
+  background: var(--cobble);
+  cursor: progress;
+}
+
+.link {
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.problem {
+  max-width: 32em;
+  padding: 12px 16px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.corner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: flex-end;
+  justify-content: space-between;
+  max-width: 760px;
+}
+
+.cornerText {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding-block: 8px 28px;
+}
+
+.cornerText p {
+  margin-top: 12px;
+  font-size: 1.19rem;
+  line-height: 1.45;
+}
+
+.cornerHouses {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.cornerHouses img {
+  display: block;
+  width: 130px;
+  height: auto;
+}
+
+.cornerHouses img:not(:only-child) {
+  width: 84px;
+}
+
+.sheet {
+  flex: 1;
+  padding-block: 32px 64px;
+  background: var(--paper);
+  color: var(--night);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.sheet .column > form:first-child {
+  width: 100%;
+}
+
+.option {
+  width: 100%;
+  padding-top: 24px;
+  border-top: 3px solid var(--apricot);
+}
+
+.option h2 {
+  font-size: 1.6rem;
+}
+
+.welcome {
+  max-width: 760px;
+  padding-top: 8px;
+}
+
+.lead {
+  font-size: 1.31rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+}

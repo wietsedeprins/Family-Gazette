@@ -50,3 +50,8 @@ The API sends the e-mail itself, after the transaction, and says in `emailSent` 
 
 ## ADR-017: Edits carry the version they started from
 `PATCH` of a family or recipient needs the `updatedAt` that was read, and answers 409 when the row changed since. Two relatives who correct the same address therefore cannot overwrite each other unnoticed.
+
+## ADR-018: De straat is the design of the family screens
+Every recipient is a house in the street of the family. `packages/design` draws 18 houses in flat colours and `houseIndex` derives one from the id of the recipient, so nothing is stored and someone keeps the same house on the website, in the app and later on paper. Neighbours can therefore look alike.
+
+An invitation link holds the token in its path. The page sends `Referrer-Policy: no-referrer`, and while someone makes an account or signs in, the token waits for at most an hour in an `httpOnly` cookie. In the app the invitation screen itself stays open underneath. Opening a link never accepts it by itself, because mail scanners open links too.

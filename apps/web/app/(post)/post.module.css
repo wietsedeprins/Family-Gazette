@@ -112,12 +112,31 @@
   gap: 20px;
 }
 
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+}
+
+.field {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@media (min-width: 400px) {
+  .narrow {
+    grid-column: auto;
+  }
+}
+
 .field label,
+.segments legend,
 .choice legend {
   font-size: 1rem;
   font-weight: 800;
 }
 
+.field select,
 .field input {
   width: 100%;
   height: 50px;
@@ -130,6 +149,7 @@
   font: inherit;
 }
 
+.field select:focus-visible,
 .field input:focus-visible {
   outline-color: var(--dusk);
 }
@@ -165,6 +185,54 @@
   gap: 12px;
   align-items: center;
   min-height: 46px;
+}
+
+/* Drawn as one bar; the radio buttons stay there for the keyboard and for screen readers. */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segments legend {
+  padding-bottom: 8px;
+}
+
+.segments label {
+  position: relative;
+  display: grid;
+  flex: 1 0 auto;
+  place-items: center;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 3px solid var(--night);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segments label + label {
+  margin-left: -3px;
+}
+
+.segments label:has(:checked) {
+  background: var(--door);
+  color: var(--paper);
+}
+
+.segments label:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--dusk);
+  outline-offset: 3px;
+}
+
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .choice input {
@@ -224,6 +292,7 @@
 .button:focus-visible,
 .header a:focus-visible,
 .hang:focus-visible,
+.archive :focus-visible,
 .textButton:focus-visible {
   outline-color: var(--night);
 }
@@ -300,6 +369,30 @@
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.box h2 a {
+  color: inherit;
+}
+
+.archive {
+  margin-top: 28px;
+}
+
+.archive summary {
+  padding: 10px 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.archive ul {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+}
+
+.archive a {
+  color: inherit;
+  font-weight: 800;
 }
 
 .hang {

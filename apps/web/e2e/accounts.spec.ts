@@ -1,33 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-const password = 'een-lang-wachtwoord';
+import { fits, login, newAddress, register } from './visitor';
 
-// Every test is a visitor of its own, so the tests do not use up each other's rate limits.
-function newAddress() {
-  const part = () => Math.floor(Math.random() * 256);
-  return { 'x-forwarded-for': `10.${part()}.${part()}.${part()}` };
-}
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(newAddress()));
-
-async function register(page: Page): Promise<string> {
-  const email = `${randomUUID()}@voorbeeld.be`;
-  await page.goto('/account-maken');
-  await page.getByLabel('Van').fill('Lotte Peeters');
-  await page.getByLabel('E-mailadres').fill(email);
-  await page.getByLabel(/^Wachtwoord/).fill(password);
-  await page.getByRole('button', { name: 'Post mijn kaart' }).click();
-  await expect(page).toHaveURL('/families/nieuw');
-  return email;
-}
-
-async function login(page: Page, email: string, secret = password) {
-  await page.goto('/inloggen');
-  await page.getByLabel('E-mailadres').fill(email);
-  await page.getByLabel('Wachtwoord').fill(secret);
-  await page.getByRole('button', { name: 'Open mijn post' }).click();
-}
 
 test('from the landing page to a family, out, and back in', async ({ page }) => {
   await page.goto('/');
@@ -104,14 +80,6 @@ test('the account pages fit small screens and have no detectable accessibility p
   await expect(page).toHaveURL('/families');
   for (const path of ['/account-maken', '/inloggen', '/families/nieuw', '/families']) {
     await page.goto(path);
-    for (const width of [320, 800, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow, `${path} at ${width}px`).toBe(0);
-    }
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations, path).toEqual([]);
+    await fits(page);
   }
 });

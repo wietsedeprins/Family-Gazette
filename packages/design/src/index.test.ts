@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest';
-import { airmailSvg, colors, postmarkSvg, stampSvg, streetSvg, textPairs } from './index.js';
+import {
+  airmailSvg,
+  colors,
+  houseIndex,
+  houseSvgs,
+  plotSvg,
+  postmarkSvg,
+  stampSvg,
+  streetSvg,
+  textPairs,
+} from './index.js';
 
 function luminance(hex: string): number {
   const [r = 0, g = 0, b = 0] = [1, 3, 5].map((start) => {
@@ -21,6 +31,16 @@ it.each([
   ['stamp', stampSvg],
   ['postmark', postmarkSvg],
   ['airmail edging', airmailSvg],
+  ['houses', houseSvgs.join('')],
+  ['empty plot', plotSvg],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
+});
+
+it('has 18 different houses and keeps giving someone the same one', () => {
+  expect(new Set(houseSvgs).size).toBe(18);
+  const id = '4c5c8218-e6d1-4107-b303-b59fdc0ba050';
+  expect(houseIndex(id)).toBe(houseIndex(id));
+  const ids = Array.from({ length: 200 }, () => crypto.randomUUID());
+  expect(new Set(ids.map(houseIndex)).size).toBeGreaterThan(12);
 });

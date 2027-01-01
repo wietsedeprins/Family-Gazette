@@ -1,3 +1,4 @@
+export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
 export {
   airmailAspectRatio,
   airmailSvg,

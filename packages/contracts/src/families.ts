@@ -122,6 +122,7 @@ export const addressSchema = z.strictObject({
 export type Address = z.infer<typeof addressSchema>;
 
 export const deliveryModeSchema = z.enum(['print', 'digital', 'both']);
+export type DeliveryMode = z.infer<typeof deliveryModeSchema>;
 
 const belgianPostalCode = /^[1-9]\d{3}$/;
 const checkedAddressSchema = addressSchema.refine(
