@@ -2,7 +2,8 @@ import type { Prisma } from '@fgos/database';
 
 interface AuditEvent {
   tenantId?: string;
-  actorUserId: string;
+  /** Absent when someone answers an invitation without signing in. */
+  actorUserId?: string;
   action:
     | 'tenant.created'
     | 'membership.role_changed'
@@ -17,9 +18,35 @@ interface AuditEvent {
     | 'recipient.created'
     | 'recipient.updated'
     | 'recipient.archived'
+    | 'organization.created'
+    | 'organization.updated'
+    | 'site.created'
+    | 'site.updated'
+    | 'resident.created'
+    | 'resident.updated'
+    | 'resident.archived'
+    | 'resident_link.invited'
+    | 'resident_link.invitation_resent'
+    | 'resident_link.invitation_revoked'
+    | 'resident_link.declined'
+    | 'resident_link.consented'
+    | 'resident_link.updated'
+    | 'resident_link.revoked'
+    | 'staff.sites_changed'
+    | 'staff.removed'
     | 'session.reuse_detected';
   resourceType:
-    'tenant' | 'membership' | 'invitation' | 'family' | 'family_member' | 'recipient' | 'session';
+    | 'tenant'
+    | 'membership'
+    | 'invitation'
+    | 'family'
+    | 'family_member'
+    | 'recipient'
+    | 'organization'
+    | 'site'
+    | 'resident_link'
+    | 'resident_link_invitation'
+    | 'session';
   resourceId: string;
   /** No names, addresses or tokens: audit rows outlive the account they describe. */
   metadata?: Record<string, string>;

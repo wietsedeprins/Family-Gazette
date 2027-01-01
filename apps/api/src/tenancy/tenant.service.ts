@@ -5,6 +5,7 @@ import type { TenantRole, TenantType } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
 import { createSlug } from '../common/slug.js';
 import { insertFamily } from '../families/insert-family.js';
+import { insertOrganization } from '../organizations/insert-organization.js';
 import { DATABASE } from '../infrastructure.js';
 import type { Membership } from './membership.service.js';
 import { toPage } from './page.js';
@@ -49,6 +50,7 @@ export class TenantService {
       });
       // A family account starts with its first family; a care organization links existing ones.
       if (type === 'consumer') await insertFamily(tx, { tenantId: tenant.id, userId, name });
+      else await insertOrganization(tx, { tenantId: tenant.id, userId, legalName: name });
       return toTenant(tenant, 'owner');
     });
   }

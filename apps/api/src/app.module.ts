@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { InvitationMailer } from './common/invitation-mailer.js';
 import { RateLimiter } from './common/rate-limiter.js';
 import { FamilyController } from './families/family.controller.js';
 import { FamilyInvitationController } from './families/family-invitation.controller.js';
@@ -16,14 +17,25 @@ import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
 import { SessionService } from './identity/session.service.js';
 import { InfrastructureModule } from './infrastructure.js';
+import { FamilyLinkService } from './organizations/family-link.service.js';
+import { LinkInvitationController } from './organizations/link-invitation.controller.js';
+import { LinkInvitationService } from './organizations/link-invitation.service.js';
+import { LinkedResidentController } from './organizations/linked-resident.controller.js';
+import { OrganizationAccessService } from './organizations/organization-access.js';
+import { OrganizationController } from './organizations/organization.controller.js';
+import { OrganizationService } from './organizations/organization.service.js';
+import { ResidentController } from './organizations/resident.controller.js';
+import { ResidentService } from './organizations/resident.service.js';
+import { StaffController } from './organizations/staff.controller.js';
+import { StaffService } from './organizations/staff.service.js';
 import { InvitationService } from './tenancy/invitation.service.js';
 import { MembershipService } from './tenancy/membership.service.js';
 import { TenancyController } from './tenancy/tenancy.controller.js';
 import { TenantService } from './tenancy/tenant.service.js';
 
 @Module({
-  providers: [RateLimiter],
-  exports: [RateLimiter],
+  providers: [RateLimiter, InvitationMailer],
+  exports: [RateLimiter, InvitationMailer],
 })
 class CommonModule {}
 
@@ -51,11 +63,38 @@ class TenancyModule {}
   imports: [CommonModule, TenancyModule],
   controllers: [FamilyController, FamilyInvitationController, RecipientController],
   providers: [FamilyService, FamilyMemberService, FamilyInvitationService, RecipientService],
+  exports: [FamilyMemberService],
 })
 class FamiliesModule {}
 
 @Module({
-  imports: [InfrastructureModule, IdentityModule, TenancyModule, FamiliesModule],
+  imports: [CommonModule, FamiliesModule],
+  controllers: [
+    OrganizationController,
+    StaffController,
+    ResidentController,
+    LinkInvitationController,
+    LinkedResidentController,
+  ],
+  providers: [
+    OrganizationAccessService,
+    OrganizationService,
+    ResidentService,
+    FamilyLinkService,
+    LinkInvitationService,
+    StaffService,
+  ],
+})
+class OrganizationsModule {}
+
+@Module({
+  imports: [
+    InfrastructureModule,
+    IdentityModule,
+    TenancyModule,
+    FamiliesModule,
+    OrganizationsModule,
+  ],
   controllers: [HealthController],
   providers: [HealthService],
 })

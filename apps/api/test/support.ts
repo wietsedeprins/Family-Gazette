@@ -51,7 +51,7 @@ export class TestApi {
 
   /** Each call comes from a new address unless a test is about the rate limits. */
   async call(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     options: { token?: string; body?: unknown; address?: string } = {},
   ) {
@@ -107,6 +107,6 @@ export class TestApi {
   /** The token in the last invitation that was mailed to this address. */
   lastInvitationToken(email: string): string {
     const message = this.mail.sent.findLast(({ to }) => to === email.toLowerCase());
-    return /\/uitnodiging\/([\w-]+)/.exec(message?.text ?? '')?.[1] ?? '';
+    return /\/uitnodiging\/(?:bewoner\/|team\/)?([\w-]+)/.exec(message?.text ?? '')?.[1] ?? '';
   }
 }

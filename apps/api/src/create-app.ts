@@ -37,7 +37,7 @@ export async function createApp(
     logger: ['error', 'warn'],
   });
   app.setGlobalPrefix('api/v1');
-  app.enableCors({ origin: env.APP_URL, methods: ['GET', 'POST', 'PATCH', 'DELETE'] });
+  app.enableCors({ origin: env.APP_URL, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] });
   app.useGlobalFilters(new ErrorFilter());
   app.enableShutdownHooks();
   return app;

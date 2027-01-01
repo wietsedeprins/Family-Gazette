@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Ip,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   type AcceptInvitationRequest,
   acceptInvitationRequestSchema,
@@ -11,6 +22,7 @@ import {
   type Invitation,
   type PageQuery,
   pageQuerySchema,
+  type StaffInvitationPreview,
   type Tenant,
   type TenantMember,
   type TenantMemberPage,
@@ -18,13 +30,14 @@ import {
 } from '@fgos/contracts';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentIdentity, type Identity } from '../identity/auth.guard.js';
+import { CurrentIdentity, type Identity, Public } from '../identity/auth.guard.js';
 import { InvitationService } from './invitation.service.js';
 import { type Membership, MembershipService } from './membership.service.js';
 import { CurrentMembership, RequireTenant } from './tenant.guard.js';
 import { TenantService } from './tenant.service.js';
 
 const inviteLimit = { name: 'invite', max: 50, windowSeconds: 3_600 };
+const previewLimit = { name: 'invite-preview', max: 60, windowSeconds: 900 };
 const acceptLimit = { name: 'invite-accept', max: 20, windowSeconds: 900 };
 
 @Controller()
@@ -85,6 +98,18 @@ export class TenancyController {
   ): Promise<Invitation> {
     await this.rateLimiter.consume(inviteLimit, membership.userId);
     return this.invitations.create(membership, body);
+  }
+
+  /** The token is in the body, not the URL, so it stays out of the request log. */
+  @Public()
+  @Post('invitations/preview')
+  @HttpCode(200)
+  async preview(
+    @Ip() ip: string,
+    @Body(new ZodPipe(acceptInvitationRequestSchema)) body: AcceptInvitationRequest,
+  ): Promise<StaffInvitationPreview> {
+    await this.rateLimiter.consume(previewLimit, ip);
+    return this.invitations.preview(body.token);
   }
 
   @Post('invitations/accept')

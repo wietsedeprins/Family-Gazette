@@ -55,3 +55,11 @@ The API sends the e-mail itself, after the transaction, and says in `emailSent` 
 Every recipient is a house in the street of the family. `packages/design` draws 18 houses in flat colours and `houseIndex` derives one from the id of the recipient, so nothing is stored and someone keeps the same house on the website, in the app and later on paper. Neighbours can therefore look alike.
 
 An invitation link holds the token in its path. The page sends `Referrer-Policy: no-referrer`, and while someone makes an account or signs in, the token waits for at most an hour in an `httpOnly` cookie. In the app the invitation screen itself stays open underneath. Opening a link never accepts it by itself, because mail scanners open links too.
+
+## ADR-019: Access in a care organization follows the site
+`tenant_memberships` says who works for an organization, `site_staff` where and with which role. Only owners and admins reach every site. The guards in `apps/api/src/organizations` load both on each request, so taking away a site works at once, and someone at site A gets the same 404 for a resident of site B as for a resident who does not exist. A resident is a row in `recipients` with an organization and a site instead of a family; check constraints in the database keep it that way and refuse a site of another organization.
+
+## ADR-020: A link with a family needs two consents
+The organization records who agreed on the side of the resident: the residents themselves or who represents them. It does not record why someone is represented, because that could say something about health. The family records its own consent: who, when, which version of the wording, and separately whether the organization may print. Without the second consent there is no active link, which the database enforces too.
+
+The sprint pack linked by `familyId`. That would let an organization probe which families exist and link them unasked, so it writes to an e-mail address instead and the family chooses. Refusing needs no account. The scope `admin` of the original schema is not handed out, because the details of a resident stay with the organization. Ending a link never deletes the row: a family that returns gets a new one.
