@@ -123,6 +123,8 @@ test('someone new joins through the e-mail, and sees no addresses', async ({ bro
   await page.getByRole('link', { name: 'Rol wijzigen: Sofie' }).click();
   await page.getByLabel(/Stelt mee samen/).check();
   await page.getByRole('button', { name: 'Bewaar deze rol' }).click();
+  // The form names the roles too, so first wait until the street is back.
+  await expect(page).toHaveURL(`${street}#redactie`);
   await expect(page.getByText('Stelt mee samen')).toBeVisible();
   await sofie.goto(street);
   await expect(sofie.getByText('Lindestraat 12')).toBeVisible();
