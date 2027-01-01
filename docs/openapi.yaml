@@ -615,6 +615,123 @@ components:
         email: { type: string }
         role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
         siteNames: { type: array, items: { type: string } }
+    ChatRoom:
+      type: object
+      required: [id, familyId, name, unreadCount, revision, canWrite, blocked]
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        name: { type: string }
+        unreadCount: { type: integer, maximum: 100 }
+        revision: { type: integer }
+        canWrite: { type: boolean }
+        blocked: { type: boolean }
+    ChatRoomPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ChatRoom" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    ChatMessage:
+      type: object
+      required: [id, roomId, authorId, authorName, sequence, revision, body, attachment, createdAt, editedAt, deleted, canEdit, canDelete, canReport]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        authorId: { type: string, format: uuid }
+        authorName: { type: string }
+        sequence: { type: integer }
+        revision: { type: integer }
+        body: { type: string }
+        attachment: { oneOf: [{ $ref: "#/components/schemas/Media" }, { type: "null" }] }
+        createdAt: { type: string, format: date-time }
+        editedAt: { type: [string, "null"], format: date-time }
+        deleted: { type: boolean }
+        canEdit: { type: boolean }
+        canDelete: { type: boolean }
+        canReport: { type: boolean }
+    ChatHistory:
+      type: object
+      required: [items, nextCursor, revision]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+        nextCursor: { type: [string, "null"] }
+        revision: { type: integer }
+    ChatChanges:
+      type: object
+      required: [items, revision, hasMore]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+        revision: { type: integer }
+        hasMore: { type: boolean }
+    ChatMessageSend:
+      type: object
+      description: Needs a body or an attachment
+      properties:
+        body: { type: string, maxLength: 2000 }
+        attachmentMediaId: { type: string, format: uuid }
+        clientMessageId: { type: string, format: uuid }
+    ChatMessageEdit:
+      type: object
+      required: [revision, body]
+      properties:
+        revision: { type: integer }
+        body: { type: string, maxLength: 2000 }
+    ChatRead:
+      type: object
+      required: [sequence]
+      properties:
+        sequence: { type: integer }
+    ChatReportCreate:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [hurtful, too_personal, other] }
+        note: { type: string, maxLength: 500 }
+    ChatReportReceipt:
+      type: object
+      required: [reachesAdmin]
+      properties:
+        reachesAdmin: { type: boolean }
+    ChatReport:
+      type: object
+      required: [id, messageId, authorId, authorName, body, attachment, messageDeleted, reason, note, reportedAt, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        messageId: { type: string, format: uuid }
+        authorId: { type: string, format: uuid }
+        authorName: { type: string }
+        body: { type: string }
+        attachment: { oneOf: [{ $ref: "#/components/schemas/Media" }, { type: "null" }] }
+        messageDeleted: { type: boolean }
+        reason: { type: string, enum: [hurtful, too_personal, other] }
+        note: { type: [string, "null"] }
+        reportedAt: { type: string, format: date-time }
+        outcome: { type: [string, "null"], enum: [dismissed, handled, null] }
+    ChatReportPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ChatReport" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    ChatReportResolve:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [dismissed, handled] }
+    BlockedChatMember:
+      type: object
+      required: [memberId, displayName, blockedAt]
+      properties:
+        memberId: { type: string, format: uuid }
+        displayName: { type: string }
+        blockedAt: { type: string, format: date-time }
+    BlockedChatMemberPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BlockedChatMember" } }
+        nextCursor: { type: [string, "null"], format: uuid }
     EditionCreate:
       type: object
       required: [recipientId, publicationType, periodStart, periodEnd, locale]
@@ -1749,6 +1866,204 @@ paths:
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
+  /families/{familyId}/chat/rooms:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The chat of a family
+      responses:
+        "200":
+          description: The only room of the family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatRoomPage" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /chat/rooms/{roomId}/messages:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Chat messages, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of messages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatHistory" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Say something
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatMessageSend" }
+      responses:
+        "201":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatMessage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+  /chat/rooms/{roomId}/changes:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: What is new, changed or deleted since a revision
+      parameters:
+        - { name: after, in: query, required: true, schema: { type: integer, minimum: 0 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: The changes, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatChanges" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /chat/rooms/{roomId}/read:
+    parameters:
+      - { name: roomId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Remember how far someone read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatRead" }
+      responses:
+        "200":
+          description: The room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatRoom" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /chat/messages/{messageId}:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Change your own message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatMessageEdit" }
+      responses:
+        "200":
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatMessage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+    delete:
+      summary: Delete a message
+      responses:
+        "204": { description: Deleted }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /chat/messages/{messageId}/reports:
+    parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Report a message to the admins of the family
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatReportCreate" }
+      responses:
+        "201":
+          description: Whether an admin can act on it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatReportReceipt" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many requests" }
+  /families/{familyId}/chat/reports:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Reported messages
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, resolved], default: open } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of reports
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatReportPage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /chat/reports/{reportId}/resolve:
+    parameters:
+      - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Settle every open report about a message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChatReportResolve" }
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChatReport" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/chat/blocked-members:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Who may not write in the chat
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlockedChatMemberPage" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/chat/blocked-members/{memberId}:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Stop someone from writing in the chat
+      responses:
+        "204": { description: Blocked }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+    delete:
+      summary: Let someone write again
+      responses:
+        "204": { description: Unblocked }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
   /families/{familyId}/editions:
     parameters:
       - name: familyId

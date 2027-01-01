@@ -14,7 +14,7 @@
 - [x] Signed object URLs expire quickly; buckets remain private. (Private bucket in production: see `OPERATIONS.md`.)
 - [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
 - [ ] Webhook signatures, timestamp tolerance and replay protection.
-- [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration and invitations done; bot protection open.)
+- [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads and chat done; bot protection open.)
 - [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.
 - [ ] Audit logs for admin access, exports, deletion and role changes.
 - [ ] Data export, correction and deletion workflows.
@@ -23,6 +23,11 @@
 - [ ] Retention schedules for content, chat, billing, documents and logs.
 - [ ] Accessibility review (WCAG 2.2 AA target).
 - [ ] Penetration test before broad public launch.
+
+## Family chat
+- Only active members of the family, checked on every request; see ADR-025.
+- Words of the chat are in no log, no audit row and no event. The audit log records deleting, reporting, settling a report and blocking, with ids only.
+- A report keeps a copy of the reported words. Deleted messages and reports stay in the database until the retention schedule exists.
 
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.

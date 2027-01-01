@@ -87,7 +87,7 @@ export async function cleanUpMedia(
   });
   const unused = {
     messageMedia: null,
-    chatMessages: { none: {} },
+    chatMessage: null,
     createdAt: { lt: new Date(now.getTime() - 24 * HOUR) },
   };
   const found = await database.mediaAsset.findMany({

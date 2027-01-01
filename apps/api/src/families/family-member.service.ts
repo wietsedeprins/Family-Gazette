@@ -23,12 +23,24 @@ export interface FamilyAccess {
 }
 
 /** The route parameters that lead to a family. */
-export type FamilyTarget = 'familyId' | 'recipientId' | 'messageId' | 'mediaId';
+export type FamilyTarget =
+  | 'familyId'
+  | 'recipientId'
+  | 'messageId'
+  | 'mediaId'
+  | 'roomId'
+  | 'chatMessageId'
+  | 'chatReportId';
 
 const familyWith: Record<FamilyTarget, (id: string) => Prisma.FamilyWhereInput> = {
   recipientId: (id) => ({ recipients: { some: { id } } }),
   messageId: (id) => ({ messages: { some: { id } } }),
   mediaId: (id) => ({ mediaAssets: { some: { id } } }),
+  roomId: (id) => ({ chatRoom: { id } }),
+  chatMessageId: (id) => ({ chatRoom: { chatMessages: { some: { id } } } }),
+  chatReportId: (id) => ({
+    chatRoom: { chatMessages: { some: { chatReports: { some: { id } } } } },
+  }),
   familyId: (id) => ({ id }),
 };
 const targets = Object.keys(familyWith) as FamilyTarget[];

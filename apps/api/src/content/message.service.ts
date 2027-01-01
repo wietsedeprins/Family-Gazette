@@ -247,6 +247,7 @@ export class MessageService {
         id: { in: mediaIds },
         familyId: actor.familyId,
         uploadedBy: actor.userId,
+        chatMessage: null,
         OR: [{ messageMedia: null }, { messageMedia: { messageId } }],
       },
     });

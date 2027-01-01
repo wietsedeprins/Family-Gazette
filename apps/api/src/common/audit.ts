@@ -35,6 +35,11 @@ interface AuditEvent {
     | 'message.archived'
     | 'message.restored'
     | 'message.deleted'
+    | 'chat_message.deleted'
+    | 'chat_message.reported'
+    | 'chat_report.resolved'
+    | 'chat_member.blocked'
+    | 'chat_member.unblocked'
     | 'staff.sites_changed'
     | 'staff.removed'
     | 'session.reuse_detected';
@@ -48,6 +53,7 @@ interface AuditEvent {
     | 'organization'
     | 'site'
     | 'message'
+    | 'chat_message'
     | 'resident_link'
     | 'resident_link_invitation'
     | 'session';

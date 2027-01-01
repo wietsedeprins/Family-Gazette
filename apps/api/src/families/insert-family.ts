@@ -24,6 +24,7 @@ export async function insertFamily(
       updatedAt: now,
       ...(timezone && { timezone }),
       familyMembers: { create: { userId, role: 'family_admin', joinedAt: now } },
+      chatRoom: { create: {} },
     },
   });
   await recordAudit(tx, {

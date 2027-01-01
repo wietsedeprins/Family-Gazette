@@ -83,3 +83,15 @@ A draft is visible to its author alone; `submit` shows it to the family. Only th
 Every message hangs on a washing line, drafts lie in the laundry basket of their author. The rope, the peg and the basket are in `packages/design` in flat colours, so the gazette can hang the same messages on paper. The website draws three messages on a line and the app one and then two; with large letters every message gets its own line.
 
 Website and app share the steps of an upload in `uploadPhoto` of `packages/contracts`: ask for an address, send, complete, and look until the photo is ready. Losing the connection on the way is not an error until two minutes have passed. The browser sends photos straight to the storage but asks the website for the rest, so tokens stay on the server (ADR-013). The app asks an iPhone for JPEG instead of HEIC, which keeps the colour profile that ADR-022 loses.
+
+## ADR-025: The family chat belongs to the family
+A family has one room, and `family_members` alone decides who is in it. `chat_room_members` only remembers how far someone read and whether an admin blocked them, so a row there never gives access.
+
+Care staff cannot open it, whatever the scope of a link. With `content_and_chat` a family agreed that it might chat with a resident later. It did not agree that staff read what relatives say to each other. That needs a room of its own and a new wording of the consent. The chat is also never a source for the gazette: a photo belongs to a chat message or to a message for the gazette, never to both.
+
+An admin sees a reported message as it was when it was reported, because the author can still change or delete it. The admin does not see who reported it, and never sees a report about their own message. When that leaves nobody, the answer to the reporter says so; a platform operator can take over once Sprint 10 has one.
+
+## ADR-026: The chat is polled, by revision
+One counter per room numbers every new, changed and deleted message. Taking a number locks the room until the message is stored, so numbers become visible in order and a screen that asks for everything after the last number it saw never misses one. A time stamp cannot promise that. When nothing happened, polling costs two small queries.
+
+After each change the API publishes a `ChatEvent` on the Redis channel `chat-events`, with ids and the revision but never the words. Nothing listens yet. A WebSocket or SSE gateway and notifications can subscribe to it, and let the client fetch the change with its own access. An event that gets lost does no harm, because polling finds the change anyway.

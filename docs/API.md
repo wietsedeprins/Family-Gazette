@@ -91,7 +91,7 @@ A resident is a recipient of an organization instead of a family. There are no m
 - `DELETE /residents/{residentId}` -> 204 (site_manager): archives the resident and ends every link and invitation
 
 ## Links between residents and families
-An organization cannot look up families. It invites an e-mail address, and a family_admin behind that address decides which family is linked. Scopes: `content`, and `content_and_chat` once chat exists.
+An organization cannot look up families. It invites an e-mail address, and a family_admin behind that address decides which family is linked. Scopes: `content`, and `content_and_chat`, which opens nothing yet (ADR-025).
 - `GET /residents/{residentId}/family-links?status=&cursor=&limit=` (site_staff) -> links with the record of consent; ended ones with `status=revoked`
 - `DELETE /residents/{residentId}/family-links/{linkId}` -> 204 (site_manager)
 - `GET /residents/{residentId}/link-invitations?cursor=&limit=` (site_staff) -> open and declined invitations
@@ -132,12 +132,24 @@ Once an edition with the message is being made, editing and deleting answer 409.
 AI suggestions never overwrite source content automatically.
 
 ## Chat
-- `GET /families/{familyId}/chat/rooms`
-- `GET /chat/rooms/{roomId}/messages?cursor=&limit=`
-- `POST /chat/rooms/{roomId}/messages` `{body,attachmentMediaId?}`
-- `PATCH /chat/messages/{messageId}` `{body}`
-- `DELETE /chat/messages/{messageId}` (soft delete)
-Use WebSocket/SSE for realtime delivery as a later optimization; REST polling is acceptable in MVP. Chat room membership and family membership must be checked on every request.
+Every family has one room. Whoever is an active member of the family reaches it, and nobody else; a reader (`reader`) reads along. Membership is checked on every request, so someone who is removed is out at once. Care staff have no access, see ADR-025.
+
+- `GET /families/{familyId}/chat/rooms` -> the room with `unreadCount` (at most 100), `canWrite` and `blocked`
+- `GET /chat/rooms/{roomId}/messages?cursor=&limit=` -> newest first, with the `revision` of the room
+- `GET /chat/rooms/{roomId}/changes?after=&limit=` -> every message that is new, changed or deleted since that revision, as it is now. This is what a screen polls. Ask again with the new `revision`, at once while `hasMore` is true.
+- `POST /chat/rooms/{roomId}/messages` `{body?,attachmentMediaId?,clientMessageId?}`, with at most 2000 characters. It needs a text or a photo. The photo is uploaded as for a message, and must be ready, your own and not in use. Sending the same `clientMessageId` again gives the first message back.
+- `PUT /chat/rooms/{roomId}/read` `{sequence}` -> the room. Only moves forward.
+- `PATCH /chat/messages/{messageId}` `{revision,body}`, by the author only. 409 when it changed since.
+- `DELETE /chat/messages/{messageId}` -> 204, by the author or an admin. A soft delete: an empty message with `deleted` keeps its place.
+
+At most 30 messages and 30 changes per person per minute; after that 429.
+
+Moderation:
+- `POST /chat/messages/{messageId}/reports` `{reason,note?}`, with `reason` `hurtful`, `too_personal` or `other` -> `{reachesAdmin}`, which is false when the only admin wrote the message. Reporting again changes nothing.
+- `GET /families/{familyId}/chat/reports?status=open|resolved&cursor=&limit=` (family_admin) -> what the message said when it was reported, without who reported it, and without reports about the caller
+- `POST /chat/reports/{reportId}/resolve` `{outcome}` (family_admin), `dismissed` or `handled`; settles every open report about that message
+- `GET /families/{familyId}/chat/blocked-members?cursor=&limit=` (family_admin)
+- `PUT` and `DELETE /families/{familyId}/chat/blocked-members/{memberId}` -> 204 (family_admin). Someone who is blocked reads along but writes nothing. An admin cannot be blocked.
 
 ## Editions and digital gazette
 - `POST /families/{familyId}/editions` `{recipientId,publicationType,periodStart,periodEnd,locale,templateId?}`

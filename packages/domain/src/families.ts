@@ -20,7 +20,10 @@ export type FamilyPermission =
   | 'recipients:read'
   | 'recipients:manage'
   | 'messages:read'
-  | 'messages:write';
+  | 'messages:write'
+  | 'chat:read'
+  | 'chat:write'
+  | 'chat:moderate';
 
 const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
   family_admin: new Set([
@@ -32,6 +35,9 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:manage',
     'messages:read',
     'messages:write',
+    'chat:read',
+    'chat:write',
+    'chat:moderate',
   ]),
   // Composing an edition needs the recipients; postal addresses stay hidden from everyone below.
   editor: new Set([
@@ -40,9 +46,18 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:read',
     'messages:read',
     'messages:write',
+    'chat:read',
+    'chat:write',
   ]),
-  contributor: new Set(['family:read', 'members:read', 'messages:read', 'messages:write']),
-  reader: new Set(['family:read', 'members:read', 'messages:read']),
+  contributor: new Set([
+    'family:read',
+    'members:read',
+    'messages:read',
+    'messages:write',
+    'chat:read',
+    'chat:write',
+  ]),
+  reader: new Set(['family:read', 'members:read', 'messages:read', 'chat:read']),
 };
 
 export function hasFamilyPermission(role: FamilyRole, permission: FamilyPermission): boolean {

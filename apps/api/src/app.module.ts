@@ -1,5 +1,10 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ChatController } from './chat/chat.controller.js';
+import { ChatEvents } from './chat/chat-events.js';
+import { ChatModerationController } from './chat/chat-moderation.controller.js';
+import { ChatModerationService } from './chat/chat-moderation.service.js';
+import { ChatService } from './chat/chat.service.js';
 import { InvitationMailer } from './common/invitation-mailer.js';
 import { RateLimiter } from './common/rate-limiter.js';
 import { MediaController } from './content/media.controller.js';
@@ -76,8 +81,16 @@ class FamiliesModule {}
   imports: [CommonModule, FamiliesModule],
   controllers: [MessageController, MediaController],
   providers: [MessageService, MediaService, MediaQueue],
+  exports: [MediaService],
 })
 class ContentModule {}
+
+@Module({
+  imports: [CommonModule, FamiliesModule, ContentModule],
+  controllers: [ChatController, ChatModerationController],
+  providers: [ChatService, ChatModerationService, ChatEvents],
+})
+class ChatModule {}
 
 @Module({
   imports: [CommonModule, FamiliesModule],
@@ -106,6 +119,7 @@ class OrganizationsModule {}
     TenancyModule,
     FamiliesModule,
     ContentModule,
+    ChatModule,
     OrganizationsModule,
   ],
   controllers: [HealthController],
