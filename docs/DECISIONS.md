@@ -41,3 +41,12 @@ The browser only talks to Next.js, which calls the API and stores both tokens in
 
 ## ADR-014: De briefkaart is the design of the account screens
 Forms are postcards and families are letterboxes. The stamp, postmark and airmail edge live in `packages/design` as SVG in flat palette colours, like the street of ADR-010, so the printed gazette can use the same drawings on its back page as a self-mailer. The printing itself comes with the PDF sprint.
+
+## ADR-015: A family has its own members
+Membership of an account (`tenant_memberships`) is about managing and paying, membership of a family (`family_members`) about reading and writing. Neither implies the other, so the owner of an account cannot read along in a family that did not invite them. A family account starts with one family of the same name; the migration did the same for accounts of Sprint 1 and made their members family members. The guard in `apps/api/src/families` finds the membership from a `familyId` or `recipientId`, and handlers work with that, as in ADR-012.
+
+## ADR-016: Invitations are mailed during the request
+The API sends the e-mail itself, after the transaction, and says in `emailSent` whether the mail server took it. A queue would have to keep the token of the link in Redis, while the database only holds its hash. The inviter sees at once that something went wrong and can send again. The token is in no API response: whoever has it received the e-mail, which is why accepting also verifies the address. `EmailProvider` has a mock for tests and SMTP for Mailpit and production.
+
+## ADR-017: Edits carry the version they started from
+`PATCH` of a family or recipient needs the `updatedAt` that was read, and answers 409 when the row changed since. Two relatives who correct the same address therefore cannot overwrite each other unnoticed.

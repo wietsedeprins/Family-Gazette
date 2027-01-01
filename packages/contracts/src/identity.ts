@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** The languages in which the product is offered; gazettes get their own list in a later sprint. */
 export const localeSchema = z.enum(['nl-BE', 'fr-BE', 'de-BE', 'en-GB']);
 
-const emailSchema = z.string().trim().max(254).pipe(z.email());
+export const emailSchema = z.string().trim().max(254).pipe(z.email());
 const displayNameSchema = z.string().trim().min(1).max(80);
 export const passwordMinLength = 12;
 

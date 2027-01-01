@@ -33,7 +33,11 @@ describe('accounts', () => {
     expect(created.json()).toMatchObject({ ...body, role: 'owner', defaultLocale: 'nl-BE' });
     const { id } = created.json<{ id: string }>();
     expect((await api.call('GET', `/tenants/${id}`, { token })).json()).toEqual(created.json());
-    expect(await actions(id)).toEqual([['tenant.created', { type }]]);
+    // A family account comes with its first family.
+    expect(await actions(id)).toEqual([
+      ['tenant.created', { type }],
+      ...(type === 'consumer' ? [['family.created', {}]] : []),
+    ]);
   });
 
   it('never creates a platform account', async () => {

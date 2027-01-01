@@ -53,4 +53,10 @@ describe('loadApiEnv', () => {
       /local-only secret/,
     );
   });
+
+  it('refuses a mail provider that delivers nothing in production', () => {
+    const production = { ...api, NODE_ENV: 'production' };
+    expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
+    expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
+  });
 });

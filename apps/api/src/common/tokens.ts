@@ -8,3 +8,9 @@ export function createToken(): string {
 export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
+
+const INVITATION_VALID_FOR_MS = 7 * 24 * 60 * 60 * 1_000;
+
+export function invitationExpiry(): Date {
+  return new Date(Date.now() + INVITATION_VALID_FOR_MS);
+}

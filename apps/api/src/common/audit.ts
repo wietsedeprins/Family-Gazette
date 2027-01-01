@@ -8,8 +8,18 @@ interface AuditEvent {
     | 'membership.role_changed'
     | 'invitation.created'
     | 'invitation.accepted'
+    | 'invitation.resent'
+    | 'invitation.revoked'
+    | 'family.created'
+    | 'family.updated'
+    | 'family_member.role_changed'
+    | 'family_member.removed'
+    | 'recipient.created'
+    | 'recipient.updated'
+    | 'recipient.archived'
     | 'session.reuse_detected';
-  resourceType: 'tenant' | 'membership' | 'invitation' | 'session';
+  resourceType:
+    'tenant' | 'membership' | 'invitation' | 'family' | 'family_member' | 'recipient' | 'session';
   resourceId: string;
   /** No names, addresses or tokens: audit rows outlive the account they describe. */
   metadata?: Record<string, string>;

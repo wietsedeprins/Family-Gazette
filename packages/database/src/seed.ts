@@ -30,6 +30,32 @@ const tenants = [
   },
 ];
 
+const familyRoles: Record<string, string> = {
+  'lotte@demo.local': 'family_admin',
+  'karim@demo.local': 'editor',
+  'jeanne@demo.local': 'reader',
+};
+
+const recipients = [
+  {
+    displayName: 'Oma Jeanne',
+    postalName: 'Jeanne Peeters',
+    addressLine1: 'Lindestraat 12',
+    postalCode: '9000',
+    city: 'Gent',
+  },
+  {
+    displayName: 'Opa Marcel',
+    postalName: 'Marcel Dubois',
+    addressLine1: 'Rue des Fleurs 8',
+    postalCode: '4000',
+    city: 'Liège',
+    preferredLocale: 'fr-BE',
+    deliveryMode: 'both',
+  },
+  { displayName: 'Tante Rosa', preferredLocale: 'en-GB', deliveryMode: 'digital' },
+];
+
 const db = createDatabase(env.DATABASE_URL);
 try {
   // Idempotent: a second run leaves the same accounts and keeps what was changed in them.
@@ -56,6 +82,29 @@ try {
         where: { tenantId_userId: { tenantId, userId } },
         update: {},
         create: { tenantId, userId, role },
+      });
+    }
+    if (tenant.tenantType !== 'consumer') continue;
+
+    const createdBy = ids.get('lotte@demo.local') ?? '';
+    // The migration may already have made this family out of a Sprint 1 account.
+    const { id: familyId } = await db.family.upsert({
+      where: { tenantId_slug: { tenantId, slug: tenant.slug } },
+      update: {},
+      create: { tenantId, slug: tenant.slug, name: tenant.name, createdBy },
+    });
+    for (const [email, role] of Object.entries(familyRoles)) {
+      const userId = ids.get(email);
+      if (!userId) throw new Error(`The seed has no user ${email}`);
+      await db.familyMember.upsert({
+        where: { familyId_userId: { familyId, userId } },
+        update: {},
+        create: { familyId, userId, role, joinedAt: new Date() },
+      });
+    }
+    if ((await db.recipient.count({ where: { familyId } })) === 0) {
+      await db.recipient.createMany({
+        data: recipients.map((r) => ({ tenantId, familyId, ...r })),
       });
     }
   }

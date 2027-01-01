@@ -1,11 +1,13 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { type ApiEnv, loadApiEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
+import { type EmailProvider, MockEmailProvider, SmtpEmailProvider } from '@fgos/integrations';
 import { Redis } from 'ioredis';
 
 export const ENV = Symbol('ENV');
 export const DATABASE = Symbol('DATABASE');
 export const REDIS = Symbol('REDIS');
+export const EMAIL = Symbol('EMAIL');
 
 @Global()
 @Module({
@@ -26,8 +28,22 @@ export const REDIS = Symbol('REDIS');
         return redis;
       },
     },
+    {
+      provide: EMAIL,
+      inject: [ENV],
+      useFactory: (env: ApiEnv): EmailProvider =>
+        env.EMAIL_PROVIDER === 'mock'
+          ? new MockEmailProvider()
+          : new SmtpEmailProvider({
+              host: env.SMTP_HOST,
+              port: env.SMTP_PORT,
+              user: env.SMTP_USER,
+              password: env.SMTP_PASSWORD,
+              from: env.SMTP_FROM,
+            }),
+    },
   ],
-  exports: [ENV, DATABASE, REDIS],
+  exports: [ENV, DATABASE, REDIS, EMAIL],
 })
 export class InfrastructureModule implements OnApplicationShutdown {
   constructor(

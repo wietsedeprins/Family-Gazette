@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { localeSchema } from './identity.js';
+import { emailSchema, localeSchema } from './identity.js';
 
 export const tenantRoleSchema = z.enum([
   'owner',
@@ -18,7 +18,7 @@ export const pageQuerySchema = z.object({
 });
 export type PageQuery = z.infer<typeof pageQuerySchema>;
 
-const page = <T extends z.ZodType>(item: T) =>
+export const page = <T extends z.ZodType>(item: T) =>
   z.strictObject({ items: z.array(item), nextCursor: z.uuid().nullable() });
 
 /** The `platform` type exists in the database but is never created through the API. */
@@ -55,7 +55,7 @@ export const changeRoleRequestSchema = z.object({ role: tenantRoleSchema });
 export type ChangeRoleRequest = z.infer<typeof changeRoleRequestSchema>;
 
 export const createInvitationRequestSchema = z.object({
-  email: z.string().trim().max(254).pipe(z.email()),
+  email: emailSchema,
   role: tenantRoleSchema,
 });
 export type CreateInvitationRequest = z.infer<typeof createInvitationRequestSchema>;

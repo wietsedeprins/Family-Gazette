@@ -42,6 +42,13 @@ const apiSchema = z.object({
   REFRESH_TOKEN_TTL: duration.default(30 * 24 * 60 * 60),
   // Number of reverse proxies in front of the API. Rate limits count per client address.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // mock keeps mail in memory; mailpit and smtp both speak SMTP.
+  EMAIL_PROVIDER: z.enum(['mock', 'mailpit', 'smtp']).default('mock'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
 });
 
 export type ApiEnv = Env & z.infer<typeof apiSchema>;
@@ -58,6 +65,9 @@ export function loadApiEnv(source: Source = process.env): ApiEnv {
   const env = { ...loadEnv(source), ...parse(apiSchema, source) };
   if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('JWT_ACCESS_SECRET: uses the local-only secret in production');
+  }
+  if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER !== 'smtp') {
+    throw new Error('EMAIL_PROVIDER: must be smtp in production, or no invitation arrives');
   }
   return env;
 }
