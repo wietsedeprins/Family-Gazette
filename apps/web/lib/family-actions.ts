@@ -11,6 +11,7 @@ import {
   familyMemberSchema,
   familySchema,
   lastAdmin,
+  linkedResidentSchema,
   recipientSchema,
   sentFamilyInvitationSchema,
   updateFamilyRequestSchema,
@@ -18,25 +19,15 @@ import {
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import type { ApiResult } from './api';
 import { callAsUser } from './family-api';
-import { type FormState, readForm } from './form-state';
-import { acceptInvitation } from './invitations';
+import { type FormState, readForm, refused } from './form-state';
+import { acceptInvitation, type Invitation } from './invitations';
 import { ACCESS_COOKIE, invitationCookie } from './session-cookies';
 
 // The ids are bound to the forms by the pages. They come back from the browser, so the API checks
 // on every call whether this person may do this.
 const part = encodeURIComponent;
 const street = (familyId: string) => `/families/${part(familyId)}`;
-
-function refused(
-  result: ApiResult<unknown>,
-  values: Record<string, string>,
-  own?: Record<number, string>,
-): FormState | undefined {
-  if (result.ok) return undefined;
-  return { errors: {}, problem: describeProblem(result.status, own), values };
-}
 
 export async function addRecipient(
   familyId: string,
@@ -198,10 +189,38 @@ export async function changeFamilyStatus(
   return refused(result, {}, { 409: changedElsewhere }) ?? redirect(next);
 }
 
+export async function changePrinting(
+  familyId: string,
+  residentId: string,
+  updatedAt: string,
+  organizationMayPrint: boolean,
+  _previous: FormState,
+): Promise<FormState> {
+  const path = `${street(familyId)}/residents/${part(residentId)}`;
+  const result = await callAsUser(path, linkedResidentSchema, {
+    method: 'PATCH',
+    body: { organizationMayPrint, updatedAt },
+  });
+  return (
+    refused(result, {}, { 409: changedElsewhere }) ??
+    redirect(`${street(familyId)}/bewoners/${part(residentId)}`)
+  );
+}
+
+export async function stopWriting(
+  familyId: string,
+  residentId: string,
+  _previous: FormState,
+): Promise<FormState> {
+  const path = `${street(familyId)}/residents/${part(residentId)}`;
+  const result = await callAsUser(path, z.undefined(), { method: 'DELETE' });
+  return refused(result, {}) ?? redirect(street(familyId));
+}
+
 /** Who is logged in joins at once; others first make an account, or log in. */
-export async function answerInvitation(token: string, form: FormData): Promise<void> {
+export async function answerInvitation(invitation: Invitation, form: FormData): Promise<void> {
   const jar = await cookies();
-  if (jar.has(ACCESS_COOKIE)) redirect(await acceptInvitation(token));
-  jar.set(invitationCookie(token));
+  if (jar.has(ACCESS_COOKIE)) redirect(await acceptInvitation(invitation));
+  jar.set(invitationCookie(invitation));
   redirect(form.get('account') === 'bestaand' ? '/inloggen' : '/account-maken');
 }

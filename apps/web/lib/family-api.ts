@@ -2,6 +2,8 @@ import {
   type Family,
   familyMemberPageSchema,
   familySchema,
+  type LinkedResident,
+  linkedResidentSchema,
   type Recipient,
   recipientSchema,
   type User,
@@ -17,7 +19,7 @@ import { ACCESS_COOKIE } from './session-cookies';
 export async function callAsUser<T>(
   path: string,
   schema: ZodType<T>,
-  change?: { method: 'POST' | 'PATCH' | 'DELETE'; body?: unknown },
+  change?: { method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown },
 ): Promise<ApiResult<T>> {
   const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
   const result = await callApi(path, { ...change, accessToken, schema });
@@ -54,3 +56,9 @@ export async function loadRecipient(familyId: string, recipientId: string): Prom
   if (recipient.familyId !== familyId) notFound();
   return recipient;
 }
+
+export const loadLinkedResident = (familyId: string, residentId: string): Promise<LinkedResident> =>
+  load(
+    `/families/${encodeURIComponent(familyId)}/residents/${encodeURIComponent(residentId)}`,
+    linkedResidentSchema,
+  );

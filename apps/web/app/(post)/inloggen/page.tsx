@@ -12,11 +12,7 @@ export default async function LoginPage() {
   return (
     <Postcard
       title="Je hebt post"
-      text={
-        invitation
-          ? `Log in en je hoort bij ${invitation.familyName}.`
-          : 'Log in om je brievenbussen te openen.'
-      }
+      text={invitation ? `Log in en ${invitation.then}.` : 'Log in om je brievenbussen te openen.'}
     >
       <PostForm
         action={login}

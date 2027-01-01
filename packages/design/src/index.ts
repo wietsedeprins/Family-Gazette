@@ -1,3 +1,12 @@
+export {
+  roofAspectRatio,
+  roofSvg,
+  windowAspectRatio,
+  type WindowState,
+  windowState,
+  windowStates,
+  windowSvgs,
+} from './building.js';
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
 export {
   airmailAspectRatio,
@@ -20,6 +29,8 @@ export const colors = {
   mailbox: '#C4262A',
   door: '#2F7D6B',
   paper: '#FFFFFF',
+  brick: '#A13F32',
+  noon: '#BFD9E8',
 } as const;
 
 export type ColorName = keyof typeof colors;
@@ -36,4 +47,7 @@ export const textPairs: ReadonlyArray<readonly [ColorName, ColorName]> = [
   ['night', 'apricot'],
   ['mailbox', 'paper'],
   ['lamp', 'night'],
+  ['paper', 'brick'],
+  ['night', 'noon'],
+  ['night', 'lamp'],
 ];

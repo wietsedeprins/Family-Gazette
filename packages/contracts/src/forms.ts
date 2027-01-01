@@ -6,7 +6,6 @@ import {
   type FamilyRole,
   type Recipient,
 } from './families.js';
-import type { TenantRole } from './tenancy.js';
 
 /** Dutch texts that the website and the app both show. */
 const fieldMessages: Record<string, string> = {
@@ -69,15 +68,6 @@ export const lastAdmin =
   'Een familie heeft altijd een beheerder nodig. Maak eerst iemand anders beheerder.';
 export const alreadyInvited =
   'Deze persoon hoort al bij de familie of heeft al een uitnodiging. Die kun je opnieuw sturen.';
-
-export const roleDescriptions: Record<TenantRole, string> = {
-  owner: 'Jij beheert de krant',
-  admin: 'Jij helpt beheren',
-  editor: 'Jij stelt de krant mee samen',
-  member: 'Jij schrijft mee',
-  viewer: 'Jij leest mee',
-  care_staff: 'Zorgteam',
-};
 
 export const familyRoleDescriptions: Record<FamilyRole, string> = {
   family_admin: 'Beheert de krant',

@@ -40,10 +40,17 @@ function Screens() {
           <Stack.Screen name="families/[familyId]/index" />
           <Stack.Screen name="families/[familyId]/adres" />
           <Stack.Screen name="families/[familyId]/uitnodigen" />
+          <Stack.Screen name="families/[familyId]/bewoner" />
+          <Stack.Screen name="organisaties/[organizationId]/index" />
+          <Stack.Screen name="organisaties/[organizationId]/bewoner" />
+          <Stack.Screen name="organisaties/[organizationId]/gegevens" />
+          <Stack.Screen name="organisaties/[organizationId]/familie-uitnodigen" />
         </Stack.Protected>
         {/* Open to everyone, and it stays open while someone makes an account or signs in. */}
         <Stack.Screen name="uitnodiging/index" />
         <Stack.Screen name="uitnodiging/[token]" />
+        <Stack.Screen name="uitnodiging/bewoner/[token]" />
+        <Stack.Screen name="uitnodiging/team/[token]" />
       </Stack>
     </>
   );

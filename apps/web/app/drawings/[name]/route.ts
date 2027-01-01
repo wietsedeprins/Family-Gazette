@@ -1,11 +1,23 @@
-import { airmailSvg, houseSvgs, plotSvg, postmarkSvg, stampSvg } from '@fgos/design';
+import {
+  airmailSvg,
+  houseSvgs,
+  plotSvg,
+  postmarkSvg,
+  roofSvg,
+  stampSvg,
+  windowSvgs,
+} from '@fgos/design';
 
 const drawings: Record<string, string> = {
   'airmail.svg': airmailSvg,
   'postmark.svg': postmarkSvg,
   'stamp.svg': stampSvg,
   'plot.svg': plotSvg,
+  'roof.svg': roofSvg,
   ...Object.fromEntries(houseSvgs.map((drawing, index) => [`house-${index}.svg`, drawing])),
+  ...Object.fromEntries(
+    Object.entries(windowSvgs).map(([state, drawing]) => [`window-${state}.svg`, drawing]),
+  ),
 };
 
 export const dynamic = 'force-static';

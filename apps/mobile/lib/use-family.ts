@@ -6,6 +6,8 @@ import {
   type FamilyMember,
   familyMemberPageSchema,
   familySchema,
+  type LinkedResident,
+  linkedResidentPageSchema,
   type Recipient,
   recipientPageSchema,
 } from '@fgos/contracts';
@@ -18,6 +20,7 @@ export interface Street {
   family: Family;
   members: FamilyMember[];
   recipients: Recipient[];
+  linked: LinkedResident[];
   invitations: FamilyInvitation[];
 }
 
@@ -37,10 +40,14 @@ export function useFamily(familyId: string) {
     const family = await client.request(path, { schema: familySchema });
     if (!family.ok) return refused(family);
     const manages = family.data.role === 'family_admin';
-    const [members, recipients, invitations] = await Promise.all([
+    const seesAddresses = manages || family.data.role === 'editor';
+    const [members, recipients, linked, invitations] = await Promise.all([
       client.request(`${path}/members?limit=100`, { schema: familyMemberPageSchema }),
-      manages || family.data.role === 'editor'
+      seesAddresses
         ? client.request(`${path}/recipients?limit=100`, { schema: recipientPageSchema })
+        : nothing,
+      seesAddresses
+        ? client.request(`${path}/residents?limit=100`, { schema: linkedResidentPageSchema })
         : nothing,
       manages
         ? client.request(`${path}/invitations?limit=100`, { schema: familyInvitationPageSchema })
@@ -48,12 +55,14 @@ export function useFamily(familyId: string) {
     ]);
     if (!members.ok) return refused(members);
     if (!recipients.ok) return refused(recipients);
+    if (!linked.ok) return refused(linked);
     if (!invitations.ok) return refused(invitations);
     setProblem(undefined);
     setStreet({
       family: family.data,
       members: members.data.items,
       recipients: [...recipients.data.items],
+      linked: [...linked.data.items],
       invitations: [...invitations.data.items],
     });
   }, [client, familyId]);

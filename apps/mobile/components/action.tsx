@@ -1,11 +1,13 @@
 import { colors } from '@fgos/design';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-export type Tone = 'primary' | 'secondary' | 'dashed' | 'link' | 'linkOnDark';
+export type Tone =
+  'primary' | 'secondary' | 'dashed' | 'lamp' | 'link' | 'linkOnDark' | 'linkOnBrick';
 
 export function Action(props: { label: string; tone: Tone; onPress: () => void; busy?: boolean }) {
   const { label, tone, onPress, busy = false } = props;
-  const isLink = tone === 'link' || tone === 'linkOnDark';
+  const isLink = tone === 'link' || tone === 'linkOnDark' || tone === 'linkOnBrick';
+  const isLight = tone === 'primary' || tone === 'linkOnDark' || tone === 'linkOnBrick';
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,13 +20,7 @@ export function Action(props: { label: string; tone: Tone; onPress: () => void; 
         (pressed || busy) && styles.pressed,
       ]}
     >
-      <Text
-        style={[
-          styles.label,
-          tone !== 'primary' && tone !== 'linkOnDark' && styles.labelDark,
-          isLink && styles.labelLink,
-        ]}
-      >
+      <Text style={[styles.label, !isLight && styles.labelDark, isLink && styles.labelLink]}>
         {busy ? 'Onderweg…' : label}
       </Text>
     </Pressable>
@@ -40,6 +36,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   primary: { backgroundColor: colors.mailbox },
+  lamp: { backgroundColor: colors.lamp },
   secondary: { backgroundColor: colors.paper },
   dashed: {
     borderWidth: 3,

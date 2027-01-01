@@ -4,12 +4,13 @@ import {
   describeProblem,
   type FamilyInvitation,
   familyRoleDescriptions,
+  type LinkedResident,
   localeLabels,
   ownFamilyRoleDescriptions,
   type Recipient,
   sentFamilyInvitationSchema,
 } from '@fgos/contracts';
-import { colors, houseIndex } from '@fgos/design';
+import { colors, houseAspectRatio, houseIndex } from '@fgos/design';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -23,6 +24,7 @@ import {
 } from 'react-native';
 import { z } from 'zod';
 import { Action } from '../../../components/action';
+import { Pane } from '../../../components/house-screen';
 import { House, pavement, StreetScreen } from '../../../components/street-screen';
 import { useSession } from '../../../lib/session';
 import { useFamily } from '../../../lib/use-family';
@@ -50,7 +52,7 @@ export default function StreetOfFamily() {
     );
   }
 
-  const { family, members, recipients, invitations } = street;
+  const { family, members, recipients, linked, invitations } = street;
   const open = family.status !== 'archived';
   const manages = family.role === 'family_admin' && open;
   const seesAddresses = family.role === 'family_admin' || family.role === 'editor';
@@ -89,7 +91,7 @@ export default function StreetOfFamily() {
       title={`De straat van ${family.name}`}
       text={
         seesAddresses
-          ? recipients.length > 0
+          ? recipients.length + linked.length > 0
             ? 'Bij elk huis valt jullie krant in de bus.'
             : 'Hier staat nog geen huis. Wie mag de eerste krant krijgen?'
           : `${ownFamilyRoleDescriptions[family.role]}. Binnenkort lees en maak je hier jullie kranten.`
@@ -101,6 +103,9 @@ export default function StreetOfFamily() {
           <View style={styles.houses}>
             {recipients.map((recipient) => (
               <Plate key={recipient.id} recipient={recipient} manages={manages} />
+            ))}
+            {linked.map((resident) => (
+              <LinkedPlate key={resident.id} familyId={family.id} resident={resident} />
             ))}
             {manages && <NewPlate familyId={family.id} />}
           </View>
@@ -209,6 +214,37 @@ function Plate({ recipient, manages }: { recipient: Recipient; manages: boolean 
   );
 }
 
+/** Someone who lives in a care home: a lit window in its wall instead of a house. */
+function LinkedPlate({ familyId, resident }: { familyId: string; resident: LinkedResident }) {
+  const width = useHouseWidth();
+  const wall = { width: width * 0.78, height: (width * 0.78) / houseAspectRatio };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        router.push({
+          pathname: '/families/[familyId]/bewoner',
+          params: { familyId, residentId: resident.id },
+        })
+      }
+      style={[styles.lot, { width }]}
+    >
+      <View style={[styles.wall, wall]}>
+        <Pane families={1} width={width * 0.58} />
+      </View>
+      <View style={styles.plate}>
+        <Text style={styles.plateName}>{resident.displayName}</Text>
+        <Text style={styles.plateText}>
+          Woont in {resident.siteName}
+          {'\n'}
+          {resident.organizationName}
+        </Text>
+        <Text style={styles.plateLink}>Bekijk het raam</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 function NewPlate({ familyId }: { familyId: string }) {
   const width = useHouseWidth();
   return (
@@ -234,6 +270,13 @@ const styles = StyleSheet.create({
   flexible: { flex: 1 },
   houses: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, paddingBottom: 20 },
   lot: { alignItems: 'center' },
+  wall: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: 10,
+    borderTopColor: pavement,
+    backgroundColor: colors.brick,
+  },
   plate: {
     width: '100%',
     flexGrow: 1,

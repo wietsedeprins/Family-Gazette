@@ -2,12 +2,20 @@ import type { FormCheck } from '@fgos/contracts';
 import { router } from 'expo-router';
 import { PostForm } from '../../components/post-form';
 import { StreetScreen } from '../../components/street-screen';
-import { invitationToken } from '../../lib/invitation-link';
+import { type InvitationKind, readInvitation } from '../../lib/invitation-link';
 
-function check({ link = '' }: Record<string, string>): FormCheck<string> {
-  const token = invitationToken(link);
-  return token
-    ? { ok: true, data: token }
+const screens = {
+  familie: '/uitnodiging/[token]',
+  bewoner: '/uitnodiging/bewoner/[token]',
+  team: '/uitnodiging/team/[token]',
+} as const;
+
+function check({
+  link = '',
+}: Record<string, string>): FormCheck<{ kind: InvitationKind; token: string }> {
+  const invitation = readInvitation(link);
+  return invitation
+    ? { ok: true, data: invitation }
     : { ok: false, errors: { link: 'Plak de hele link uit de e-mail.' } };
 }
 
@@ -21,8 +29,8 @@ export default function PasteInvitationScreen() {
       <PostForm
         submit="Open mijn uitnodiging"
         check={check}
-        send={async (token) => {
-          router.replace({ pathname: '/uitnodiging/[token]', params: { token } });
+        send={async ({ kind, token }) => {
+          router.replace({ pathname: screens[kind], params: { token } });
           return undefined;
         }}
         fields={[{ name: 'link', label: 'Link uit de e-mail', keyboardType: 'url' }]}

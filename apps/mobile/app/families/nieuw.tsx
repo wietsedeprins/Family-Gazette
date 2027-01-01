@@ -4,15 +4,16 @@ import {
   describeProblem,
   tenantSchema,
 } from '@fgos/contracts';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PostScreen } from '../../components/post-screen';
 import { Postcard } from '../../components/postcard';
 import { useSession } from '../../lib/session';
 
-const back = () => router.dismissTo('/families');
-
 export default function NewFamilyScreen() {
   const { client } = useSession();
+  // Someone who needs a family to answer an invitation goes back to it.
+  const { terug } = useLocalSearchParams<{ terug?: string }>();
+  const back = () => (terug ? router.back() : router.dismissTo('/families'));
   return (
     <PostScreen>
       <Postcard
@@ -35,7 +36,7 @@ export default function NewFamilyScreen() {
           ],
         }}
         fields={[{ name: 'name', label: 'Naam op de bus, zoals Familie Peeters' }]}
-        other={{ label: 'Naar mijn brievenbussen', onPress: back }}
+        other={{ label: terug ? 'Terug' : 'Naar mijn brievenbussen', onPress: back }}
       />
     </PostScreen>
   );
