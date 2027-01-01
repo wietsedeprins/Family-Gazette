@@ -109,9 +109,13 @@ describe('sessions', () => {
     expect((await refresh(second.refreshToken)).status).toBe(200);
   });
 
-  it('ends the session when a refresh token is used twice', async () => {
+  it('ends the session when a refresh token is used again later', async () => {
     const first = await api.register();
     const second = (await refresh(first.refreshToken)).json<AuthResponse>();
+    await api.database.refreshToken.updateMany({
+      where: { session: { userId: first.user.id }, usedAt: { not: null } },
+      data: { usedAt: new Date(Date.now() - 11_000) },
+    });
     expect((await refresh(first.refreshToken)).status).toBe(401);
     expect((await refresh(second.refreshToken)).status).toBe(401);
     expect((await me(second.accessToken)).status).toBe(401);
@@ -119,10 +123,14 @@ describe('sessions', () => {
     expect(events.map(({ action }) => action)).toEqual(['session.reuse_detected']);
   });
 
-  it('lets only one of two simultaneous refreshes through', async () => {
+  it('survives two refreshes at the same moment, as from two tabs', async () => {
     const { refreshToken } = await api.register();
-    const statuses = await Promise.all([refresh(refreshToken), refresh(refreshToken)]);
-    expect(statuses.map(({ status }) => status).sort()).toEqual([200, 401]);
+    const answers = await Promise.all([refresh(refreshToken), refresh(refreshToken)]);
+    for (const answer of answers) {
+      expect(answer.status).toBe(200);
+      const next = answer.json<AuthResponse>().refreshToken;
+      expect((await refresh(next)).status).toBe(200);
+    }
   });
 
   it('logs out one session and leaves the others', async () => {

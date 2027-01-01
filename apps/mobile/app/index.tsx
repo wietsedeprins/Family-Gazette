@@ -1,40 +1,14 @@
 import { colors, streetAspectRatio, streetSvg } from '@fgos/design';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
+import { Action } from '../components/action';
 import { Sunrise } from '../components/sunrise';
 
-// Accounts arrive in Sprint 1; until then the buttons say so instead of doing nothing.
+// Invitations by e-mail arrive in Sprint 2; until then the button says so instead of doing nothing.
 const notYet = () =>
-  Alert.alert('Nog even geduld', 'Een account maken kan binnenkort in deze app.');
-
-function Action({ label, tone }: { label: string; tone: 'primary' | 'secondary' | 'link' }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={notYet}
-      style={({ pressed }) => [styles.action, styles[tone], pressed && styles.pressed]}
-    >
-      <Text
-        style={[
-          styles.label,
-          tone === 'secondary' && styles.labelOnPaper,
-          tone === 'link' && styles.labelLink,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
+  Alert.alert('Nog even geduld', 'Een uitnodiging openen kan binnenkort in deze app.');
 
 export default function StartScreen() {
   const insets = useSafeAreaInsets();
@@ -63,9 +37,17 @@ export default function StartScreen() {
         </View>
       </View>
       <View style={[styles.actions, { paddingBottom: insets.bottom + 16 }]}>
-        <Action label="Begin jullie krant" tone="primary" />
-        <Action label="Ik heb een uitnodiging" tone="secondary" />
-        <Action label="Ik heb al een account" tone="link" />
+        <Action
+          label="Begin jullie krant"
+          tone="primary"
+          onPress={() => router.push('/account-maken')}
+        />
+        <Action label="Ik heb een uitnodiging" tone="secondary" onPress={notYet} />
+        <Action
+          label="Ik heb al een account"
+          tone="linkOnDark"
+          onPress={() => router.push('/inloggen')}
+        />
       </View>
     </ScrollView>
   );
@@ -102,17 +84,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
   },
-  action: { minHeight: 56, justifyContent: 'center', borderRadius: 12, paddingHorizontal: 20 },
-  primary: { backgroundColor: colors.mailbox },
-  secondary: { backgroundColor: colors.paper },
-  link: { minHeight: 48 },
-  pressed: { opacity: 0.8 },
-  label: {
-    color: colors.paper,
-    fontFamily: 'NunitoSans_800ExtraBold',
-    fontSize: 18,
-    textAlign: 'center',
-  },
-  labelOnPaper: { color: colors.night },
-  labelLink: { fontSize: 16, textDecorationLine: 'underline' },
 });

@@ -10,6 +10,11 @@
     "@fgos/database#typecheck": { "dependsOn": ["build"] },
     "test": { "dependsOn": ["^build"] },
     "test:e2e": { "dependsOn": ["build"], "cache": false, "passThroughEnv": ["*"] },
+    "@fgos/web#test:e2e": {
+      "dependsOn": ["build", "@fgos/api#build"],
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
     "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
     "db:migrate": { "cache": false, "passThroughEnv": ["*"] },
     "db:seed": { "dependsOn": ["build"], "cache": false, "passThroughEnv": ["*"] }

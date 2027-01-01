@@ -10,6 +10,8 @@ export const tenantRoleSchema = z.enum([
   'care_staff',
 ]);
 
+export type TenantRole = z.infer<typeof tenantRoleSchema>;
+
 export const pageQuerySchema = z.object({
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),

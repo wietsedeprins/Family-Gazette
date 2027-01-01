@@ -1,0 +1,38 @@
+import type { ZodType } from 'zod';
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number | undefined };
+
+interface ApiRequest<T> {
+  method?: 'GET' | 'POST';
+  body?: unknown;
+  accessToken?: string | undefined;
+  /** The visitor's address, which the API needs to count attempts per visitor. */
+  forwardedFor?: string | null;
+  schema: ZodType<T>;
+}
+
+/** Calls the API from the web server; the browser itself never sees a token. */
+export async function callApi<T>(path: string, request: ApiRequest<T>): Promise<ApiResult<T>> {
+  const { method = 'GET', body, accessToken, forwardedFor, schema } = request;
+  try {
+    const response = await fetch(
+      `${process.env.API_URL ?? 'http://localhost:3001'}/api/v1${path}`,
+      {
+        method,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(10_000),
+        headers: {
+          ...(body !== undefined && { 'content-type': 'application/json' }),
+          ...(accessToken && { authorization: `Bearer ${accessToken}` }),
+          ...(forwardedFor && { 'x-forwarded-for': forwardedFor }),
+        },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      },
+    );
+    if (!response.ok) return { ok: false, status: response.status };
+    const payload: unknown = response.status === 204 ? undefined : await response.json();
+    return { ok: true, data: schema.parse(payload) };
+  } catch {
+    return { ok: false, status: undefined };
+  }
+}

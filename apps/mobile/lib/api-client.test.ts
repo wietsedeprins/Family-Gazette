@@ -1,0 +1,68 @@
+import { tenantPageSchema } from '@fgos/contracts';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ApiClient, type TokenStore } from './api-client';
+
+const user = {
+  id: '0cfc1717-89fe-4b31-bcd4-a20365376e9e',
+  email: 'lotte@voorbeeld.be',
+  displayName: 'Lotte',
+  locale: 'nl-BE',
+};
+const emptyPage = { items: [], nextCursor: null };
+
+/** A small API: knows one refresh token, and accepts only the newest access token. */
+function setUp(refreshAnswer: 200 | 401 | 'offline') {
+  let stored: string | null = 'refresh-1';
+  let refreshes = 0;
+  const store: TokenStore = {
+    load: async () => stored,
+    save: async (token) => void (stored = token),
+    clear: async () => void (stored = null),
+  };
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/auth/refresh')) {
+      refreshes += 1;
+      if (refreshAnswer === 'offline') throw new TypeError('Network request failed');
+      if (refreshAnswer === 401) return new Response('{}', { status: 401 });
+      const tokens = { accessToken: 'access-2', refreshToken: 'refresh-2' };
+      return Response.json({ ...tokens, expiresIn: 900, user });
+    }
+    const { authorization } = init.headers as Record<string, string>;
+    if (authorization !== 'Bearer access-2') return new Response('{}', { status: 401 });
+    return Response.json(emptyPage);
+  });
+  const onSignedOut = vi.fn();
+  const client = new ApiClient('http://api', store, onSignedOut);
+  const list = () => client.request('/tenants', { schema: tenantPageSchema });
+  return { list, client, onSignedOut, stored: () => stored, refreshes: () => refreshes };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('renews the session once for requests that start together', async () => {
+  const { list, stored, refreshes } = setUp(200);
+  const results = await Promise.all([list(), list(), list()]);
+  expect(results).toEqual(Array(3).fill({ ok: true, data: emptyPage }));
+  expect(refreshes()).toBe(1);
+  expect(stored()).toBe('refresh-2');
+});
+
+it('signs out when the API refuses the refresh token', async () => {
+  const { list, stored, onSignedOut } = setUp(401);
+  expect(await list()).toEqual({ ok: false, status: 401 });
+  expect(stored()).toBeNull();
+  expect(onSignedOut).toHaveBeenCalledOnce();
+});
+
+it('stays signed in without a connection', async () => {
+  const { list, stored, onSignedOut } = setUp('offline');
+  await list();
+  expect(stored()).toBe('refresh-1');
+  expect(onSignedOut).not.toHaveBeenCalled();
+});
+
+it('forgets the session on sign-out, even offline', async () => {
+  const { client, stored } = setUp('offline');
+  await client.signOut();
+  expect(stored()).toBeNull();
+});

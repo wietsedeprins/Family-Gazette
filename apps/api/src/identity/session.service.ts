@@ -21,6 +21,12 @@ export function toUser({ id, email, displayName, preferredLocale }: Omit<UserRow
   return { id, email, displayName, locale: preferredLocale };
 }
 
+/**
+ * A phone can lose the answer to a refresh, and two browser tabs can refresh together. Within this
+ * time a second use gets a token of its own; after it, the use counts as theft.
+ */
+const REUSE_LEEWAY_MS = 10_000;
+
 const rejected = () => new UnauthorizedException('This session has ended. Sign in again.');
 
 @Injectable()
@@ -52,7 +58,7 @@ export class SessionService {
     return session?.user.status === 'active' ? toUser(session.user) : undefined;
   }
 
-  /** Swaps a refresh token for a new one. A second use means theft, and ends the session. */
+  /** Swaps a refresh token for a new one. A late second use means theft, and ends the session. */
   async rotate(refreshToken: string): Promise<AuthResponse> {
     const tokenHash = hashToken(refreshToken);
     const token = await this.database.refreshToken.findUnique({
@@ -64,12 +70,17 @@ export class SessionService {
 
     const next = createToken();
     const rotated = await this.database.$transaction(async (tx) => {
-      // The condition and the update are one statement, so two parallel calls cannot both win.
+      // The condition and the update are one statement, so a token has one first use.
       const claimed = await tx.refreshToken.updateMany({
         where: { id: token.id, usedAt: null },
         data: { usedAt: new Date() },
       });
-      if (claimed.count === 0) {
+      const retried =
+        claimed.count === 0 &&
+        (await tx.refreshToken.count({
+          where: { id: token.id, usedAt: { gt: new Date(Date.now() - REUSE_LEEWAY_MS) } },
+        })) === 1;
+      if (claimed.count === 0 && !retried) {
         await tx.session.update({
           where: { id: token.sessionId },
           data: { revokedAt: new Date() },

@@ -13,9 +13,18 @@ export default defineConfig({
     { name: 'desktop', use: devices['Desktop Chrome'] },
     { name: 'phone', use: devices['Pixel 7'] },
   ],
-  webServer: {
-    command: 'pnpm start',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'node --env-file-if-exists=../../.env ../api/dist/main.js',
+      url: 'http://localhost:3001/api/v1/ready',
+      // The web server passes the visitor's address on, as a load balancer does in production.
+      env: { TRUST_PROXY_HOPS: '1' },
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'pnpm start',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

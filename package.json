@@ -8,7 +8,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "turbo run dev",
-    "dev:mobile": "pnpm --filter @fgos/design build && pnpm --filter @fgos/mobile start",
+    "dev:mobile": "turbo run build --filter=@fgos/mobile^... && pnpm --filter @fgos/mobile start",
     "build": "turbo run build",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",

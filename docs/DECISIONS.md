@@ -31,7 +31,13 @@ MinIO ended its community edition: its images are gone from Docker Hub and quay.
 The landing page, the app start screen and later the printed gazette share `packages/design`: one palette and one street illustration. The illustration uses flat colours without gradients, so it can be printed; the sunrise gradient belongs to the screens only. Tests check that text colours meet WCAG AA and that the illustration stays free of gradients.
 
 ## ADR-011: Access tokens point to a session in the database
-An access token is a signed JWT of 15 minutes that carries only a session id. Each request reads the session and its user with one indexed query, so logging out, disabling an account or detecting a stolen token takes effect at once instead of after 15 minutes. Refresh tokens are random, stored as a hash and work once; a second use ends the session. They need no signing secret, so `JWT_REFRESH_SECRET` is gone.
+An access token is a signed JWT of 15 minutes that carries only a session id. Each request reads the session and its user with one indexed query, so logging out, disabling an account or detecting a stolen token takes effect at once instead of after 15 minutes. Refresh tokens are random, stored as a hash and work once. A second use within 10 seconds is treated as a retry, because a phone can lose an answer and two tabs can refresh together; a later one ends the session. They need no signing secret, so `JWT_REFRESH_SECRET` is gone.
 
 ## ADR-012: The tenant comes from the membership
 A `tenantId` in a URL only selects one of the caller's own active memberships. The guard loads that membership and the handlers work with it, never with the id from the request. Someone without a membership gets 404, a member without the permission gets 403. The role matrix is in `packages/domain`.
+
+## ADR-013: The website keeps tokens on its server, the app in the keychain
+The browser only talks to Next.js, which calls the API and stores both tokens in `httpOnly`, `SameSite=Lax` cookies. Scripts in the page can never read a token, and the API needs no CORS. `apps/web/proxy.ts` renews an expired session before a page renders. The app talks to the API directly, keeps the refresh token in the keychain of the device and the access token in memory. Both use the validation and Dutch texts of `packages/contracts`.
+
+## ADR-014: De briefkaart is the design of the account screens
+Forms are postcards and families are letterboxes. The stamp, postmark and airmail edge live in `packages/design` as SVG in flat palette colours, like the street of ADR-010, so the printed gazette can use the same drawings on its back page as a self-mailer. The printing itself comes with the PDF sprint.

@@ -11,10 +11,12 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fgos/contracts": "workspace:*",
     "@fgos/design": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",

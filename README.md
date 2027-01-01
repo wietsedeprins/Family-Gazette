@@ -38,7 +38,11 @@ The seed creates demo accounts for local use, all with the password `ochtendrond
 To try the API: `curl -X POST localhost:3001/api/v1/auth/login -H 'content-type: application/json' -d '{"email":"lotte@demo.local","password":"ochtendronde-demo"}'`
 
 The mobile app starts separately: `pnpm dev:mobile`. Scan the QR code with Expo Go for SDK 58 on a phone
-in the same Wi-Fi network.
+in the same Wi-Fi network. The app calls the API on that same computer at port 3001, so keep `pnpm dev`
+running. `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` points the app to another API.
+
+Screens of Sprint 1, in both website and app: create an account, sign in, your families, and add a
+family. Sign in with a demo account, or create one.
 
 To run the API and worker in containers as well:
 `docker compose --profile app up -d --build api worker`.
