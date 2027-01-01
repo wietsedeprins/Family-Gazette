@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export * from './assistance.js';
+export * from './assistance-forms.js';
 export * from './chat.js';
 export * from './chat-feed.js';
 export * from './chat-forms.js';

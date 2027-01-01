@@ -19,6 +19,7 @@ export function ActionButton(props: {
         type="submit"
         disabled={pending}
         className={props.solid ? styles.button : styles.link}
+        data-solid={props.solid || undefined}
         aria-label={props.description}
       >
         {pending ? 'Onderweg…' : props.label}

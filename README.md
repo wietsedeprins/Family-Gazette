@@ -66,6 +66,13 @@ messages. Website and app look for new messages every few seconds while the chat
 send a photo, change or delete your own message, and report one of someone else. An admin of the family
 settles reports and decides who may write. As Lotte you find two unread messages from Karim.
 
+Each house in the street has "Krant klaarmaken". There you read the translations for that reader, screw
+on what is right, and say yes or no to suggestions for the layout. "Vertalingen" at the washing line
+shows the same signs for every language, also to whoever only writes along. Yellow is temporary, blue
+is approved. The translations are made by a mock that puts `[fr-BE]` in front; no real provider is
+connected yet. As Lotte you find one of each at Opa Marcel's. Choosing your own dates is on the website
+only.
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing

@@ -79,6 +79,18 @@ export default function WashingLine() {
             {writes && drafts.length > 0 && <Basket drafts={drafts} open={write} />}
             {!archief && (
               <Action
+                label="Vertalingen"
+                tone="link"
+                onPress={() =>
+                  router.push({
+                    pathname: '/families/[familyId]/vertalingen',
+                    params: { familyId },
+                  })
+                }
+              />
+            )}
+            {!archief && (
+              <Action
                 label="Van de lijn gehaald"
                 tone="link"
                 onPress={() =>

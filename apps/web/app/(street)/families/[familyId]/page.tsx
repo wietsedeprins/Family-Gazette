@@ -112,6 +112,14 @@ export default async function FamilyPage(props: {
                       {deliveryModeTexts[recipient.deliveryMode]}
                       {recipient.status === 'paused' && ', staat even stil'}
                     </p>
+                    {!closed && (
+                      <Link
+                        href={`${base}/krant/${recipient.id}`}
+                        aria-label={`Krant klaarmaken: ${recipient.displayName}`}
+                      >
+                        Krant klaarmaken
+                      </Link>
+                    )}
                     {manages && !closed && (
                       <Link
                         href={`${base}/adressen/${recipient.id}`}

@@ -131,7 +131,7 @@ export default function StreetOfFamily() {
         seesAddresses && (
           <View style={styles.houses}>
             {recipients.map((recipient) => (
-              <Plate key={recipient.id} recipient={recipient} manages={manages} />
+              <Plate key={recipient.id} recipient={recipient} manages={manages} open={open} />
             ))}
             {linked.map((resident) => (
               <LinkedPlate key={resident.id} familyId={family.id} resident={resident} />
@@ -208,38 +208,63 @@ function useHouseWidth() {
   return (Math.min(width, 560) - 40 - 12) / 2;
 }
 
-function Plate({ recipient, manages }: { recipient: Recipient; manages: boolean }) {
+function Plate({
+  recipient,
+  manages,
+  open,
+}: {
+  recipient: Recipient;
+  manages: boolean;
+  open: boolean;
+}) {
   const width = useHouseWidth();
   const { id, familyId, displayName, address, locale, deliveryMode } = recipient;
   return (
-    <Pressable
-      accessibilityRole={manages ? 'button' : 'text'}
-      accessibilityHint={manages ? 'Opent het adres om het aan te passen' : undefined}
-      disabled={!manages}
-      onPress={() =>
-        router.push({
-          pathname: '/families/[familyId]/adres',
-          params: { familyId, recipientId: id },
-        })
-      }
-      style={[styles.lot, { width }]}
-    >
-      <House index={houseIndex(id)} width={width * 0.78} />
-      <View style={styles.plate}>
-        <Text style={styles.plateName}>{displayName}</Text>
-        {address && (
+    <View style={[styles.lot, { width }]}>
+      <Pressable
+        accessibilityRole={manages ? 'button' : 'text'}
+        accessibilityHint={manages ? 'Opent het adres om het aan te passen' : undefined}
+        disabled={!manages}
+        onPress={() =>
+          router.push({
+            pathname: '/families/[familyId]/adres',
+            params: { familyId, recipientId: id },
+          })
+        }
+        style={styles.home}
+      >
+        <House index={houseIndex(id)} width={width * 0.78} />
+        <View style={styles.plate}>
+          <Text style={styles.plateName}>{displayName}</Text>
+          {address && (
+            <Text style={styles.plateText}>
+              {`${address.line1} ${address.line2}`.trim()}
+              {'\n'}
+              {address.postalCode} {address.city}
+            </Text>
+          )}
           <Text style={styles.plateText}>
-            {`${address.line1} ${address.line2}`.trim()}
-            {'\n'}
-            {address.postalCode} {address.city}
+            {localeLabels[locale] ?? locale}, {deliveryModeTexts[deliveryMode]}
           </Text>
-        )}
-        <Text style={styles.plateText}>
-          {localeLabels[locale] ?? locale}, {deliveryModeTexts[deliveryMode]}
-        </Text>
-        {manages && <Text style={styles.plateLink}>Aanpassen</Text>}
-      </View>
-    </Pressable>
+          {manages && <Text style={styles.plateLink}>Aanpassen</Text>}
+        </View>
+      </Pressable>
+      {open && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Krant klaarmaken: ${displayName}`}
+          onPress={() =>
+            router.push({
+              pathname: '/families/[familyId]/krant',
+              params: { familyId, recipientId: id },
+            })
+          }
+          style={styles.gazette}
+        >
+          <Text style={styles.plateLink}>Krant klaarmaken</Text>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -300,6 +325,14 @@ const styles = StyleSheet.create({
   doors: { gap: 12 },
   houses: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, paddingBottom: 20 },
   lot: { alignItems: 'center' },
+  home: { width: '100%', flexGrow: 1, alignItems: 'center' },
+  gazette: {
+    width: '100%',
+    minHeight: 46,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    backgroundColor: colors.lamp,
+  },
   wall: {
     alignItems: 'center',
     justifyContent: 'center',

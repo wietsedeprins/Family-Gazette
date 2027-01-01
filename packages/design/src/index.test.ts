@@ -15,8 +15,12 @@ import {
   pegSvg,
   plotSvg,
   postmarkSvg,
+  roadColor,
   roofSvg,
   ropeSvg,
+  screwHoleSvg,
+  screwSvg,
+  signColors,
   stampSvg,
   streetSvg,
   textPairs,
@@ -32,11 +36,20 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-it.each(textPairs)('%s on %s is readable (WCAG AA)', (foreground, background) => {
-  const [dark = 0, light = 0] = [luminance(colors[foreground]), luminance(colors[background])].sort(
-    (a, b) => a - b,
-  );
-  expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
+function contrast(one: string, other: string): number {
+  const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+it.each(textPairs)('%s on %s is readable (WCAG AA)', (foreground, background) =>
+  expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5),
+);
+
+it('has readable signs, and a readable road below them', () => {
+  for (const { plate, ink } of Object.values(signColors)) {
+    expect(contrast(ink, plate)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(contrast(colors.night, roadColor)).toBeGreaterThanOrEqual(4.5);
 });
 
 const neighbours = Array.from({ length: neighbourCount }, (_, index) => neighbourSvg(index, true));
@@ -52,6 +65,7 @@ it.each([
   ['washing line', ropeSvg + pegSvg + basketSvg],
   ['neighbours', neighbours.join('') + closedWindowSvg],
   ['facing houses', Object.values(gableSvgs).join('') + cobblesSvg + pavedSvg(3, 2)],
+  ['screws of a sign', screwSvg + screwHoleSvg],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);

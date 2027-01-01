@@ -12,6 +12,8 @@ import {
   postmarkSvg,
   roofSvg,
   ropeSvg,
+  screwHoleSvg,
+  screwSvg,
   stampSvg,
   windowSvgs,
 } from '@fgos/design';
@@ -25,6 +27,8 @@ const drawings: Record<string, string> = {
   'rope.svg': ropeSvg,
   'peg.svg': pegSvg,
   'basket.svg': basketSvg,
+  'screw.svg': screwSvg,
+  'screw-hole.svg': screwHoleSvg,
   'window-closed.svg': closedWindowSvg,
   'cobbles.svg': cobblesSvg,
   'gable-brick.svg': gableSvgs.brick,

@@ -40,6 +40,7 @@ export default async function LineOfFamily(props: {
           {messages.nextCursor && (
             <Link href={`${base}?na=${messages.nextCursor}`}>Oudere berichten</Link>
           )}
+          <Link href={`/families/${family.id}/vertalen/fr-BE`}>Vertalingen</Link>
           <Link href={`${base}/archief`}>Van de lijn gehaald</Link>
         </>
       }
