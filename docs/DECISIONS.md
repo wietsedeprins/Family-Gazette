@@ -26,3 +26,6 @@ MinIO ended its community edition: its images are gone from Docker Hub and quay.
 
 ## ADR-009: Liveness and readiness are separate
 `/health` always answers 200 while the process runs and lists the dependency status. `/ready` answers 503 when PostgreSQL or Redis is down, so an outage takes an instance out of rotation without restarting it.
+
+## ADR-010: Ochtendronde is the house style
+The landing page, the app start screen and later the printed gazette share `packages/design`: one palette and one street illustration. The illustration uses flat colours without gradients, so it can be printed; the sunrise gradient belongs to the screens only. Tests check that text colours meet WCAG AA and that the illustration stays free of gradients.

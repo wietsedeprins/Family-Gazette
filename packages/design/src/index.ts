@@ -1,0 +1,28 @@
+export { streetAspectRatio, streetSvg } from './street.js';
+
+/** The Ochtendronde palette. Text pairs are checked against WCAG AA in the tests. */
+export const colors = {
+  night: '#17355F',
+  dusk: '#3A5C93',
+  cobble: '#2B3B6C',
+  apricot: '#F7B38D',
+  dawn: '#FBD08F',
+  lamp: '#FFD36B',
+  mailbox: '#C4262A',
+  door: '#2F7D6B',
+  paper: '#FFFFFF',
+} as const;
+
+export type ColorName = keyof typeof colors;
+
+/** Foreground and background combinations that may carry text. */
+export const textPairs: ReadonlyArray<readonly [ColorName, ColorName]> = [
+  ['paper', 'night'],
+  ['paper', 'dusk'],
+  ['paper', 'cobble'],
+  ['paper', 'mailbox'],
+  ['paper', 'door'],
+  ['night', 'paper'],
+  ['night', 'dawn'],
+  ['lamp', 'night'],
+];

@@ -23,6 +23,7 @@ apps/
 packages/
   contracts/           DTOs, schemas, API types
   database/            Prisma schema, migrations, seed
+  design/              shared palette and illustration for web, app and print
   domain/              domain types and business rules
   integrations/        provider interfaces and mock adapters
   publication/         layout engine and PDF renderer
