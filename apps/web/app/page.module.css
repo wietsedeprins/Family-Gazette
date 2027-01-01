@@ -1,0 +1,192 @@
+.hero {
+  overflow: hidden;
+  background: linear-gradient(
+    var(--night) 0%,
+    var(--dusk) 38%,
+    var(--apricot) 72%,
+    var(--dawn) 100%
+  );
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 28px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 4vw, 40px);
+}
+
+.logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.7rem;
+}
+
+.nav {
+  display: flex;
+  gap: 26px;
+  font-weight: 800;
+}
+
+.nav a {
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--lamp);
+}
+
+.intro {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px) 16px 0;
+  text-align: center;
+}
+
+.intro h1 {
+  margin-bottom: 18px;
+  font-size: clamp(2.6rem, 6.6vw, 5.25rem);
+  line-height: 1.02;
+}
+
+.intro p {
+  max-width: 34em;
+  margin: 0 auto 26px;
+  font-size: 1.25rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.primary,
+.secondary {
+  padding: 16px 30px;
+  border-radius: 12px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--mailbox);
+  color: var(--paper);
+}
+
+.secondary {
+  background: var(--paper);
+  color: var(--night);
+}
+
+.primary:hover,
+.secondary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* On small screens the street stays wide and is cropped around the mailbox. */
+.street {
+  display: block;
+  width: max(100%, 760px);
+  height: auto;
+  margin-left: min(0px, calc((100vw - 760px) / 2));
+}
+
+.round {
+  padding: clamp(28px, 4vw, 56px) clamp(16px, 4vw, 40px);
+  background: var(--cobble);
+}
+
+.addresses {
+  padding: clamp(32px, 4vw, 60px) clamp(16px, 4vw, 40px);
+  background: var(--dawn);
+  color: var(--night);
+}
+
+.inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.inner h2 {
+  margin-bottom: 26px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.08;
+}
+
+.inner h3 {
+  margin-bottom: 6px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.steps,
+.cards {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 28px;
+}
+
+.steps svg {
+  display: block;
+  width: 120px;
+  height: 90px;
+  margin-bottom: 8px;
+}
+
+.cards {
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.cards li {
+  padding: 26px;
+  border-radius: 14px;
+}
+
+.home {
+  background: var(--paper);
+}
+
+.care {
+  background: var(--door);
+  color: var(--paper);
+}
+
+.shelf {
+  background: var(--night);
+  color: var(--paper);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 26px clamp(16px, 4vw, 40px);
+}

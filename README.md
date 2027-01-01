@@ -58,6 +58,7 @@ apps/mobile         Expo
 packages/config        environment validation, shared tsconfig
 packages/contracts     API schemas shared by server and clients
 packages/database      Prisma schema, migrations, seed
+packages/design        palette and street illustration for web, app and print
 packages/domain        business rules without dependencies
 packages/integrations  provider interfaces and mocks
 packages/publication   print specifications and, later, the layout engine
