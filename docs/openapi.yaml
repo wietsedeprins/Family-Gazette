@@ -134,15 +134,146 @@ components:
         mediaIds:
           type: array
           items: { type: string, format: uuid }
+    FamilyCreate:
+      type: object
+      required: [tenantId, name]
+      properties:
+        tenantId: { type: string, format: uuid }
+        name: { type: string }
+        timezone: { type: string, default: Europe/Brussels }
+    FamilyUpdate:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        name: { type: string }
+        timezone: { type: string }
+        status: { type: string, enum: [active, paused, archived] }
+    Family:
+      type: object
+      required: [id, tenantId, name, timezone, status, updatedAt, role]
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        name: { type: string }
+        timezone: { type: string }
+        status: { type: string, enum: [active, paused, archived] }
+        updatedAt: { type: string, format: date-time }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+    FamilyPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Family" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    FamilyMember:
+      type: object
+      required: [id, userId, displayName, role]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+    FamilyMemberPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FamilyMember" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    FamilyRoleChange:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+    FamilyInvitationCreate:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+    FamilyInvitation:
+      type: object
+      required: [id, email, role, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+        expiresAt: { type: string, format: date-time }
+    FamilyInvitationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FamilyInvitation" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    SentFamilyInvitation:
+      type: object
+      required: [id, email, role, expiresAt, emailSent]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+        expiresAt: { type: string, format: date-time }
+        emailSent: { type: boolean }
+    InvitationPreview:
+      type: object
+      required: [familyName, inviterName, email, role]
+      properties:
+        familyName: { type: string }
+        inviterName: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [family_admin, editor, contributor, reader] }
+    Address:
+      type: object
+      required: [line1, postalCode, city]
+      properties:
+        line1: { type: string }
+        line2: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        region: { type: string }
+        countryCode: { type: string, minLength: 2, maxLength: 2, default: BE }
     RecipientCreate:
       type: object
-      required: [displayName, deliveryMode, locale]
+      required: [displayName]
       properties:
         displayName: { type: string }
-        postalName: { type: string }
-        address: { type: object, additionalProperties: true }
-        locale: { type: string }
+        postalName: { type: [string, "null"] }
+        address: { oneOf: [{ $ref: "#/components/schemas/Address" }, { type: "null" }] }
+        email: { type: [string, "null"] }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
         deliveryMode: { type: string, enum: [print, digital, both] }
+    RecipientUpdate:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        displayName: { type: string }
+        postalName: { type: [string, "null"] }
+        address: { oneOf: [{ $ref: "#/components/schemas/Address" }, { type: "null" }] }
+        email: { type: [string, "null"] }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+        status: { type: string, enum: [active, paused, archived] }
+    Recipient:
+      type: object
+      required: [id, familyId, displayName, postalName, address, email, locale, deliveryMode, status, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        displayName: { type: string }
+        postalName: { type: [string, "null"] }
+        address: { oneOf: [{ $ref: "#/components/schemas/Address" }, { type: "null" }] }
+        email: { type: [string, "null"] }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+        status: { type: string, enum: [active, paused, archived] }
+        updatedAt: { type: string, format: date-time }
+    RecipientPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Recipient" } }
+        nextCursor: { type: [string, "null"], format: uuid }
     EditionCreate:
       type: object
       required: [recipientId, publicationType, periodStart, periodEnd, locale]
@@ -360,32 +491,267 @@ paths:
         "409": { description: Already a member }
   /families:
     get:
-      summary: List accessible families
+      summary: List the caller's families
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: status, in: query, schema: { type: string, enum: [active, paused, archived] } }
       responses:
-        "200": { description: Family list }
+        "200":
+          description: A page of families
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyPage" }
     post:
-      summary: Create family
+      summary: Create a family in a family account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FamilyCreate" }
       responses:
-        "201": { description: Family created }
+        "201":
+          description: Family created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "400": { description: Validation error }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+  /families/{familyId}:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One family
+      responses:
+        "200":
+          description: The family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "404": { description: Not a member }
+    patch:
+      summary: Rename, pause, archive or reopen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FamilyUpdate" }
+      responses:
+        "200":
+          description: The family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "400": { description: Validation error }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Changed in the meantime or archived }
+  /families/{familyId}/members:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: List members
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyMemberPage" }
+        "404": { description: Not a member }
+  /families/{familyId}/members/{memberId}:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Change a role
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FamilyRoleChange" }
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyMember" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Last family admin }
+    delete:
+      summary: Remove a member or leave
+      responses:
+        "204": { description: Membership ended }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Last family admin }
+  /families/{familyId}/invitations:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: List open invitations
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of invitations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyInvitationPage" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+    post:
+      summary: Invite someone by e-mail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FamilyInvitationCreate" }
+      responses:
+        "201":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentFamilyInvitation" }
+        "400": { description: Validation error }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Already a member or already invited }
+        "429": { description: Too many invitations }
+  /families/{familyId}/invitations/{invitationId}:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Revoke an invitation
+      responses:
+        "204": { description: Invitation revoked }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+  /families/{familyId}/invitations/{invitationId}/resend:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Send again with a new link
+      responses:
+        "200":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentFamilyInvitation" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "429": { description: Sent too often }
+  /family-invitations/preview:
+    post:
+      security: []
+      summary: What an invitation is for
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "200":
+          description: Family and inviter
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationPreview" }
+        "404": { description: Invitation not valid }
+        "429": { description: Too many attempts }
+  /family-invitations/accept:
+    post:
+      summary: Join the family
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "200":
+          description: The family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Family" }
+        "404": { description: Invitation not valid }
+        "409": { description: Already a member }
+        "429": { description: Too many attempts }
   /families/{familyId}/recipients:
     parameters:
-      - name: familyId
-        in: path
-        required: true
-        schema: { type: string, format: uuid }
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
     get:
-      summary: List family recipients
+      summary: List recipients
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: status, in: query, schema: { type: string, enum: [active, paused, archived] } }
       responses:
-        "200": { description: Recipient list }
+        "200":
+          description: A page of recipients
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipientPage" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
     post:
-      summary: Add recipient
+      summary: Add a recipient
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/RecipientCreate" }
       responses:
-        "201": { description: Recipient created }
+        "201":
+          description: Recipient created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipient" }
+        "400": { description: Validation error }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Family is archived }
+  /recipients/{recipientId}:
+    parameters:
+      - { name: recipientId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One recipient
+      responses:
+        "200":
+          description: The recipient
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipient" }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+    patch:
+      summary: Change a recipient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipientUpdate" }
+      responses:
+        "200":
+          description: The recipient
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipient" }
+        "400": { description: Validation error }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
+        "409": { description: Changed in the meantime or archived }
+    delete:
+      summary: Archive a recipient and keep the editions
+      responses:
+        "204": { description: Recipient archived }
+        "403": { description: Role not sufficient }
+        "404": { description: Not found or not a member }
   /families/{familyId}/messages:
     parameters:
       - name: familyId

@@ -1,3 +1,4 @@
+export * from './families.js';
 export * from './tenancy.js';
 
 export const publicationTypes = ['gazette', 'yearbook', 'special'] as const;

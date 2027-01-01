@@ -16,6 +16,7 @@
     "@fgos/contracts": "workspace:*",
     "@fgos/database": "workspace:*",
     "@fgos/domain": "workspace:*",
+    "@fgos/integrations": "workspace:*",
     "@nestjs/common": "^12.8.0",
     "@nestjs/core": "^12.8.0",
     "@nestjs/platform-fastify": "^12.8.0",

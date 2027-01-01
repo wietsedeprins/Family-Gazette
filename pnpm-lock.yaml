@@ -59,6 +59,9 @@ importers:
       '@fgos/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@fgos/integrations':
+        specifier: workspace:*
+        version: link:../../packages/integrations
       '@nestjs/common':
         specifier: ^12.8.0
         version: 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -329,6 +332,10 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(jiti@2.7.0)(terser@5.51.4))
 
   packages/integrations:
+    dependencies:
+      nodemailer:
+        specifier: ^11.4.1
+        version: 11.4.1
     devDependencies:
       '@fgos/config':
         specifier: workspace:*
@@ -336,6 +343,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8
+      '@types/nodemailer':
+        specifier: ^8.0.2
+        version: 8.0.2
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -2227,6 +2237,9 @@ packages:
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
+  '@types/nodemailer@8.0.2':
+    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
+
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
 
@@ -3868,6 +3881,10 @@ packages:
   node-releases@2.0.72:
     resolution: {integrity: sha512-DfKVDIpTT6idibqkOHHrgDpjY30KNm2NDr1i4pTFwDxkhS4C+9ydkx0IAV9WVMYc5kBtCsNTgTc2BXPcdRELDw==}
     engines: {node: '>=18'}
+
+  nodemailer@11.4.1:
+    resolution: {integrity: sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==}
+    engines: {node: '>=20.0.0'}
 
   noxcturnal@0.2.5:
     resolution: {integrity: sha512-68KA1IJ0Y7z9HZ+fmRfRAx66xbUw6oNycBDH7tRc62n7UO4S2Fr1fsuAAs+JL3lzETkZ2vn4ajYK/u1VwmCWmg==}
@@ -6911,6 +6928,10 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
+  '@types/nodemailer@8.0.2':
+    dependencies:
+      '@types/node': 26.6.12
+
   '@types/pg@8.23.1':
     dependencies:
       '@types/node': 26.6.12
@@ -8826,6 +8847,8 @@ snapshots:
   node-int64@0.4.0: {}
 
   node-releases@2.0.72: {}
+
+  nodemailer@11.4.1: {}
 
   noxcturnal@0.2.5:
     dependencies:

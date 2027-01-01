@@ -9,8 +9,8 @@ import {
 import type { PageQuery, TenantMember, TenantMemberPage } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
 import { canManageRole, isRoleAvailable, type TenantRole, type TenantType } from '@fgos/domain';
-import { z } from 'zod';
 import { recordAudit } from '../common/audit.js';
+import { isUuid } from '../common/uuid.js';
 import { DATABASE } from '../infrastructure.js';
 import { toPage } from './page.js';
 
@@ -20,8 +20,6 @@ export interface Membership {
   tenantType: TenantType;
   role: TenantRole;
 }
-
-const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
 /** Throws unless the actor may give this role to someone in the actor's tenant. */
 export function assertAssignable(actor: Membership, role: TenantRole): void {

@@ -29,11 +29,14 @@ The seed creates demo accounts for local use, all with the password `ochtendrond
 
 | E-mail              | Role                                                |
 | ------------------- | --------------------------------------------------- |
-| `lotte@demo.local`  | owner of Familie Peeters, care staff in Huize Linde |
+| `lotte@demo.local`  | admin of Familie Peeters, care staff in Huize Linde |
 | `karim@demo.local`  | editor in Familie Peeters                           |
-| `jeanne@demo.local` | viewer in Familie Peeters                           |
+| `jeanne@demo.local` | reader in Familie Peeters                           |
 | `sofie@demo.local`  | owner of Huize Linde, a care organization           |
 | `weg@demo.local`    | disabled, cannot sign in                            |
+
+Familie Peeters has three recipients: one on paper, one digital, and one both. Invitations arrive in
+Mailpit, at http://localhost:8025.
 
 To try the API: `curl -X POST localhost:3001/api/v1/auth/login -H 'content-type: application/json' -d '{"email":"lotte@demo.local","password":"ochtendronde-demo"}'`
 

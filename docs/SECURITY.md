@@ -9,13 +9,13 @@
 - [x] Passwords hashed with Argon2id.
 - [x] Refresh token rotation and revocation.
 - [ ] MFA for organization and platform admins.
-- [ ] Tenant and family authorization tests. (Tenants done in Sprint 1; families follow in Sprint 2.)
+- [x] Tenant and family authorization tests.
 - [ ] PostgreSQL RLS policies enabled and tested.
 - [ ] Signed object URLs expire quickly; buckets remain private.
 - [ ] Upload validation and malware scanning.
 - [ ] Webhook signatures, timestamp tolerance and replay protection.
 - [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration and invitations done; bot protection open.)
-- [ ] E-mail address verification. Until then, registration reveals whether an address has an account.
+- [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.
 - [ ] Audit logs for admin access, exports, deletion and role changes.
 - [ ] Data export, correction and deletion workflows.
 - [ ] Backup encryption and restore test.

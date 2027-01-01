@@ -1,0 +1,32 @@
+import { expect, it } from 'vitest';
+import {
+  canCreateFamily,
+  type FamilyPermission,
+  familyRoles,
+  hasFamilyPermission,
+  needsPostalAddress,
+  tenantRoles,
+} from './index.js';
+
+it.each<[FamilyPermission, string[]]>([
+  ['family:read', ['family_admin', 'editor', 'contributor', 'reader']],
+  ['members:read', ['family_admin', 'editor', 'contributor', 'reader']],
+  ['recipients:read', ['family_admin', 'editor']],
+  ['family:manage', ['family_admin']],
+  ['members:manage', ['family_admin']],
+  ['recipients:manage', ['family_admin']],
+])('%s belongs to %j', (permission, roles) => {
+  expect(familyRoles.filter((role) => hasFamilyPermission(role, permission))).toEqual(roles);
+});
+
+it('lets only the managers of an account open a family', () => {
+  expect(tenantRoles.filter(canCreateFamily)).toEqual(['owner', 'admin']);
+});
+
+it('asks for an address when something has to be printed', () => {
+  expect(['print', 'digital', 'both'].map((mode) => needsPostalAddress(mode as never))).toEqual([
+    true,
+    false,
+    true,
+  ]);
+});

@@ -3,12 +3,10 @@ import type { CreateInvitationRequest, Invitation, Tenant, User } from '@fgos/co
 import type { PrismaClient } from '@fgos/database';
 import { canManageRole, type TenantRole } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
-import { createToken, hashToken } from '../common/tokens.js';
+import { createToken, hashToken, invitationExpiry } from '../common/tokens.js';
 import { DATABASE } from '../infrastructure.js';
 import { assertAssignable, type Membership, MembershipService } from './membership.service.js';
 import { TenantService } from './tenant.service.js';
-
-const VALID_FOR_MS = 7 * 24 * 60 * 60 * 1_000;
 
 /** One answer for unknown, expired, used and misaddressed, so a token reveals nothing. */
 const invalid = () => new NotFoundException('This invitation is not valid.');
@@ -24,7 +22,7 @@ export class InvitationService {
   async create(actor: Membership, { email, role }: CreateInvitationRequest): Promise<Invitation> {
     assertAssignable(actor, role);
     const token = createToken();
-    const expiresAt = new Date(Date.now() + VALID_FOR_MS);
+    const expiresAt = invitationExpiry();
     return this.database.$transaction(async (tx) => {
       const { id } = await tx.invitation.create({
         data: {
@@ -52,7 +50,7 @@ export class InvitationService {
     const invitation = await this.database.invitation.findUnique({
       where: { tokenHash: hashToken(token) },
     });
-    // Family invitations follow in Sprint 2 and have roles of their own.
+    // Family invitations have roles of their own, and a route of their own.
     if (!invitation || invitation.familyId || invitation.email !== user.email.toLowerCase()) {
       throw invalid();
     }
@@ -64,7 +62,7 @@ export class InvitationService {
 
     await this.database.$transaction(async (tx) => {
       const claimed = await tx.invitation.updateMany({
-        where: { id, acceptedAt: null, expiresAt: { gt: new Date() } },
+        where: { id, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
         data: { acceptedAt: new Date() },
       });
       if (claimed.count === 0) throw invalid();

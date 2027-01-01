@@ -1,3 +1,5 @@
+export * from './email.js';
+
 export interface TranslationRequest {
   text: string;
   sourceLocale: string;

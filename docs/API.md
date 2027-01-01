@@ -31,21 +31,35 @@ A tenant is an account: a family or a care organization. Roles: owner, admin, ed
 Only an owner can appoint, change or invite an owner or admin. An account always keeps one owner. `care_staff` exists only in a care organization.
 
 ## Families
-- `GET /families`
-- `POST /families` `{tenantId,name,timezone}`
-- `GET /families/{familyId}`
-- `PATCH /families/{familyId}` `{name?,timezone?,status?}`
-- `POST /families/{familyId}/invitations` `{email,role}`
-- `GET /families/{familyId}/members`
-- `PATCH /families/{familyId}/members/{memberId}` `{role,status}`
-- `DELETE /families/{familyId}/members/{memberId}`
+A family lives in a family account and has members of its own, with the roles family_admin, editor, contributor and reader. Being a member of the account gives no access to a family, and the other way round. `POST /tenants` with type `consumer` also creates the first family, with the same name.
+- `GET /families?cursor=&limit=&status=` -> the caller's own families, each with the caller's role; archived ones only with `status=archived`
+- `POST /families` `{tenantId,name,timezone?}` (owner or admin of a family account); the caller becomes family_admin
+- `GET /families/{familyId}` (every role)
+- `PATCH /families/{familyId}` `{updatedAt,name?,timezone?,status?}` (family_admin), with status `active`, `paused` or `archived`
+- `GET /families/{familyId}/members?cursor=&limit=` (every role)
+- `PATCH /families/{familyId}/members/{memberId}` `{role}` (family_admin)
+- `DELETE /families/{familyId}/members/{memberId}` -> 204 (family_admin, or the member who leaves)
+
+There is no route that deletes a family; archiving takes its place. An archived family can be read and reopened, other changes answer 409. A family always keeps one family_admin.
+
+## Family invitations
+- `GET /families/{familyId}/invitations?cursor=&limit=` (family_admin) -> open invitations, expired ones included
+- `POST /families/{familyId}/invitations` `{email,role}` (family_admin) -> `{id,email,role,expiresAt,emailSent}`; 409 when the person is already a member or already invited
+- `POST /families/{familyId}/invitations/{invitationId}/resend` (family_admin) -> same body, with a new link and 7 new days; the earlier link stops working; at most 5 times a day
+- `DELETE /families/{familyId}/invitations/{invitationId}` -> 204, revokes it (family_admin)
+- `POST /family-invitations/preview` `{token}` (public) -> `{familyName,inviterName,email,role}`
+- `POST /family-invitations/accept` `{token}` -> the family; the caller must be signed in with the invited address
+
+The link works once and for 7 days. Its token is only in the e-mail, never in an API response, so accepting also verifies the address of the account. `emailSent: false` means that the mail server refused; the invitation stands and can be sent again. Unknown, expired, used, revoked and misaddressed tokens all answer 404, and so does one whose sender is no longer family_admin.
 
 ## Recipients
-- `GET /families/{familyId}/recipients`
-- `POST /families/{familyId}/recipients` `{displayName,postalName?,address,locale,deliveryMode}`
-- `GET /recipients/{recipientId}`
-- `PATCH /recipients/{recipientId}`
-- `DELETE /recipients/{recipientId}` (soft archive; preserve historic editions)
+- `GET /families/{familyId}/recipients?cursor=&limit=&status=` (family_admin, editor); archived ones only with `status=archived`
+- `POST /families/{familyId}/recipients` `{displayName,postalName?,address?,email?,locale?,deliveryMode?}` (family_admin)
+- `GET /recipients/{recipientId}` (family_admin, editor)
+- `PATCH /recipients/{recipientId}` `{updatedAt,...}` with any of the fields above or `status` (family_admin)
+- `DELETE /recipients/{recipientId}` -> 204 (family_admin): archives the recipient and keeps every edition; `PATCH` with `status: "active"` brings the recipient back
+
+An address is `{line1,line2?,postalCode,city,region?,countryCode?}` and is required unless `deliveryMode` is `digital`. `updatedAt` in a `PATCH` is the value that was read before; 409 means that someone else changed it since.
 
 ## Organizations and care residents
 - `POST /organizations` `{legalName,registrationNumber?,billingEmail?}`

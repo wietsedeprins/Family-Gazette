@@ -1,9 +1,10 @@
-import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { CreateTenantRequest, PageQuery, Tenant, TenantPage } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
 import type { TenantRole, TenantType } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
+import { createSlug } from '../common/slug.js';
+import { insertFamily } from '../families/insert-family.js';
 import { DATABASE } from '../infrastructure.js';
 import type { Membership } from './membership.service.js';
 import { toPage } from './page.js';
@@ -20,18 +21,6 @@ interface TenantRow {
 function toTenant(row: TenantRow, role: TenantRole): Tenant {
   const { id, name, defaultLocale } = row;
   return { id, name, type: row.tenantType as TenantType, defaultLocale, role };
-}
-
-/** Readable, and unique without asking the database: two Peeters families may both register. */
-export function createSlug(name: string): string {
-  const base = name
-    .normalize('NFKD')
-    .replace(/\p{Mark}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 40)
-    .replace(/^-|-$/g, '');
-  return `${base || 'krant'}-${randomBytes(5).toString('hex')}`;
 }
 
 @Injectable()
@@ -58,6 +47,8 @@ export class TenantService {
         resourceId: tenant.id,
         metadata: { type },
       });
+      // A family account starts with its first family; a care organization links existing ones.
+      if (type === 'consumer') await insertFamily(tx, { tenantId: tenant.id, userId, name });
       return toTenant(tenant, 'owner');
     });
   }

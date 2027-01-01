@@ -4,11 +4,14 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { loadApiEnv } from '@fgos/config';
 import { authResponseSchema, type AuthResponse } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
+import type { MockEmailProvider } from '@fgos/integrations';
 import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
-import { DATABASE, REDIS } from '../src/infrastructure.js';
+import { DATABASE, EMAIL, REDIS } from '../src/infrastructure.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
+// Tests read mail from memory, whatever the local .env sends it to.
+process.env.EMAIL_PROVIDER = 'mock';
 
 export const password = 'een-lang-wachtwoord';
 
@@ -31,6 +34,10 @@ export class TestApi {
     return this.app.get<PrismaClient>(DATABASE);
   }
 
+  get mail(): MockEmailProvider {
+    return this.app.get<MockEmailProvider>(EMAIL);
+  }
+
   /** Lets the next run start from zero when a test used a fixed address. */
   async clearRateLimits(): Promise<void> {
     const redis = this.app.get<Redis>(REDIS);
@@ -44,7 +51,7 @@ export class TestApi {
 
   /** Each call comes from a new address unless a test is about the rate limits. */
   async call(
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     options: { token?: string; body?: unknown; address?: string } = {},
   ) {
@@ -82,5 +89,24 @@ export class TestApi {
   async addMember(tenantId: string, userId: string, role: string): Promise<string> {
     const data = { tenantId, userId, role };
     return (await this.database.tenantMembership.create({ data })).id;
+  }
+
+  /** The family that comes with a new family account. */
+  async createFamily(token: string): Promise<{ id: string; tenantId: string }> {
+    const tenantId = await this.createTenant(token);
+    return this.database.family.findFirstOrThrow({
+      where: { tenantId },
+      select: { id: true, tenantId: true },
+    });
+  }
+
+  async addFamilyMember(familyId: string, userId: string, role: string): Promise<string> {
+    return (await this.database.familyMember.create({ data: { familyId, userId, role } })).id;
+  }
+
+  /** The token in the last invitation that was mailed to this address. */
+  lastInvitationToken(email: string): string {
+    const message = this.mail.sent.findLast(({ to }) => to === email.toLowerCase());
+    return /\/uitnodiging\/([\w-]+)/.exec(message?.text ?? '')?.[1] ?? '';
   }
 }
