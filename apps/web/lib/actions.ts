@@ -5,7 +5,6 @@ import {
   checkForm,
   createTenantRequestSchema,
   describeProblem,
-  type FieldErrors,
   loginRequestSchema,
   registerRequestSchema,
   tenantSchema,
@@ -14,21 +13,14 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { callApi } from './api';
-import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './session-cookies';
-
-export interface FormState {
-  errors: FieldErrors;
-  problem?: string;
-  /** What was typed, so a refused form does not come back empty. Never holds the password. */
-  values: Record<string, string>;
-}
-
-function readForm(form: FormData): Record<string, string> {
-  const texts = [...form].filter((entry): entry is [string, string] => {
-    return typeof entry[1] === 'string' && !entry[0].startsWith('$');
-  });
-  return Object.fromEntries(texts);
-}
+import { type FormState, readForm } from './form-state';
+import { acceptInvitation } from './invitations';
+import {
+  ACCESS_COOKIE,
+  INVITATION_COOKIE,
+  REFRESH_COOKIE,
+  sessionCookies,
+} from './session-cookies';
 
 function withoutPassword(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([name]) => name !== 'password'));
@@ -56,14 +48,20 @@ async function signIn<T>(
   return undefined;
 }
 
+/** Someone who came with an invitation goes on with that one; all others go to `otherwise`. */
+async function continueTo(otherwise: string): Promise<never> {
+  const token = (await cookies()).get(INVITATION_COOKIE)?.value;
+  redirect(token ? await acceptInvitation(token) : otherwise);
+}
+
 export async function register(_previous: FormState, form: FormData): Promise<FormState> {
   return (
-    (await signIn('/auth/register', registerRequestSchema, form)) ?? redirect('/families/nieuw')
+    (await signIn('/auth/register', registerRequestSchema, form)) ?? continueTo('/families/nieuw')
   );
 }
 
 export async function login(_previous: FormState, form: FormData): Promise<FormState> {
-  return (await signIn('/auth/login', loginRequestSchema, form)) ?? redirect('/families');
+  return (await signIn('/auth/login', loginRequestSchema, form)) ?? continueTo('/families');
 }
 
 export async function createFamily(_previous: FormState, form: FormData): Promise<FormState> {
@@ -83,7 +81,7 @@ export async function createFamily(_previous: FormState, form: FormData): Promis
   redirect('/families');
 }
 
-export async function logout(): Promise<void> {
+async function endSession(): Promise<void> {
   const jar = await cookies();
   await callApi('/auth/logout', {
     method: 'POST',
@@ -92,5 +90,16 @@ export async function logout(): Promise<void> {
   });
   jar.delete(ACCESS_COOKIE);
   jar.delete(REFRESH_COOKIE);
+  jar.delete(INVITATION_COOKIE);
+}
+
+export async function logout(): Promise<void> {
+  await endSession();
   redirect('/');
+}
+
+/** For an invitation that was sent to another address than the one that is logged in. */
+export async function switchAccount(token: string): Promise<void> {
+  await endSession();
+  redirect(`/uitnodiging/${encodeURIComponent(token)}`);
 }

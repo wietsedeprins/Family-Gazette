@@ -1,14 +1,10 @@
 import { colors, streetAspectRatio, streetSvg } from '@fgos/design';
-import { Alert, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import { Action } from '../components/action';
 import { Sunrise } from '../components/sunrise';
-
-// Invitations by e-mail arrive in Sprint 2; until then the button says so instead of doing nothing.
-const notYet = () =>
-  Alert.alert('Nog even geduld', 'Een uitnodiging openen kan binnenkort in deze app.');
 
 export default function StartScreen() {
   const insets = useSafeAreaInsets();
@@ -42,7 +38,11 @@ export default function StartScreen() {
           tone="primary"
           onPress={() => router.push('/account-maken')}
         />
-        <Action label="Ik heb een uitnodiging" tone="secondary" onPress={notYet} />
+        <Action
+          label="Ik heb een uitnodiging"
+          tone="secondary"
+          onPress={() => router.push('/uitnodiging')}
+        />
         <Action
           label="Ik heb al een account"
           tone="linkOnDark"

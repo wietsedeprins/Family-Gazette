@@ -37,7 +37,13 @@ function Screens() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="families/index" />
           <Stack.Screen name="families/nieuw" />
+          <Stack.Screen name="families/[familyId]/index" />
+          <Stack.Screen name="families/[familyId]/adres" />
+          <Stack.Screen name="families/[familyId]/uitnodigen" />
         </Stack.Protected>
+        {/* Open to everyone, and it stays open while someone makes an account or signs in. */}
+        <Stack.Screen name="uitnodiging/index" />
+        <Stack.Screen name="uitnodiging/[token]" />
       </Stack>
     </>
   );

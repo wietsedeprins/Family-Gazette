@@ -4,13 +4,15 @@ import {
   passwordMinLength,
   registerRequestSchema,
 } from '@fgos/contracts';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PostScreen } from '../components/post-screen';
 import { Postcard } from '../components/postcard';
 import { useSession } from '../lib/session';
 
 export default function RegisterScreen() {
   const { client, setSignedIn } = useSession();
+  // Filled in when someone comes from an invitation, which only works for that address.
+  const { email = '' } = useLocalSearchParams<{ email?: string }>();
   return (
     <PostScreen>
       <Postcard
@@ -23,6 +25,7 @@ export default function RegisterScreen() {
           setSignedIn(true);
           return undefined;
         }}
+        initial={{ email }}
         fields={[
           { name: 'displayName', label: 'Van', autoComplete: 'name', textContentType: 'name' },
           {
@@ -40,7 +43,10 @@ export default function RegisterScreen() {
             textContentType: 'newPassword',
           },
         ]}
-        other={{ label: 'Ik heb al een account', onPress: () => router.replace('/inloggen') }}
+        other={{
+          label: 'Ik heb al een account',
+          onPress: () => router.replace({ pathname: '/inloggen', params: { email } }),
+        }}
       />
     </PostScreen>
   );

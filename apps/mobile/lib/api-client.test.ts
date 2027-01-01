@@ -1,5 +1,6 @@
 import { tenantPageSchema } from '@fgos/contracts';
 import { afterEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { ApiClient, type TokenStore } from './api-client';
 
 const user = {
@@ -29,6 +30,7 @@ function setUp(refreshAnswer: 200 | 401 | 'offline') {
     }
     const { authorization } = init.headers as Record<string, string>;
     if (authorization !== 'Bearer access-2') return new Response('{}', { status: 401 });
+    if (init.method === 'DELETE') return new Response(null, { status: 204 });
     return Response.json(emptyPage);
   });
   const onSignedOut = vi.fn();
@@ -65,4 +67,10 @@ it('forgets the session on sign-out, even offline', async () => {
   const { client, stored } = setUp('offline');
   await client.signOut();
   expect(stored()).toBeNull();
+});
+
+it('accepts an answer without content', async () => {
+  const { client } = setUp(200);
+  const result = await client.request('/recipients/1', { method: 'DELETE', schema: z.undefined() });
+  expect(result).toEqual({ ok: true, data: undefined });
 });

@@ -3,7 +3,7 @@ import type { ZodType } from 'zod';
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number | undefined };
 
 interface ApiRequest<T> {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   accessToken?: string | undefined;
   /** The visitor's address, which the API needs to count attempts per visitor. */
