@@ -20,7 +20,7 @@ const timezoneSchema = z
   }, 'is not a time zone');
 
 /** The version the editor was looking at. A change made since then is never overwritten. */
-const versionSchema = z.iso.datetime();
+export const versionSchema = z.iso.datetime();
 
 const hasChange = (body: object) => Object.keys(body).some((key) => key !== 'updatedAt');
 
@@ -125,7 +125,7 @@ export const deliveryModeSchema = z.enum(['print', 'digital', 'both']);
 export type DeliveryMode = z.infer<typeof deliveryModeSchema>;
 
 const belgianPostalCode = /^[1-9]\d{3}$/;
-const checkedAddressSchema = addressSchema.refine(
+export const checkedAddressSchema = addressSchema.refine(
   ({ countryCode, postalCode }) => countryCode !== 'BE' || belgianPostalCode.test(postalCode),
   { path: ['postalCode'], message: 'is not a Belgian postal code' },
 );

@@ -26,3 +26,7 @@
 
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.
+
+- Site assignments, resident consent and family consent are checked on every request; see ADR-019 and ADR-020.
+- A resident has a name, a site, a room, a language and a way of delivery, and nothing else. `packages/contracts/src/organizations.test.ts` lists the fields: a new one is a privacy decision.
+- Adding, changing and archiving residents, and every step of a link, is in the audit log of the organization. Consent, changes and the end of a link are also in that of the family. The log holds ids, never names or addresses.

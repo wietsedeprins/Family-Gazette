@@ -1,5 +1,4 @@
-import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { ApiEnv } from '@fgos/config';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CreateFamilyInvitationRequest,
   Family,
@@ -12,11 +11,11 @@ import type {
 } from '@fgos/contracts';
 import { isUniqueViolation, type Prisma, type PrismaClient } from '@fgos/database';
 import { type FamilyRole, hasFamilyPermission } from '@fgos/domain';
-import type { EmailProvider } from '@fgos/integrations';
 import { recordAudit } from '../common/audit.js';
+import { InvitationMailer } from '../common/invitation-mailer.js';
 import { createToken, hashToken, invitationExpiry } from '../common/tokens.js';
 import { isUuid } from '../common/uuid.js';
-import { DATABASE, EMAIL, ENV } from '../infrastructure.js';
+import { DATABASE } from '../infrastructure.js';
 import { toPage } from '../tenancy/page.js';
 import { invitationEmail } from './family-invitation.email.js';
 import { assertOpen, type FamilyAccess, FamilyMemberService } from './family-member.service.js';
@@ -43,12 +42,9 @@ const toInvitation = ({ id, email, role, expiresAt }: InvitationRow): FamilyInvi
 
 @Injectable()
 export class FamilyInvitationService {
-  private readonly logger = new Logger(FamilyInvitationService.name);
-
   constructor(
     @Inject(DATABASE) private readonly database: PrismaClient,
-    @Inject(EMAIL) private readonly email: EmailProvider,
-    @Inject(ENV) private readonly env: Pick<ApiEnv, 'APP_URL'>,
+    @Inject(InvitationMailer) private readonly mailer: InvitationMailer,
     @Inject(FamilyMemberService) private readonly members: FamilyMemberService,
     @Inject(FamilyService) private readonly families: FamilyService,
   ) {}
@@ -202,29 +198,21 @@ export class FamilyInvitationService {
     return { id, familyId, ...open };
   }
 
-  /** Runs after the commit: a slow mail server must not hold a transaction open. */
   private async send(actor: FamilyAccess, row: InvitationRow, token: string): Promise<boolean> {
     const [family, inviter] = await Promise.all([
       this.database.family.findUniqueOrThrow({ where: { id: actor.familyId } }),
       this.database.user.findUniqueOrThrow({ where: { id: actor.userId } }),
     ]);
-    try {
-      await this.email.send(
-        invitationEmail({
-          to: row.email,
-          inviterName: inviter.displayName,
-          familyName: family.name,
-          role: row.role as FamilyRole,
-          link: `${this.env.APP_URL.replace(/\/$/, '')}/uitnodiging/${token}`,
-        }),
-      );
-      return true;
-    } catch (error) {
-      // The mail server's own words can repeat the address, so only the kind of error is logged.
-      const name = error instanceof Error ? error.name : 'UnknownError';
-      this.logger.warn(`Invitation ${row.id} was not e-mailed (${name})`);
-      return false;
-    }
+    return this.mailer.send(
+      row.id,
+      invitationEmail({
+        to: row.email,
+        inviterName: inviter.displayName,
+        familyName: family.name,
+        role: row.role as FamilyRole,
+        link: this.mailer.link('uitnodiging', token),
+      }),
+    );
   }
 
   private audit(

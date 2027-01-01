@@ -8,7 +8,13 @@ import {
 } from '@nestjs/common';
 import type { PageQuery, TenantMember, TenantMemberPage } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
-import { canManageRole, isRoleAvailable, type TenantRole, type TenantType } from '@fgos/domain';
+import {
+  canManageRole,
+  isRoleAvailable,
+  managesOrganization,
+  type TenantRole,
+  type TenantType,
+} from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
 import { isUuid } from '../common/uuid.js';
 import { DATABASE } from '../infrastructure.js';
@@ -89,6 +95,10 @@ export class MembershipService {
         data: { role },
         select: { id: true, userId: true, role: true, users: { select: { displayName: true } } },
       });
+      // They reach every site now; an old assignment must not come back with a later change.
+      if (managesOrganization(role)) {
+        await tx.siteStaff.deleteMany({ where: { membershipId: memberId } });
+      }
       if (previous !== role) {
         await recordAudit(tx, {
           tenantId: actor.tenantId,

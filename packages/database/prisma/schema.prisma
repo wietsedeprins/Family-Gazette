@@ -190,20 +190,21 @@ model GiftSubscription {
 }
 
 model Invitation {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId   String    @map("tenant_id") @db.Uuid
-  familyId   String?   @map("family_id") @db.Uuid
-  email      String
-  role       String
-  tokenHash  String    @unique @map("token_hash")
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
-  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(6)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  createdBy  String    @map("created_by") @db.Uuid
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  users      User      @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  families   Family?   @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  familyId        String?          @map("family_id") @db.Uuid
+  email           String
+  role            String
+  tokenHash       String           @unique @map("token_hash")
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz(6)
+  acceptedAt      DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  revokedAt       DateTime?        @map("revoked_at") @db.Timestamptz(6)
+  createdBy       String           @map("created_by") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  users           User             @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  families        Family?          @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants         Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  invitationSites InvitationSite[]
 
   @@map("invitations")
 }
@@ -280,13 +281,20 @@ model Message {
 }
 
 model OrganizationSite {
-  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  name           String
-  address        Json         @default("{}")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  organizations  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @map("organization_id") @db.Uuid
+  name            String
+  address         Json             @default("{}")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  organizations   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  status          String           @default("active")
+  updatedAt       DateTime         @default(now()) @map("updated_at") @db.Timestamptz(6)
+  recipients      Recipient[]
+  siteStaff       SiteStaff[]
+  invitationSites InvitationSite[]
 
+  @@unique([id, organizationId], map: "uq_organization_sites_id_organization")
+  @@index([organizationId], map: "idx_organization_sites_organization")
   @@map("organization_sites")
 }
 
@@ -299,6 +307,8 @@ model Organization {
   createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   organizationSites  OrganizationSite[]
   tenants            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  updatedAt          DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  recipients         Recipient[]
 
   @@map("organizations")
 }
@@ -357,30 +367,39 @@ model PublicationTemplate {
 }
 
 model Recipient {
-  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId            String               @map("tenant_id") @db.Uuid
-  familyId            String?              @map("family_id") @db.Uuid
-  organizationId      String?              @map("organization_id") @db.Uuid
-  residentExternalRef String?              @map("resident_external_ref")
-  displayName         String               @map("display_name")
-  postalName          String?              @map("postal_name")
-  addressLine1        String?              @map("address_line1")
-  addressLine2        String?              @map("address_line2")
-  postalCode          String?              @map("postal_code")
-  city                String?
-  region              String?
-  countryCode         String               @default("BE") @map("country_code") @db.Char(2)
-  email               String?
-  preferredLocale     String               @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
-  deliveryMode        String               @default("print") @map("delivery_mode")
-  status              String               @default("active")
-  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
-  editions            Edition[]
-  families            Family?              @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  residentFamilyLinks ResidentFamilyLink[]
-  subscriptions       Subscription[]
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId                String                   @map("tenant_id") @db.Uuid
+  familyId                String?                  @map("family_id") @db.Uuid
+  organizationId          String?                  @map("organization_id") @db.Uuid
+  residentExternalRef     String?                  @map("resident_external_ref")
+  displayName             String                   @map("display_name")
+  postalName              String?                  @map("postal_name")
+  addressLine1            String?                  @map("address_line1")
+  addressLine2            String?                  @map("address_line2")
+  postalCode              String?                  @map("postal_code")
+  city                    String?
+  region                  String?
+  countryCode             String                   @default("BE") @map("country_code") @db.Char(2)
+  email                   String?
+  preferredLocale         String                   @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
+  deliveryMode            String                   @default("print") @map("delivery_mode")
+  status                  String                   @default("active")
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
+  editions                Edition[]
+  families                Family?                  @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants                 Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  residentFamilyLinks     ResidentFamilyLink[]
+  subscriptions           Subscription[]
+  siteId                  String?                  @map("site_id") @db.Uuid
+  room                    String?
+  consentGivenBy          String?                  @map("consent_given_by")
+  consentRecordedAt       DateTime?                @map("consent_recorded_at") @db.Timestamptz(6)
+  consentRecordedBy       String?                  @map("consent_recorded_by") @db.Uuid
+  consentRecorder         User?                    @relation(fields: [consentRecordedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  organizations           Organization?            @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizationSites       OrganizationSite?        @relation(fields: [siteId, organizationId], references: [id, organizationId], onDelete: NoAction, onUpdate: NoAction)
+  residentLinkInvitations ResidentLinkInvitation[]
 
   @@index([familyId], map: "idx_recipients_family")
   @@map("recipients")
@@ -396,8 +415,65 @@ model ResidentFamilyLink {
   families          Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   recipients        Recipient @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([recipientId, familyId])
+  status               String    @default("active")
+  organizationMayPrint Boolean   @default(false) @map("organization_may_print")
+  consentedBy          String?   @map("consented_by") @db.Uuid
+  consentedAt          DateTime? @map("consented_at") @db.Timestamptz(6)
+  consentVersion       String?   @map("consent_version")
+  revokedBy            String?   @map("revoked_by") @db.Uuid
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedSide          String?   @map("revoked_side")
+  updatedAt            DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  consenter            User?     @relation("LinkConsenter", fields: [consentedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  revoker              User?     @relation("LinkRevoker", fields: [revokedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([recipientId], map: "idx_resident_family_links_recipient")
+  @@index([familyId], map: "idx_resident_family_links_family")
   @@map("resident_family_links")
+}
+
+model ResidentLinkInvitation {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId       String    @map("recipient_id") @db.Uuid
+  email             String
+  relationshipLabel String    @map("relationship_label")
+  accessScope       String    @map("access_scope")
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt        DateTime? @map("accepted_at") @db.Timestamptz(6)
+  declinedAt        DateTime? @map("declined_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdBy         String    @map("created_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  recipients        Recipient @relation(fields: [recipientId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users             User      @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("resident_link_invitations")
+}
+
+model SiteStaff {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  siteId            String           @map("site_id") @db.Uuid
+  membershipId      String           @map("membership_id") @db.Uuid
+  role              String
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  organizationSites OrganizationSite @relation(fields: [siteId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenantMemberships TenantMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([siteId, membershipId])
+  @@index([membershipId], map: "idx_site_staff_membership")
+  @@map("site_staff")
+}
+
+model InvitationSite {
+  invitationId      String           @map("invitation_id") @db.Uuid
+  siteId            String           @map("site_id") @db.Uuid
+  role              String
+  invitations       Invitation       @relation(fields: [invitationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizationSites OrganizationSite @relation(fields: [siteId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([invitationId, siteId])
+  @@map("invitation_sites")
 }
 
 model RefreshToken {
@@ -449,14 +525,15 @@ model Subscription {
 }
 
 model TenantMembership {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  userId    String   @map("user_id") @db.Uuid
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String      @map("tenant_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
   role      String
-  status    String   @default("active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  tenants   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  status    String      @default("active")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenants   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  siteStaff SiteStaff[]
 
   @@unique([tenantId, userId])
   @@index([userId], map: "idx_tenant_memberships_user")
@@ -489,28 +566,32 @@ model Tenant {
 }
 
 model User {
-  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email               String               @unique @db.Citext
-  passwordHash        String?              @map("password_hash")
-  displayName         String               @map("display_name")
-  phone               String?
-  preferredLocale     String               @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
-  status              String               @default("active")
-  emailVerifiedAt     DateTime?            @map("email_verified_at") @db.Timestamptz(6)
-  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
-  auditLogs           AuditLog[]
-  chatMessages        ChatMessage[]
-  chatRoomMembers     ChatRoomMember[]
-  families            Family[]
-  familyContributions FamilyContribution[]
-  familyMembers       FamilyMember[]
-  giftSubscriptions   GiftSubscription[]
-  invitations         Invitation[]
-  mediaAssets         MediaAsset[]
-  messages            Message[]
-  sessions            Session[]
-  tenantMemberships   TenantMembership[]
+  id                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                   String                   @unique @db.Citext
+  passwordHash            String?                  @map("password_hash")
+  displayName             String                   @map("display_name")
+  phone                   String?
+  preferredLocale         String                   @default("nl-BE") @map("preferred_locale") @db.VarChar(10)
+  status                  String                   @default("active")
+  emailVerifiedAt         DateTime?                @map("email_verified_at") @db.Timestamptz(6)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
+  auditLogs               AuditLog[]
+  chatMessages            ChatMessage[]
+  chatRoomMembers         ChatRoomMember[]
+  families                Family[]
+  familyContributions     FamilyContribution[]
+  familyMembers           FamilyMember[]
+  giftSubscriptions       GiftSubscription[]
+  invitations             Invitation[]
+  mediaAssets             MediaAsset[]
+  messages                Message[]
+  sessions                Session[]
+  tenantMemberships       TenantMembership[]
+  residentLinkInvitations ResidentLinkInvitation[]
+  consentRecordings       Recipient[]
+  linkConsents            ResidentFamilyLink[]     @relation("LinkConsenter")
+  linkRevocations         ResidentFamilyLink[]     @relation("LinkRevoker")
 
   @@map("users")
 }

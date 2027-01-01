@@ -61,13 +61,51 @@ The link works once and for 7 days. Its token is only in the e-mail, never in an
 
 An address is `{line1,line2?,postalCode,city,region?,countryCode?}` and is required unless `deliveryMode` is `digital`. `updatedAt` in a `PATCH` is the value that was read before; 409 means that someone else changed it since.
 
-## Organizations and care residents
-- `POST /organizations` `{legalName,registrationNumber?,billingEmail?}`
-- `POST /organizations/{organizationId}/sites` `{name,address}`
-- `POST /organizations/{organizationId}/residents` `{displayName,siteId,locale,deliveryMode}`
-- `POST /recipients/{recipientId}/family-links` `{familyId,relationshipLabel,accessScope}`
-- `GET /organizations/{organizationId}/residents`
-- `GET /organizations/{organizationId}/sites`
+## Organizations
+A care organization is the profile of a care account; `POST /tenants` with type `care_organization` creates one too. Owners and admins manage all of it. Everyone else only sees the sites they are assigned to, as `site_manager` (may change residents and links) or `site_staff` (may look). Anything at another site answers 404.
+- `GET /organizations?cursor=&limit=` -> the caller's own organizations, each with the caller's role
+- `POST /organizations` `{legalName,registrationNumber?,billingEmail?,defaultLocale?}`; the caller becomes owner
+- `GET /organizations/{organizationId}`; the registration number and billing address are null for whoever does not manage it
+- `PATCH /organizations/{organizationId}` `{updatedAt,legalName?,registrationNumber?,billingEmail?}` (owner, admin)
+- `GET /organizations/{organizationId}/sites?cursor=&limit=&status=` -> the sites the caller may see
+- `POST /organizations/{organizationId}/sites` `{name,address}` (owner, admin)
+- `PATCH /organizations/{organizationId}/sites/{siteId}` `{updatedAt,name?,address?,status?}` (owner, admin); archiving answers 409 while residents live there
+
+## Staff
+All routes are for owners and admins.
+- `GET /organizations/{organizationId}/staff?cursor=&limit=` -> members with their sites
+- `PUT /organizations/{organizationId}/staff/{memberId}/sites` `{sites:[{siteId,role}]}` replaces the sites of a member
+- `DELETE /organizations/{organizationId}/staff/{memberId}` -> 204, ends the membership and all site access at once
+- `GET /organizations/{organizationId}/staff-invitations?cursor=&limit=`
+- `POST /organizations/{organizationId}/staff-invitations` `{email,role,sites}` with role `care_staff` (at least one site) or `admin` (no sites) -> the invitation with `emailSent`
+- `POST /organizations/{organizationId}/staff-invitations/{invitationId}/resend`
+- `DELETE /organizations/{organizationId}/staff-invitations/{invitationId}` -> 204
+- `POST /invitations/preview` `{token}` (public) -> `{organizationName,inviterName,email,role,siteNames}`; accepting goes through `POST /invitations/accept`
+
+## Residents
+A resident is a recipient of an organization instead of a family. There are no medical fields, and unknown fields are refused with 400.
+- `GET /organizations/{organizationId}/residents?siteId=&status=&cursor=&limit=` -> by name; archived ones only with `status=archived`
+- `POST /organizations/{organizationId}/residents` `{siteId,displayName,room?,locale?,deliveryMode?,consentGivenBy}` (site_manager), where `consentGivenBy` is `resident` or `representative`; the API records when and by whom
+- `GET /residents/{residentId}` (site_staff)
+- `PATCH /residents/{residentId}` `{updatedAt,...}` with any of the fields above or `status` (site_manager); moving needs site_manager at both sites, and bringing back an archived resident needs `consentGivenBy` again
+- `DELETE /residents/{residentId}` -> 204 (site_manager): archives the resident and ends every link and invitation
+
+## Links between residents and families
+An organization cannot look up families. It invites an e-mail address, and a family_admin behind that address decides which family is linked. Scopes: `content`, and `content_and_chat` once chat exists.
+- `GET /residents/{residentId}/family-links?status=&cursor=&limit=` (site_staff) -> links with the record of consent; ended ones with `status=revoked`
+- `DELETE /residents/{residentId}/family-links/{linkId}` -> 204 (site_manager)
+- `GET /residents/{residentId}/link-invitations?cursor=&limit=` (site_staff) -> open and declined invitations
+- `POST /residents/{residentId}/link-invitations` `{email,relationshipLabel,accessScope?}` (site_manager) -> the invitation with `emailSent`
+- `POST /residents/{residentId}/link-invitations/{invitationId}/resend` (site_manager)
+- `DELETE /residents/{residentId}/link-invitations/{invitationId}` -> 204 (site_manager)
+- `POST /link-invitations/preview` `{token}` (public)
+- `POST /link-invitations/decline` `{token}` (public) -> 204
+- `POST /link-invitations/accept` `{token,familyId,organizationMayPrint}` -> the linked resident; the caller must be signed in with the invited address and be family_admin of that family
+- `GET /families/{familyId}/residents?cursor=&limit=` and `GET /families/{familyId}/residents/{residentId}` (family_admin, editor) -> only linked residents, without room or staff names
+- `PATCH /families/{familyId}/residents/{residentId}` `{updatedAt,organizationMayPrint}` (family_admin)
+- `DELETE /families/{familyId}/residents/{residentId}` -> 204 (family_admin), also when the family is archived
+
+`organizationMayPrint` has no default: a link alone never lets the organization print or hand out what a family writes. Either side can end a link, which takes effect with the next request. A new link needs a new invitation and a new consent; the earlier record stays.
 
 ## Media and content
 - `POST /media/upload-intents` `{filename,mimeType,sizeBytes,checksum?}` -> signed upload URL + mediaAssetId

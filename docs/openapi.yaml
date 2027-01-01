@@ -274,6 +274,280 @@ components:
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/Recipient" } }
         nextCursor: { type: [string, "null"], format: uuid }
+    OrganizationCreate:
+      type: object
+      required: [legalName]
+      properties:
+        legalName: { type: string, minLength: 1, maxLength: 120 }
+        registrationNumber: { type: [string, "null"], maxLength: 40 }
+        billingEmail: { type: [string, "null"], maxLength: 254 }
+        defaultLocale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB], default: "nl-BE" }
+    OrganizationUpdate:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        legalName: { type: string, minLength: 1, maxLength: 120 }
+        registrationNumber: { type: [string, "null"], maxLength: 40 }
+        billingEmail: { type: [string, "null"], maxLength: 254 }
+    Organization:
+      type: object
+      required: [id, tenantId, legalName, registrationNumber, billingEmail, updatedAt, role]
+      properties:
+        id: { type: string, format: uuid }
+        tenantId: { type: string, format: uuid }
+        legalName: { type: string }
+        registrationNumber: { type: [string, "null"] }
+        billingEmail: { type: [string, "null"] }
+        updatedAt: { type: string, format: date-time }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+    OrganizationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Organization" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    SiteCreate:
+      type: object
+      required: [name, address]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        address: { $ref: "#/components/schemas/Address" }
+    SiteUpdate:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        address: { $ref: "#/components/schemas/Address" }
+        status: { type: string, enum: [active, archived] }
+    Site:
+      type: object
+      required: [id, organizationId, name, address, status, residentCount, updatedAt, role]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        name: { type: string }
+        address: { $ref: "#/components/schemas/Address" }
+        status: { type: string, enum: [active, archived] }
+        residentCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+        role: { type: string, enum: [site_manager, site_staff] }
+    SitePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Site" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    ResidentCreate:
+      type: object
+      required: [siteId, displayName, consentGivenBy]
+      additionalProperties: false
+      properties:
+        siteId: { type: string, format: uuid }
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+        room: { type: [string, "null"], maxLength: 20 }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB], default: "nl-BE" }
+        deliveryMode: { type: string, enum: [print, digital, both], default: "print" }
+        consentGivenBy: { type: string, enum: [resident, representative] }
+    ResidentUpdate:
+      type: object
+      required: [updatedAt]
+      additionalProperties: false
+      properties:
+        updatedAt: { type: string, format: date-time }
+        status: { type: string, enum: [active, paused] }
+        consentGivenBy: { type: string, enum: [resident, representative] }
+        siteId: { type: string, format: uuid }
+        displayName: { type: string, minLength: 1, maxLength: 80 }
+        room: { type: [string, "null"], maxLength: 20 }
+        locale: { type: string, enum: [nl-BE, fr-BE, de-BE, en-GB] }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+    Resident:
+      type: object
+      required: [id, organizationId, siteId, siteName, displayName, room, locale, deliveryMode, status, consent, linkedFamilyCount, openInvitationCount, updatedAt, role]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        siteId: { type: string, format: uuid }
+        siteName: { type: string }
+        displayName: { type: string }
+        room: { type: [string, "null"] }
+        locale: { type: string }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+        status: { type: string, enum: [active, paused, archived] }
+        consent: { type: object, required: [givenBy, recordedAt, recordedByName], properties: { givenBy: { type: string, enum: [resident, representative] }, recordedAt: { type: string, format: date-time }, recordedByName: { type: string } } }
+        linkedFamilyCount: { type: integer }
+        openInvitationCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+        role: { type: string, enum: [site_manager, site_staff] }
+    ResidentPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Resident" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    FamilyLink:
+      type: object
+      required: [id, familyName, relationshipLabel, accessScope, organizationMayPrint, status, consentedByName, consentedAt, consentVersion, revokedAt, revokedSide]
+      properties:
+        id: { type: string, format: uuid }
+        familyName: { type: string }
+        relationshipLabel: { type: string }
+        accessScope: { type: string, enum: [content, content_and_chat] }
+        organizationMayPrint: { type: boolean }
+        status: { type: string, enum: [active, revoked] }
+        consentedByName: { type: [string, "null"] }
+        consentedAt: { type: [string, "null"], format: date-time }
+        consentVersion: { type: [string, "null"] }
+        revokedAt: { type: [string, "null"], format: date-time }
+        revokedSide: { type: [string, "null"], enum: [organization, family, null] }
+    FamilyLinkPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FamilyLink" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    LinkInvitationCreate:
+      type: object
+      required: [email, relationshipLabel]
+      properties:
+        email: { type: string, maxLength: 254 }
+        relationshipLabel: { type: string, minLength: 1, maxLength: 60 }
+        accessScope: { type: string, enum: [content, content_and_chat], default: "content" }
+    LinkInvitation:
+      type: object
+      required: [id, email, relationshipLabel, accessScope, status, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        relationshipLabel: { type: string }
+        accessScope: { type: string, enum: [content, content_and_chat] }
+        status: { type: string, enum: [open, declined] }
+        expiresAt: { type: string, format: date-time }
+    LinkInvitationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/LinkInvitation" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    SentLinkInvitation:
+      type: object
+      required: [id, email, relationshipLabel, accessScope, status, expiresAt, emailSent]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        relationshipLabel: { type: string }
+        accessScope: { type: string, enum: [content, content_and_chat] }
+        status: { type: string, enum: [open, declined] }
+        expiresAt: { type: string, format: date-time }
+        emailSent: { type: boolean }
+    LinkInvitationPreview:
+      type: object
+      required: [organizationName, siteName, residentName, inviterName, relationshipLabel, accessScope, email]
+      properties:
+        organizationName: { type: string }
+        siteName: { type: string }
+        residentName: { type: string }
+        inviterName: { type: string }
+        relationshipLabel: { type: string }
+        accessScope: { type: string, enum: [content, content_and_chat] }
+        email: { type: string }
+    LinkInvitationAccept:
+      type: object
+      required: [token, familyId, organizationMayPrint]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 128 }
+        familyId: { type: string, format: uuid }
+        organizationMayPrint: { type: boolean }
+    LinkedResident:
+      type: object
+      required: [id, displayName, organizationName, siteName, locale, deliveryMode, relationshipLabel, accessScope, organizationMayPrint, linkedAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        organizationName: { type: string }
+        siteName: { type: string }
+        locale: { type: string }
+        deliveryMode: { type: string, enum: [print, digital, both] }
+        relationshipLabel: { type: string }
+        accessScope: { type: string, enum: [content, content_and_chat] }
+        organizationMayPrint: { type: boolean }
+        linkedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    LinkedResidentPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/LinkedResident" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    LinkedResidentUpdate:
+      type: object
+      required: [updatedAt, organizationMayPrint]
+      properties:
+        updatedAt: { type: string, format: date-time }
+        organizationMayPrint: { type: boolean }
+    StaffSites:
+      type: object
+      required: [sites]
+      properties:
+        sites: { type: array, maxItems: 100, items: { type: object, required: [siteId, role], properties: { siteId: { type: string, format: uuid }, role: { type: string, enum: [site_manager, site_staff] } } } }
+    StaffMember:
+      type: object
+      required: [id, userId, displayName, role, sites]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+        sites: { type: array, items: { type: object, required: [siteId, siteName, role], properties: { siteId: { type: string, format: uuid }, siteName: { type: string }, role: { type: string, enum: [site_manager, site_staff] } } } }
+    StaffMemberPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/StaffMember" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    StaffInvitationCreate:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, maxLength: 254 }
+        role: { type: string, enum: [admin, care_staff] }
+        sites: { type: array, maxItems: 100, default: [], items: { type: object, required: [siteId, role], properties: { siteId: { type: string, format: uuid }, role: { type: string, enum: [site_manager, site_staff] } } } }
+    StaffInvitation:
+      type: object
+      required: [id, email, role, sites, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+        sites: { type: array, items: { type: object, required: [siteId, siteName, role], properties: { siteId: { type: string, format: uuid }, siteName: { type: string }, role: { type: string, enum: [site_manager, site_staff] } } } }
+        expiresAt: { type: string, format: date-time }
+    StaffInvitationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/StaffInvitation" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    SentStaffInvitation:
+      type: object
+      required: [id, email, role, sites, expiresAt, emailSent]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+        sites: { type: array, items: { type: object, required: [siteId, siteName, role], properties: { siteId: { type: string, format: uuid }, siteName: { type: string }, role: { type: string, enum: [site_manager, site_staff] } } } }
+        expiresAt: { type: string, format: date-time }
+        emailSent: { type: boolean }
+    StaffInvitationPreview:
+      type: object
+      required: [organizationName, inviterName, email, role, siteNames]
+      properties:
+        organizationName: { type: string }
+        inviterName: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, editor, member, viewer, care_staff] }
+        siteNames: { type: array, items: { type: string } }
     EditionCreate:
       type: object
       required: [recipientId, publicationType, periodStart, periodEnd, locale]
@@ -752,6 +1026,493 @@ paths:
         "204": { description: Recipient archived }
         "403": { description: Role not sufficient }
         "404": { description: Not found or not a member }
+  /organizations:
+    get:
+      summary: My care organizations
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of organizations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrganizationPage" }
+    post:
+      summary: Start a care organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrganizationCreate" }
+      responses:
+        "201":
+          description: Organization created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "400": { description: "Validation error" }
+  /organizations/{organizationId}:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One organization
+      responses:
+        "200":
+          description: The organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "404": { description: "Not found, or not visible to the caller" }
+    patch:
+      summary: Change the profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrganizationUpdate" }
+      responses:
+        "200":
+          description: The organization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Organization" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /organizations/{organizationId}/sites:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Sites the caller may see
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: status, in: query, schema: { type: string, enum: [active, archived] } }
+      responses:
+        "200":
+          description: A page of sites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SitePage" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Add a site
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SiteCreate" }
+      responses:
+        "201":
+          description: Site created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /organizations/{organizationId}/sites/{siteId}:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: siteId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      summary: Change or archive a site
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SiteUpdate" }
+      responses:
+        "200":
+          description: The site
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /organizations/{organizationId}/residents:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Residents the caller may see, by name
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: siteId, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [active, paused, archived] } }
+      responses:
+        "200":
+          description: A page of residents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResidentPage" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Add a resident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResidentCreate" }
+      responses:
+        "201":
+          description: Resident created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resident" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /organizations/{organizationId}/staff:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Members and their sites
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of members
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffMemberPage" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /organizations/{organizationId}/staff/{memberId}:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: End a membership and its site access
+      responses:
+        "204": { description: Membership ended }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /organizations/{organizationId}/staff/{memberId}/sites:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Replace the sites of a member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffSites" }
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffMember" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /organizations/{organizationId}/staff-invitations:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Open staff invitations
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of invitations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffInvitationPage" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Invite a colleague by e-mail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffInvitationCreate" }
+      responses:
+        "201":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentStaffInvitation" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many attempts" }
+  /organizations/{organizationId}/staff-invitations/{invitationId}:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Revoke an invitation
+      responses:
+        "204": { description: Invitation revoked }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /organizations/{organizationId}/staff-invitations/{invitationId}/resend:
+    parameters:
+      - { name: organizationId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Send again with a new link
+      responses:
+        "200":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentStaffInvitation" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many attempts" }
+  /invitations/preview:
+    post:
+      security: []
+      summary: What a staff invitation is for
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "200":
+          description: Organization, role and sites
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffInvitationPreview" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many attempts" }
+  /residents/{residentId}:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One resident
+      responses:
+        "200":
+          description: The resident
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resident" }
+        "404": { description: "Not found, or not visible to the caller" }
+    patch:
+      summary: Change, move or bring back a resident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResidentUpdate" }
+      responses:
+        "200":
+          description: The resident
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Resident" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+    delete:
+      summary: Archive a resident and end every link
+      responses:
+        "204": { description: Resident archived }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /residents/{residentId}/family-links:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Linked families with the record of consent
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: status, in: query, schema: { type: string, enum: [active, revoked] } }
+      responses:
+        "200":
+          description: A page of links
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FamilyLinkPage" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /residents/{residentId}/family-links/{linkId}:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: End a link
+      responses:
+        "204": { description: Link ended }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /residents/{residentId}/link-invitations:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Open and declined invitations
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of invitations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkInvitationPage" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Ask a family by e-mail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkInvitationCreate" }
+      responses:
+        "201":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentLinkInvitation" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many attempts" }
+  /residents/{residentId}/link-invitations/{invitationId}:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      summary: Revoke an invitation or clear a declined one
+      responses:
+        "204": { description: Invitation removed }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /residents/{residentId}/link-invitations/{invitationId}/resend:
+    parameters:
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Send again with a new link
+      responses:
+        "200":
+          description: Invitation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SentLinkInvitation" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many attempts" }
+  /link-invitations/preview:
+    post:
+      security: []
+      summary: What the organization asks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "200":
+          description: Organization, resident and scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkInvitationPreview" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many attempts" }
+  /link-invitations/decline:
+    post:
+      security: []
+      summary: Say no, without an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAccept" }
+      responses:
+        "204": { description: Declined }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many attempts" }
+  /link-invitations/accept:
+    post:
+      summary: Link a family and record its consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkInvitationAccept" }
+      responses:
+        "200":
+          description: The linked resident
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedResident" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many attempts" }
+  /families/{familyId}/residents:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Residents linked to a family
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: A page of residents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedResidentPage" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/residents/{residentId}:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: residentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One linked resident
+      responses:
+        "200":
+          description: The resident
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedResident" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+    patch:
+      summary: Allow or forbid printing by the organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkedResidentUpdate" }
+      responses:
+        "200":
+          description: The resident
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkedResident" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+    delete:
+      summary: End the link
+      responses:
+        "204": { description: Link ended }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
   /families/{familyId}/messages:
     parameters:
       - name: familyId

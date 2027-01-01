@@ -12,6 +12,7 @@ const users = [
   { email: 'karim@demo.local', displayName: 'Karim Peeters' },
   { email: 'jeanne@demo.local', displayName: 'Jeanne Peeters' },
   { email: 'sofie@demo.local', displayName: 'Sofie De Smet' },
+  { email: 'amir@demo.local', displayName: 'Amir Haddad' },
   { email: 'weg@demo.local', displayName: 'Uitgeschakeld account', status: 'disabled' },
 ];
 
@@ -26,7 +27,11 @@ const tenants = [
   },
   {
     tenant: { name: 'Huize Linde', slug: 'demo-woonzorg', tenantType: 'care_organization' },
-    roles: { 'sofie@demo.local': 'owner', 'lotte@demo.local': 'care_staff' },
+    roles: {
+      'sofie@demo.local': 'owner',
+      'lotte@demo.local': 'care_staff',
+      'amir@demo.local': 'care_staff',
+    },
   },
 ];
 
@@ -56,11 +61,39 @@ const recipients = [
   { displayName: 'Tante Rosa', preferredLocale: 'en-GB', deliveryMode: 'digital' },
 ];
 
+const sites = [
+  {
+    name: 'Lindehof',
+    address: { line1: 'Lindestraat 40', postalCode: '9000', city: 'Gent', countryCode: 'BE' },
+    staff: { 'lotte@demo.local': 'site_staff' },
+    residents: [
+      ['Jeanne Peeters', '12'],
+      ['Georges Wauters', '14'],
+      ['Maria Claes', '15'],
+      ['Achiel De Backer', '17'],
+    ],
+  },
+  {
+    name: 'Ter Beke',
+    address: { line1: 'Molenstraat 3', postalCode: '9300', city: 'Aalst', countryCode: 'BE' },
+    staff: { 'amir@demo.local': 'site_manager' },
+    residents: [
+      ['Simone Maes', '3'],
+      ['Roger Smets', '5'],
+    ],
+  },
+] as const;
+
 const db = createDatabase(env.DATABASE_URL);
 try {
   // Idempotent: a second run leaves the same accounts and keeps what was changed in them.
   const passwordHash = await hash(PASSWORD);
   const ids = new Map<string, string>();
+  const idOf = (email: string) => {
+    const id = ids.get(email);
+    if (!id) throw new Error(`The seed has no user ${email}`);
+    return id;
+  };
   for (const user of users) {
     const { id } = await db.user.upsert({
       where: { email: user.email },
@@ -76,8 +109,7 @@ try {
       create: tenant,
     });
     for (const [email, role] of Object.entries(roles)) {
-      const userId = ids.get(email);
-      if (!userId) throw new Error(`The seed has no user ${email}`);
+      const userId = idOf(email);
       await db.tenantMembership.upsert({
         where: { tenantId_userId: { tenantId, userId } },
         update: {},
@@ -86,7 +118,7 @@ try {
     }
     if (tenant.tenantType !== 'consumer') continue;
 
-    const createdBy = ids.get('lotte@demo.local') ?? '';
+    const createdBy = idOf('lotte@demo.local');
     // The migration may already have made this family out of a Sprint 1 account.
     const { id: familyId } = await db.family.upsert({
       where: { tenantId_slug: { tenantId, slug: tenant.slug } },
@@ -94,8 +126,7 @@ try {
       create: { tenantId, slug: tenant.slug, name: tenant.name, createdBy },
     });
     for (const [email, role] of Object.entries(familyRoles)) {
-      const userId = ids.get(email);
-      if (!userId) throw new Error(`The seed has no user ${email}`);
+      const userId = idOf(email);
       await db.familyMember.upsert({
         where: { familyId_userId: { familyId, userId } },
         update: {},
@@ -108,7 +139,63 @@ try {
       });
     }
   }
+  await seedOrganization(idOf);
   console.log(`Seed complete: ${users.length} users, ${tenants.length} tenants`);
 } finally {
   await db.$disconnect();
+}
+
+/** Two sites with residents, and Familie Peeters already linked to one of them. */
+async function seedOrganization(idOf: (email: string) => string): Promise<void> {
+  const tenant = await db.tenant.findUniqueOrThrow({ where: { slug: 'demo-woonzorg' } });
+  const { id: organizationId } = await db.organization.upsert({
+    where: { tenantId: tenant.id },
+    update: {},
+    create: { tenantId: tenant.id, legalName: tenant.name },
+  });
+  if ((await db.organizationSite.count({ where: { organizationId } })) > 0) return;
+
+  const now = new Date();
+  const sofie = idOf('sofie@demo.local');
+  for (const { name, address, staff, residents } of sites) {
+    const { id: siteId } = await db.organizationSite.create({
+      data: { organizationId, name, address },
+    });
+    for (const [email, role] of Object.entries(staff)) {
+      const member = await db.tenantMembership.findUniqueOrThrow({
+        where: { tenantId_userId: { tenantId: tenant.id, userId: idOf(email) } },
+      });
+      await db.siteStaff.create({ data: { siteId, membershipId: member.id, role } });
+    }
+    await db.recipient.createMany({
+      data: residents.map(([displayName, room]) => ({
+        tenantId: tenant.id,
+        organizationId,
+        siteId,
+        displayName,
+        room,
+        consentGivenBy: 'resident',
+        consentRecordedAt: now,
+        consentRecordedBy: sofie,
+      })),
+    });
+  }
+
+  const jeanne = await db.recipient.findFirstOrThrow({
+    where: { organizationId, displayName: 'Jeanne Peeters' },
+  });
+  const family = await db.family.findFirstOrThrow({
+    where: { slug: 'demo-familie', tenants: { slug: 'demo-familie' } },
+  });
+  await db.residentFamilyLink.create({
+    data: {
+      recipientId: jeanne.id,
+      familyId: family.id,
+      relationshipLabel: 'Haar kinderen',
+      organizationMayPrint: true,
+      consentedBy: idOf('lotte@demo.local'),
+      consentedAt: now,
+      consentVersion: '2027-01',
+    },
+  });
 }

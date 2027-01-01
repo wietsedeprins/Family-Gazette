@@ -27,16 +27,20 @@ pnpm dev           # API, worker and web
 
 The seed creates demo accounts for local use, all with the password `ochtendronde-demo`:
 
-| E-mail              | Role                                                |
-| ------------------- | --------------------------------------------------- |
-| `lotte@demo.local`  | admin of Familie Peeters, care staff in Huize Linde |
-| `karim@demo.local`  | editor in Familie Peeters                           |
-| `jeanne@demo.local` | reader in Familie Peeters                           |
-| `sofie@demo.local`  | owner of Huize Linde, a care organization           |
-| `weg@demo.local`    | disabled, cannot sign in                            |
+| E-mail              | Role                                                 |
+| ------------------- | ---------------------------------------------------- |
+| `lotte@demo.local`  | admin of Familie Peeters, staff at the site Lindehof |
+| `karim@demo.local`  | editor in Familie Peeters                            |
+| `jeanne@demo.local` | reader in Familie Peeters                            |
+| `sofie@demo.local`  | owner of Huize Linde, a care organization            |
+| `amir@demo.local`   | manager of the site Ter Beke in Huize Linde          |
+| `weg@demo.local`    | disabled, cannot sign in                             |
 
 Familie Peeters has three recipients: one on paper, one digital, and one both. Invitations arrive in
 Mailpit, at http://localhost:8025.
+
+Huize Linde has two sites, Lindehof with four residents and Ter Beke with two. Familie Peeters is
+linked to Jeanne Peeters in Lindehof.
 
 To try the API: `curl -X POST localhost:3001/api/v1/auth/login -H 'content-type: application/json' -d '{"email":"lotte@demo.local","password":"ochtendronde-demo"}'`
 
