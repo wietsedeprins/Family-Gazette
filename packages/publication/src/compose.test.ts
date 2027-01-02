@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composeLayout } from './compose.js';
-import type { ContentSnapshot } from './content.js';
+import { type ContentSnapshot, contentSnapshotSchema } from './content.js';
 import { content, idOf, longText, message, photo } from './fixtures.js';
 import { inspectLayout } from './inspect.js';
 import { layoutSnapshotSchema, type LayoutSnapshot } from './layout.js';
@@ -20,6 +20,11 @@ const textOf = (
     .flatMap(({ lines }) => lines.filter(({ style }) => styles.includes(style)))
     .map(({ text }) => text)
     .join(' ');
+
+it('still reads a gazette from before families kept birthdays', () => {
+  const earlier = Object.entries(content()).filter(([name]) => name !== 'birthdays');
+  expect(contentSnapshotSchema.parse(Object.fromEntries(earlier)).birthdays).toEqual([]);
+});
 
 /** Every card stays on the page, and no two cards touch. */
 function expectTidy(layout: LayoutSnapshot) {

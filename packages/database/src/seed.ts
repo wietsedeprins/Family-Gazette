@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { loadEnv } from '@fgos/config';
 import { addMonths } from '@fgos/domain';
 import { hash } from '@node-rs/argon2';
@@ -6,6 +7,7 @@ import { createDatabase } from './index.js';
 const env = loadEnv();
 if (env.NODE_ENV === 'production') throw new Error('The demo seed must not run in production.');
 
+const DAY = 86_400_000;
 const PASSWORD = 'ochtendronde-demo';
 
 const users = [
@@ -144,6 +146,14 @@ const sites = [
   },
 ] as const;
 
+/** Days from today, so there is always one in the gazette of this month. */
+const birthdays = [
+  { name: 'Noor', inDays: 9, turns: 6 },
+  { name: 'Oma Jeanne', inDays: 17, turns: 88 },
+  { name: 'Karim', inDays: 25, turns: 38 },
+  { name: 'Lotte', inDays: 38, turns: null },
+];
+
 const db = createDatabase(env.DATABASE_URL);
 try {
   // Idempotent: a second run leaves the same accounts and keeps what was changed in them.
@@ -157,8 +167,9 @@ try {
   for (const user of users) {
     const { id } = await db.user.upsert({
       where: { email: user.email },
-      update: {},
-      create: { ...user, passwordHash },
+      // Nobody can open a mail to a made-up address.
+      update: { emailVerifiedAt: new Date() },
+      create: { ...user, passwordHash, emailVerifiedAt: new Date() },
     });
     ids.set(user.email, id);
   }
@@ -216,8 +227,10 @@ try {
       });
     }
     await seedTranslations(familyId, idOf);
+    await seedBirthdays(tenantId, familyId, createdBy);
   }
   await seedOrganization(idOf);
+  await seedStatistics();
   console.log(`Seed complete: ${users.length} users, ${tenants.length} tenants`);
 } finally {
   await db.$disconnect();
@@ -300,6 +313,63 @@ async function seedChat(familyId: string, idOf: (email: string) => string): Prom
   await db.chatRoom.update({ where: { id: room.id }, data: { lastRevision: chat.length } });
   await db.chatRoomMember.create({
     data: { roomId: room.id, userId: idOf('lotte@demo.local'), lastReadSequence: 2 },
+  });
+}
+
+async function seedBirthdays(tenantId: string, familyId: string, createdBy: string) {
+  if ((await db.birthday.count({ where: { familyId } })) > 0) return;
+  await db.birthday.createMany({
+    data: birthdays.map(({ name, inDays, turns }) => {
+      const date = new Date(Date.now() + inDays * DAY);
+      const [day, month] = [date.getUTCDate(), date.getUTCMonth() + 1];
+      // Of a 29 February we do not know whether it was there in the year of the birth.
+      const year =
+        turns === null || (day === 29 && month === 2) ? null : date.getUTCFullYear() - turns;
+      return { tenantId, familyId, createdBy, name, day, month, year };
+    }),
+  });
+}
+
+/** Twelve weeks of visitors who never were, so the page with numbers has something to show. */
+async function seedStatistics(): Promise<void> {
+  if ((await db.visitEvent.count()) > 0) return;
+  const sources = [
+    'invitation',
+    'search',
+    'invitation',
+    'direct',
+    'social',
+    'search',
+    'invitation',
+  ];
+  const visitors = Array.from({ length: 360 }, (_, at) => ({
+    visitorId: randomUUID(),
+    // More of them in the last weeks than in the first.
+    createdAt: new Date(Date.now() - 84 * DAY * (1 - Math.sqrt((at + 1) / 360))),
+    source: sources[at % sources.length] ?? 'direct',
+    at,
+  }));
+  await db.visitEvent.createMany({
+    data: visitors.flatMap(({ at, source, ...visitor }) => [
+      { ...visitor, kind: 'page', page: 'start', source, loadMs: 600 + ((at * 37) % 500) },
+      ...(at % 3 === 0
+        ? [{ ...visitor, kind: 'page', page: 'sign-up', loadMs: 500 + ((at * 53) % 400) }]
+        : []),
+      ...(at % 6 === 0 ? [{ ...visitor, kind: 'account', page: 'sign-up' }] : []),
+      ...(at % 6 === 0
+        ? [{ ...visitor, kind: 'page', page: 'messages', loadMs: 800 + ((at * 71) % 700) }]
+        : []),
+      ...(at % 120 === 0 ? [{ ...visitor, kind: 'error', page: 'messages' }] : []),
+    ]),
+  });
+  await db.dailyCount.createMany({
+    data: Array.from({ length: 84 }, (_, ago) => new Date(Date.now() - ago * DAY)).flatMap(
+      (day) => [
+        { day, name: 'consent_yes', count: 4 },
+        { day, name: 'consent_no', count: 2 },
+      ],
+    ),
+    skipDuplicates: true,
   });
 }
 

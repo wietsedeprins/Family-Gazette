@@ -18,6 +18,7 @@ import { hasBrowser } from './browser.js';
 import { type Log, Observability } from './observability.js';
 import { createPrintWorker, schedulePrintRounds } from './printing-queue.js';
 import { createPublicationWorker, scheduleEditionRelease } from './publication-queue.js';
+import { createReminderWorker, scheduleReminderRounds } from './reminder-queue.js';
 import { createSystemWorker } from './system-queue.js';
 
 const log: Log = (level, message, extra = {}) =>
@@ -73,6 +74,11 @@ const workers: Worker[] = [
     periods: env,
     browserPath: env.PDF_BROWSER_PATH,
   }),
+  createReminderWorker(env.REDIS_URL, {
+    database,
+    email: createEmailProvider(env),
+    appUrl: env.APP_URL,
+  }),
 ];
 
 const observability = new Observability({
@@ -90,6 +96,7 @@ for (const schedule of [
   schedulePrintRounds,
   scheduleBillingRounds,
   schedulePrivacyRounds,
+  scheduleReminderRounds,
 ]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {

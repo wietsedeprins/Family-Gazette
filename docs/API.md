@@ -15,8 +15,15 @@ Every response carries `x-correlation-id`.
 - `POST /auth/login` `{email,password}` -> `{accessToken,expiresIn,refreshToken,user}`; 401 for an unknown address, a wrong password and a disabled account alike
 - `POST /auth/refresh` `{refreshToken}` -> same body as login, with a new refresh token
 - `POST /auth/logout` -> 204, ends the current session
-- `GET /me` -> `{id,email,displayName,locale}`
+- `GET /me` -> `{id,email,emailConfirmed,displayName,locale}`
 - `PATCH /me` `{displayName?,locale?}`
+
+- `POST /auth/password-reset` `{email}` (public) -> 202, the same for an address without an account. The mail has a link to `/wachtwoord/nieuw#{token}` that works once, for an hour. At most five an hour per address.
+- `POST /auth/password-reset/confirm` `{token,password}` (public) -> 204. Ends every session, confirms the address and mails that it happened. 400 for a link that was used or has expired.
+- `POST /me/email-confirmation` -> 202, mails the link to `/bevestigen#{token}` again; it works for 7 days. Making an account sends the first one.
+- `POST /auth/email-confirmation` `{token}` (public) -> 204
+
+An address that is not confirmed yet stops nobody. It only gets no reminders.
 
 Passwords have 12 to 128 characters. A refresh token works once. A second use within 10 seconds counts as a retry and gets a new token; a later one ends the session. Login, registration and refresh answer 429 past their rate limit.
 
@@ -45,12 +52,24 @@ A family lives in a family account and has members of its own, with the roles fa
 - `GET /families?cursor=&limit=&status=` -> the caller's own families, each with the caller's role; archived ones only with `status=archived`
 - `POST /families` `{tenantId,name,timezone?}` (owner or admin of a family account); the caller becomes family_admin
 - `GET /families/{familyId}` (every role)
-- `PATCH /families/{familyId}` `{updatedAt,name?,timezone?,status?}` (family_admin), with status `active`, `paused` or `archived`
+- `PATCH /families/{familyId}` `{updatedAt,name?,timezone?,closingDay?,status?}` (family_admin), with status `active`, `paused` or `archived`
 - `GET /families/{familyId}/members?cursor=&limit=` (every role)
 - `PATCH /families/{familyId}/members/{memberId}` `{role}` (family_admin)
 - `DELETE /families/{familyId}/members/{memberId}` -> 204 (family_admin, or the member who leaves)
 
 There is no route that deletes a family; archiving takes its place. An archived family can be read and reopened, other changes answer 409. A family always keeps one family_admin.
+
+## Birthdays and the closing day
+- `GET /families/{familyId}/birthdays?cursor=&limit=` (every role) -> from today on, each with `next` `{date,age}`. `age` is null without a year.
+- `POST /families/{familyId}/birthdays` `{name,day,month,year?}` (family_admin, editor, contributor) -> 201; 409 past 200 of them
+- `PATCH /birthdays/{birthdayId}` `{updatedAt,name,day,month,year}` (the same roles), always the whole date
+- `DELETE /birthdays/{birthdayId}` -> 204 (the same roles)
+- `GET /families/{familyId}/closing` (every role) -> `{closing:{closesOn,daysLeft,messages,wroteMyself},mailMe}`. `closing` is null when the family has no closing day or takes a break.
+- `PUT /families/{familyId}/closing/mail` `{mailMe}` (every role) -> the same body, for the caller only
+
+Who celebrates 29 February does so on the 28th in other years. Composing an edition copies the birthdays of its period, and for a gazette also those of the 31 days after it.
+
+`closingDay` of a family is a day of the month, 1 to 31. A shorter month ends earlier, so 31 is the last day, and that is where a family starts. Null turns it off. Closing stops nothing: it is the day on which the family wants to have everything. The worker mails on the last three days before it, between 9 and 20 hours for the family, to members who can write, have a confirmed address, did not write for this gazette yet and did not turn it off. Each gets one mail per closing day.
 
 ## Family invitations
 - `GET /families/{familyId}/invitations?cursor=&limit=` (family_admin) -> open invitations, expired ones included
@@ -245,6 +264,7 @@ Presents. Anyone with an account can buy one.
 For an owner or admin of the tenant of type `platform`. To everybody else, the printing house included, these routes are 404. No answer holds a message, a photo, a title or a word of the chat.
 - `GET /admin/overview` -> `{counts,attention,queues}`. `queues` is null when Redis does not answer.
 - `GET /admin/users`, `/admin/tenants`, `/admin/families`, `/admin/editions`, `/admin/subscriptions`, each with `?q=&status=&cursor=&limit=` -> newest first. `q` is an id or part of a name; for people also a whole e-mail address. Addresses are shown as `l•••@voorbeeld.be`. `status=leaving` gives the people who asked to delete their account.
+- `GET /admin/statistics?weeks=4|12|52` or `?month=YYYY-MM` -> visitors per week and where they came from, how far new accounts came, use, money, and load time and errors per kind of page, next to the same time before. Days and weeks follow Belgium.
 - `GET /admin/audit-logs?action=&tenantId=&actorId=&cursor=&limit=` -> `action` is `support.started`, or `support` for all of them
 
 Support access: looking along with one family, for a while and for a reason. The family gets a mail.
@@ -262,6 +282,12 @@ The production board is for an owner, admin or editor of the tenant of type `pla
 - `POST /admin/print-orders/{orderId}/progress` `{status,carrier?,trackingCode?,trackingUrl?}`, for our own printer. Saying the same twice is fine, going back is 409.
 - `POST /admin/print-orders/{orderId}/retry` -> 200. Takes a `failed` order up again. Asking twice gives one parcel.
 - `POST /admin/print-orders/{orderId}/assign` `{provider}` -> 200. Another printer takes over, until someone starts.
+
+## Statistics of visitors
+All three are public, and for the website only. Call the first one only after somebody said yes to the cookie.
+- `POST /statistics/events` `{visitorId,events:[{kind,page,source?,loadMs?}]}` -> 204. `visitorId` is a random UUID from the cookie. `kind` is `page`, `account` or `error`. `page` is a name out of a fixed list, and anything else, such as an address or the text of an error, is refused.
+- `POST /statistics/consent` `{answer:"yes"|"no"}` -> 204. Adds one to a number per day, without who said it.
+- `POST /statistics/forget` `{visitorId}` -> 204. Deletes everything of this visitor.
 
 ## API conventions
 - Pagination: opaque cursor + limit (default 25, max 100).

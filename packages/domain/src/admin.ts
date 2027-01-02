@@ -3,6 +3,7 @@ import { BILLING_QUEUE } from './billing.js';
 import { MEDIA_QUEUE } from './content.js';
 import { PRINT_QUEUE } from './printing.js';
 import { PUBLICATION_QUEUE } from './publication.js';
+import { REMINDER_QUEUE } from './reminders.js';
 import type { TenantRole, TenantType } from './tenancy.js';
 
 /** Who runs the platform. Somebody of the printing house is an editor, and sees orders only. */
@@ -41,5 +42,6 @@ export const workQueues = [
   PRINT_QUEUE,
   BILLING_QUEUE,
   DATA_QUEUE,
+  REMINDER_QUEUE,
 ] as const;
 export type WorkQueue = (typeof workQueues)[number];

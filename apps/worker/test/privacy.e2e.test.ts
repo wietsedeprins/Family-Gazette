@@ -285,6 +285,17 @@ describe('the end of an account', () => {
     await database.session.create({
       data: { userId: karim.id, expiresAt: new Date(Date.now() + DAY) },
     });
+    await database.accountToken.create({
+      data: {
+        userId: karim.id,
+        purpose: 'confirm_email',
+        tokenHash: randomUUID(),
+        expiresAt: new Date(Date.now() + DAY),
+      },
+    });
+    await database.closingReminder.create({
+      data: { familyId: family.familyId, userId: karim.id, closesOn: new Date('2031-01-31') },
+    });
     const photos = [
       await createPhoto(family, karim.id),
       await createPhoto(family, karim.id),
@@ -515,7 +526,33 @@ describe('what was kept long enough', () => {
       data: { userId: lotte.id, expiresAt: old },
     });
 
+    const link = (usedAt: Date | null, expiresAt: Date) =>
+      database.accountToken.create({
+        data: {
+          userId: lotte.id,
+          purpose: 'reset_password',
+          tokenHash: randomUUID(),
+          createdAt: new Date(expiresAt.getTime() - DAY),
+          expiresAt,
+          usedAt,
+        },
+      });
+    const tomorrow = new Date(Date.now() + DAY);
+    const links = [await link(null, old), await link(old, tomorrow), await link(null, tomorrow)];
+    const visitorId = randomUUID();
+    const visit = { visitorId, kind: 'page', page: 'start' };
+    await database.visitEvent.createMany({
+      data: [
+        { ...visit, createdAt: new Date(Date.now() - 401 * DAY) },
+        { ...visit, createdAt: old },
+      ],
+    });
+
     await applyRetention(services);
+
+    const left = await database.accountToken.findMany({ where: { userId: lotte.id } });
+    expect(left.map(({ id }) => id)).toEqual([links[2]?.id]);
+    expect(await database.visitEvent.count({ where: { visitorId } })).toBe(1);
 
     const text = async (id: string) => (await database.message.findUnique({ where: { id } }))?.body;
     expect(await text(deleted.id)).toBeUndefined();

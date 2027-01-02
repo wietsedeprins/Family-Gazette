@@ -9,6 +9,7 @@ import { AppModule } from './app.module.js';
 import { runInRequest } from './common/request-context.js';
 import { ErrorFilter } from './error.filter.js';
 import { Metrics } from './health/metrics.js';
+import { StatisticsService } from './statistics/statistics.service.js';
 
 const SAFE_ID = /^[\w-]{8,64}$/;
 
@@ -45,9 +46,14 @@ export async function createApp(
     rawBody: true,
   });
   const metrics = app.get(Metrics);
+  const statistics = app.get(StatisticsService, { strict: false });
   adapter.getInstance().addHook('onResponse', (request, reply, done) => {
     const { url } = request.routeOptions;
     metrics.observe(request.method, url, reply.statusCode, reply.elapsedTime / 1_000);
+    // 503 is how we say that the database or Redis is away, and then there is nowhere to count.
+    if (reply.statusCode >= 500 && reply.statusCode !== 503) {
+      statistics.count('server_error').catch(() => undefined);
+    }
     done();
   });
   app.setGlobalPrefix('api/v1');

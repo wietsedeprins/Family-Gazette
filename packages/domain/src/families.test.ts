@@ -17,6 +17,8 @@ it.each<[FamilyPermission, string[]]>([
   ['recipients:manage', ['family_admin']],
   ['messages:read', ['family_admin', 'editor', 'contributor', 'reader']],
   ['messages:write', ['family_admin', 'editor', 'contributor']],
+  ['birthdays:read', ['family_admin', 'editor', 'contributor', 'reader']],
+  ['birthdays:write', ['family_admin', 'editor', 'contributor']],
   ['editions:read', ['family_admin', 'editor', 'contributor', 'reader']],
   ['editions:manage', ['family_admin', 'editor']],
   ['editions:reopen', ['family_admin']],

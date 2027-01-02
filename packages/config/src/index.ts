@@ -135,6 +135,8 @@ const privacySchema = z.object({
   RETENTION_DELETED_DAYS: days(30),
   RETENTION_SESSION_DAYS: days(30),
   RETENTION_INVITATION_DAYS: days(90),
+  // What visitors did who agreed to be counted. A little over a year, to compare with the last one.
+  RETENTION_STATISTICS_DAYS: days(400),
   // The audit log, support access and what providers of texts were asked.
   RETENTION_LOG_DAYS: days(730, 30),
 });

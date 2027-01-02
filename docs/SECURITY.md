@@ -15,7 +15,7 @@
 - [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
 - [x] Webhook signatures, timestamp tolerance and replay protection. (Printers sign. A message about a payment is never believed, see ADR-039.)
 - [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads, chat, payments and codes of presents done; bot protection open.)
-- [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.
+- [x] E-mail address verification. (Nobody is stopped without it, so registration still reveals whether an address has an account.)
 - [x] Audit logs for admin access, exports, deletion and role changes.
 - [x] Data export, correction and deletion workflows. (See `PRIVACY.md`. Changing an e-mail address is open.)
 - [ ] Backup encryption and restore test. (Restoring is tested by `scripts/check-backup.sh`, also in CI; encryption is a setting of the production database.)
@@ -29,6 +29,11 @@
 - That role cannot read sessions, tokens or requests about data, and cannot change or delete a line of the audit log.
 - A new table with a column such as `family_id` and no policy makes `apps/api/test/scope.e2e.test.ts` fail.
 - Outside it: signing in, invitations, the admin pages, webhooks and the worker.
+
+## Links that we mail
+- A link for a new password or to confirm an address holds 256 random bits. Only a hash is stored, it works once, and it stands behind the `#`, so it is in no log of a web server.
+- Asking a new password gives the same answer with and without an account, and the mail leaves after the answer, so the time does not tell either.
+- A new password ends every session and all other links, and a mail says that it happened.
 
 ## Our own people
 - Only an owner or admin of the tenant of type `platform` sees the admin pages. An editor there sees the orders to print and nothing else. To everybody else the pages do not exist.

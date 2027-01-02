@@ -8,6 +8,7 @@ import type {
 } from '@fgos/contracts';
 import { isUniqueViolation, type PrismaClient } from '@fgos/database';
 import { DATABASE } from '../infrastructure.js';
+import { AccountMailService } from './account-mail.service.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { SessionService, toUser } from './session.service.js';
 
@@ -16,6 +17,7 @@ export class IdentityService {
   constructor(
     @Inject(DATABASE) private readonly database: PrismaClient,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(AccountMailService) private readonly mails: AccountMailService,
   ) {}
 
   async register({ email, password, displayName, locale }: RegisterRequest): Promise<AuthResponse> {
@@ -24,7 +26,9 @@ export class IdentityService {
       const user = await this.database.user.create({
         data: { email, passwordHash, displayName, preferredLocale: locale },
       });
-      return await this.sessions.open(toUser(user));
+      const session = await this.sessions.open(toUser(user));
+      this.mails.askToConfirm(user);
+      return session;
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException('This e-mail address already has an account.');

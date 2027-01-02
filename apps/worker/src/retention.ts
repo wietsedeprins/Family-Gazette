@@ -74,6 +74,16 @@ export async function applyRetention(
       database.session.deleteMany({
         where: { OR: [{ expiresAt: { lt: sessions } }, { revokedAt: { lt: sessions } }] },
       }),
+    // A link that no longer works is of no use to anybody.
+    () =>
+      database.accountToken.deleteMany({
+        where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] },
+      }),
+    () => database.closingReminder.deleteMany({ where: { closesOn: { lt: deleted } } }),
+    () =>
+      database.visitEvent.deleteMany({
+        where: { createdAt: { lt: before(periods.RETENTION_STATISTICS_DAYS) } },
+      }),
     () => database.invitation.deleteMany({ where: invitations }),
     () => database.residentLinkInvitation.deleteMany({ where: invitations }),
     () => database.auditLog.deleteMany({ where: { createdAt: { lt: logs } } }),

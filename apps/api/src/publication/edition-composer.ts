@@ -1,7 +1,8 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@fgos/database';
-import { type PublicationType, sameLanguage } from '@fgos/domain';
+import { addDays, celebrationsBetween, type PublicationType, sameLanguage } from '@fgos/domain';
 import {
+  type ContentBirthday,
   type ContentMessage,
   type ContentSnapshot,
   contentSnapshotSchema,
@@ -14,6 +15,9 @@ const maxMessages: Record<PublicationType, number> = {
   special: 200,
   yearbook: 1_000,
 };
+
+/** How far a gazette looks ahead for birthdays. */
+const DAYS_AHEAD = 31;
 
 const messageFields = {
   id: true,
@@ -108,8 +112,27 @@ export class EditionComposer {
       recipientName: plan.recipientName,
       grouping: plan.grouping,
       messages,
+      birthdays: await this.birthdays(tx, plan),
       choices: await this.choices(tx, plan, messages),
     });
+  }
+
+  /** Those of the period, and for a gazette also of the month after it: it is read in that month. */
+  private async birthdays(
+    tx: Prisma.TransactionClient,
+    { familyId, publicationType, periodStart, periodEnd }: EditionPlan,
+  ): Promise<ContentBirthday[]> {
+    const rows = await tx.birthday.findMany({
+      where: { familyId },
+      select: { name: true, day: true, month: true, year: true },
+    });
+    const last = toDay(periodEnd);
+    const until = publicationType === 'yearbook' ? last : addDays(last, DAYS_AHEAD);
+    return rows
+      .flatMap(({ name, ...born }) =>
+        celebrationsBetween(born, toDay(periodStart), until).map((day) => ({ name, ...day })),
+      )
+      .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   }
 
   private async choices(

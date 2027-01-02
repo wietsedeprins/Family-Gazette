@@ -219,6 +219,7 @@ async function collectData(database: PrismaClient, userId: string) {
     payments,
     orders,
     reports,
+    birthdays,
     sessions,
     activity,
   ] = await Promise.all([
@@ -334,6 +335,18 @@ async function collectData(database: PrismaClient, userId: string) {
       where: { reporterId: userId },
       select: { reason: true, note: true, createdAt: true, outcome: true },
     }),
+    database.birthday.findMany({
+      where: { createdBy: userId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        families: { select: { name: true } },
+        name: true,
+        day: true,
+        month: true,
+        year: true,
+        createdAt: true,
+      },
+    }),
     database.session.findMany({
       where: { userId },
       select: { createdAt: true, expiresAt: true, revokedAt: true },
@@ -370,6 +383,7 @@ async function collectData(database: PrismaClient, userId: string) {
     payments,
     printOrders: orders,
     chatReports: reports,
+    birthdays: birthdays.map(({ families: { name: family }, ...row }) => ({ family, ...row })),
     sessions,
     activity,
   };

@@ -203,6 +203,9 @@ model Family {
   timezone            String               @default("Europe/Brussels")
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  closingDay          Int?                 @default(31) @map("closing_day") @db.SmallInt
+  birthdays           Birthday[]
+  closingReminders    ClosingReminder[]
   chatRoom            ChatRoom?
   editions            Edition[]
   users               User                 @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -240,15 +243,16 @@ model FamilyContribution {
 }
 
 model FamilyMember {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  familyId  String    @map("family_id") @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
-  role      String
-  status    String    @default("active")
-  joinedAt  DateTime? @map("joined_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  families  Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users     User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId    String    @map("family_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  role        String
+  status      String    @default("active")
+  joinedAt    DateTime? @map("joined_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  closingMail Boolean   @default(true) @map("closing_mail")
+  families    Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([familyId, userId])
   @@index([userId], map: "idx_family_members_user")
@@ -825,6 +829,7 @@ model Tenant {
   updatedAt            DateTime              @default(now()) @map("updated_at") @db.Timestamptz(6)
   auditLogs            AuditLog[]
   editions             Edition[]
+  birthdays            Birthday[]
   families             Family[]
   invitations          Invitation[]
   mediaAssets          MediaAsset[]
@@ -872,6 +877,9 @@ model User {
   mediaAssets             MediaAsset[]
   messages                Message[]
   sessions                Session[]
+  accountTokens           AccountToken[]
+  birthdays               Birthday[]
+  closingReminders        ClosingReminder[]
   tenantMemberships       TenantMembership[]
   residentLinkInvitations ResidentLinkInvitation[]
   consentRecordings       Recipient[]
@@ -886,4 +894,73 @@ model User {
   printOrders      PrintOrder[]
 
   @@map("users")
+}
+
+model AccountToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  users     User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, purpose], map: "idx_account_tokens_user")
+  @@map("account_tokens")
+}
+
+model Birthday {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  familyId  String   @map("family_id") @db.Uuid
+  name      String
+  day       Int      @db.SmallInt
+  month     Int      @db.SmallInt
+  year      Int?     @db.SmallInt
+  createdBy String   @map("created_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  families  Family   @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User     @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([familyId, month, day, id], map: "idx_birthdays_family")
+  @@map("birthdays")
+}
+
+model ClosingReminder {
+  familyId  String   @map("family_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  closesOn  DateTime @map("closes_on") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  families  Family   @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([familyId, userId, closesOn])
+  @@index([userId], map: "idx_closing_reminders_user")
+  @@map("closing_reminders")
+}
+
+model VisitEvent {
+  id        BigInt   @id @default(autoincrement())
+  visitorId String   @map("visitor_id") @db.Uuid
+  kind      String
+  page      String
+  source    String?
+  loadMs    Int?     @map("load_ms")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "idx_visit_events_created")
+  @@index([visitorId], map: "idx_visit_events_visitor")
+  @@map("visit_events")
+}
+
+model DailyCount {
+  day   DateTime @db.Date
+  name  String
+  count Int
+
+  @@id([day, name])
+  @@map("daily_counts")
 }

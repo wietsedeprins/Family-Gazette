@@ -22,6 +22,9 @@ import {
 import { PaymentService } from './billing/payment.service.js';
 import { SubscriptionController } from './billing/subscription.controller.js';
 import { SubscriptionService } from './billing/subscription.service.js';
+import { BirthdayService } from './calendar/birthday.service.js';
+import { CalendarController } from './calendar/calendar.controller.js';
+import { ClosingService } from './calendar/closing.service.js';
 import { ChatController } from './chat/chat.controller.js';
 import { ChatEvents } from './chat/chat-events.js';
 import { ChatModerationController } from './chat/chat-moderation.controller.js';
@@ -46,6 +49,7 @@ import { HealthController } from './health/health.controller.js';
 import { HealthService } from './health/health.service.js';
 import { Metrics, MetricsController } from './health/metrics.js';
 import { AccessTokens } from './identity/access-tokens.js';
+import { AccountMailService } from './identity/account-mail.service.js';
 import { AuthGuard } from './identity/auth.guard.js';
 import { IdentityController } from './identity/identity.controller.js';
 import { IdentityService } from './identity/identity.service.js';
@@ -75,6 +79,12 @@ import { EditionComposer } from './publication/edition-composer.js';
 import { EditionController } from './publication/edition.controller.js';
 import { EditionService } from './publication/edition.service.js';
 import { PublicationQueue } from './publication/publication-queue.js';
+import {
+  StatisticsController,
+  StatisticsReportController,
+} from './statistics/statistics.controller.js';
+import { StatisticsReportService } from './statistics/statistics-report.service.js';
+import { StatisticsService } from './statistics/statistics.service.js';
 import { InvitationService } from './tenancy/invitation.service.js';
 import { MembershipService } from './tenancy/membership.service.js';
 import { TenancyController } from './tenancy/tenancy.controller.js';
@@ -93,6 +103,7 @@ class CommonModule {}
     AccessTokens,
     SessionService,
     IdentityService,
+    AccountMailService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })
@@ -198,6 +209,20 @@ class AdminModule {}
 class PrivacyModule {}
 
 @Module({
+  imports: [CommonModule, FamiliesModule],
+  controllers: [CalendarController],
+  providers: [BirthdayService, ClosingService],
+})
+class CalendarModule {}
+
+@Module({
+  imports: [CommonModule],
+  controllers: [StatisticsController, StatisticsReportController],
+  providers: [StatisticsService, StatisticsReportService],
+})
+class StatisticsModule {}
+
+@Module({
   imports: [
     InfrastructureModule,
     IdentityModule,
@@ -212,6 +237,8 @@ class PrivacyModule {}
     OrganizationsModule,
     AdminModule,
     PrivacyModule,
+    CalendarModule,
+    StatisticsModule,
   ],
   controllers: [HealthController, MetricsController],
   providers: [HealthService, Metrics],

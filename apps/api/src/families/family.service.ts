@@ -27,16 +27,17 @@ interface FamilyRow {
   tenantId: string;
   name: string;
   timezone: string;
+  closingDay: number | null;
   createdAt: Date;
   status: string;
   updatedAt: Date;
 }
 
 function toFamily(row: FamilyRow, role: FamilyRole): Family {
-  const { id, tenantId, name, timezone } = row;
+  const { id, tenantId, name, timezone, closingDay } = row;
   const status = row.status as FamilyStatus;
   const [createdAt, updatedAt] = [row.createdAt.toISOString(), row.updatedAt.toISOString()];
-  return { id, tenantId, name, timezone, status, createdAt, updatedAt, role };
+  return { id, tenantId, name, timezone, closingDay, status, createdAt, updatedAt, role };
 }
 
 /** Refuses an edit that started from an older version than the stored one. */
@@ -99,6 +100,7 @@ export class FamilyService {
         data: {
           ...(changes.name && { name: changes.name }),
           ...(changes.timezone && { timezone: changes.timezone }),
+          ...(changes.closingDay !== undefined && { closingDay: changes.closingDay }),
           ...(changes.status && { status: changes.status }),
           updatedAt: new Date(),
         },

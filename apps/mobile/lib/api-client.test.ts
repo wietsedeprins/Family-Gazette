@@ -7,6 +7,7 @@ const user = {
   id: '0cfc1717-89fe-4b31-bcd4-a20365376e9e',
   email: 'lotte@voorbeeld.be',
   displayName: 'Lotte',
+  emailConfirmed: true,
   locale: 'nl-BE',
 };
 const emptyPage = { items: [], nextCursor: null };

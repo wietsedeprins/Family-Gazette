@@ -244,3 +244,19 @@ Chosen out of five designs on 2027-01-02. Every part of the platform is a key on
 - The app asks for a copy of the data and opens the website to fetch it. A ZIP is hard to use on a phone, and the address of the file then stays out of the app.
 - The ZIP has a page of plain HTML without scripts next to the JSON. People get something they can read, also when we no longer exist.
 - `journey.spec.ts` walks from a new account to a delivered gazette and a present, in the browser only. The other specs test one part each and may prepare things through the API.
+
+## ADR-050: Visitors are counted by ourselves, and only after a yes
+Wietse asked for numbers about the website with a cookie. They come from our own tables and not from a company for statistics: no script of others runs next to the photos of a family, and no processor is added.
+- The page is a name out of a fixed list. An address would hold the id of a family.
+- A visitor is not linked to an account. The first half of the way, from a visit to an account, is counted with the cookie. The second half, from an account to a gazette, is counted from the accounts themselves, which needs no cookie and includes the app. They stand next to each other and are never divided by each other, because one misses who said no.
+- How many people say no is a bare number per day. Without it nobody knows how much the rest leaves out.
+- Use and money are asked from the tables of messages, gazettes and payments when somebody looks. Kept totals would be a second truth. Years of data will make that slow, and then a table per day can take over.
+- Numbers for machines stay in Prometheus (ADR-047). Only answers of 500 are counted here as well, because the month report shows them.
+
+## ADR-051: A closing day is an agreement and not a lock
+A gazette had no moment on which it closes: somebody makes it over a period. A reminder needs one, so a family has a day of the month, the last one unless it chooses another. Nothing is refused after it, because a late photo of a birth has to get in. It lives with the family and not with an edition, because the reminder comes before anybody started one.
+
+The worker writes down who it reminds before it sends the mail, and takes that back when the mail is refused. When it stops in between, somebody misses a mail. Twice the same mail is worse.
+
+## ADR-052: Birthdays are copied into the edition
+A calendar of a family, apart from members and recipients, because most birthdays are of people who are neither, such as a baby. The year is optional. An edition copies them with the messages (ADR-003), so a correction later changes no gazette that exists. A stored snapshot without birthdays reads as one with none. The page that shows them comes with the design that Wietse chooses.

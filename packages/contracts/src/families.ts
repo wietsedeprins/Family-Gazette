@@ -32,6 +32,9 @@ export type LifecycleQuery = z.infer<typeof lifecycleQuerySchema>;
 
 const familyNameSchema = z.string().trim().min(1).max(120);
 
+/** The day of the month on which the gazette closes. 31 is the last day, and null is never. */
+const closingDaySchema = z.number().int().min(1).max(31).nullable();
+
 export const createFamilyRequestSchema = z.object({
   tenantId: z.uuid(),
   name: familyNameSchema,
@@ -44,6 +47,7 @@ export const updateFamilyRequestSchema = z
     updatedAt: versionSchema,
     name: familyNameSchema.optional(),
     timezone: timezoneSchema.optional(),
+    closingDay: closingDaySchema.optional(),
     status: lifecycleSchema.optional(),
   })
   .refine(hasChange, 'needs at least one change');
@@ -54,6 +58,7 @@ export const familySchema = z.strictObject({
   tenantId: z.uuid(),
   name: z.string(),
   timezone: z.string(),
+  closingDay: closingDaySchema,
   status: lifecycleSchema,
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
