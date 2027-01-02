@@ -1,6 +1,8 @@
 import {
   awningHeight,
   awningSvg,
+  darkroomColors,
+  dryingLineSvg,
   kioskAspectRatio,
   kioskSvg,
   pegAspectRatio,
@@ -25,6 +27,8 @@ const POSTERS = ['#FFD36B', '#BFD9E8', '#F9C9B0', '#FFFFFF', '#F6C6CD'] as const
 /** Of the chapters, on the contents page and above the chapter itself. */
 const CHAPTERS = [RED, GREEN, INK, YELLOW] as const;
 const PEG = { w: 9 * pegAspectRatio, h: 9 };
+/** In degrees, for the narrow cards of the darkroom. */
+const TILTS = [-0.7, 0.6, -0.4, 0.7] as const;
 const RAIL = { above: 2.6, h: 2.1 };
 /** The papers on the contents page, three across. */
 const RACK = { top: 39, h: 33, gap: 4.8 };
@@ -126,6 +130,7 @@ body{color:${INK};-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media screen{.sheet{width:${even(sheet.widthMm)}px;height:${even(sheet.heightMm)}px}}
 .page{position:absolute;left:${bleed}mm;top:${bleed}mm;width:${spec.trimWidthMm}mm;height:${spec.trimHeightMm}mm}
 .line,.card,.photo,.shape{position:absolute}
+.tilted{position:absolute;inset:0}
 .line{white-space:pre}
 b{${families.strong}}
 .photo{display:block;object-fit:cover}
@@ -152,6 +157,7 @@ ${styles.join('')}
 
   private ground({ kind, number }: Page): string {
     if (kind === 'front') return GREEN;
+    if (kind === 'darkroom') return darkroomColors.wall;
     if (kind === 'cover') return APRICOT;
     return this.isGazette && number % 2 === 1 ? APRICOT : CREAM;
   }
@@ -215,6 +221,12 @@ ${styles.join('')}
           this.awning(edge, 14, this.isGazette ? GREEN : RED) +
           words('h2', text.notes, { ...row, y: 27 }, 'display', 34)
         );
+      case 'darkroom':
+        return (
+          `<div style="color:${WHITE}">` +
+          words('h2', text.darkroom?.title ?? '', { ...row, y: 11 }, 'display', 46) +
+          `${words('p', oneLine(text.darkroom?.from ?? '', locale), { ...row, y: 31 }, 'strong', 14)}</div>`
+        );
       case 'stories': {
         const odd = page.number % 2 === 1;
         if (!page.chapter) {
@@ -263,7 +275,15 @@ ${styles.join('')}
   /** The bar that a row of cards hangs from. The first ones on the front hang from the awning. */
   private rails({ kind, cards }: Page): string {
     const rows = [...new Set(cards.map(({ y }) => y))].slice(kind === 'front' ? 1 : 0);
+    if (kind === 'darkroom') return rows.map((y) => this.dryingLine(y)).join('');
     return rows.map((y) => this.band(y - RAIL.above, RAIL.h, INK)).join('');
+  }
+
+  /** Hangs through in the middle, so the pegs of a wide and of a narrow card both reach it. */
+  private dryingLine(y: number): string {
+    const { bleedMm, trimWidthMm } = this.layout.spec;
+    const w = trimWidthMm + 2 * bleedMm;
+    return picture({ x: -bleedMm, y: y - 6.4, w, h: 6.4 }, dryingLineSvg);
   }
 
   /** Fills what stays empty: lines to write on, or the kiosk itself. */
@@ -304,7 +324,7 @@ ${styles.join('')}
     const w = (spec.trimWidthMm - 2 * margin) / 4;
     const y = spec.trimHeightMm - bottom + 6;
     return (
-      `<div style="color:${kind === 'front' ? WHITE : INK}">` +
+      `<div style="color:${kind === 'front' || kind === 'darkroom' ? WHITE : INK}">` +
       words('p', 'Family Gazette', { x: margin, y, w }, 'strong', 12) +
       words('p', text.period, { x: margin + w, y, w: 2 * w }, 'strong', 12, 'center') +
       `${words('p', String(number), { x: margin + 3 * w, y, w }, 'strong', 12, 'right')}</div>`
@@ -316,13 +336,18 @@ ${styles.join('')}
       page.photos.length +
       page.cards.slice(0, page.cards.indexOf(card)).flatMap(({ photos }) => photos).length;
     const poster = POSTERS[card.tone % POSTERS.length] ?? WHITE;
-    const onFront = page.kind === 'front' && card.tone % 2 === 1 ? CREAM : WHITE;
-    return (
-      shape(card, card.photos.length > 0 ? onFront : poster) +
+    const mixed = page.kind === 'front' || page.kind === 'darkroom';
+    const paper = mixed && card.tone % 2 === 1 ? CREAM : WHITE;
+    const drawn =
+      shape(card, card.photos.length > 0 ? paper : poster) +
       `<article data-message="${card.messageId}">` +
       card.photos.map((photo, index) => this.photo(page, photo, from + index)).join('') +
-      `${textOf(card.lines, this.template.styles)}</article>${pegs(card)}`
-    );
+      `${textOf(card.lines, this.template.styles)}</article>${pegs(card)}`;
+    if (page.kind !== 'darkroom') return drawn;
+    // Photos on a line never hang quite straight.
+    const tilt = card.w > 100 ? -0.5 : (TILTS[card.tone % TILTS.length] ?? 0);
+    const origin = `${card.x + card.w / 2}mm ${card.y}mm`;
+    return `<div class="tilted" style="transform-origin:${origin};transform:rotate(${tilt}deg)">${drawn}</div>`;
   }
 
   private photo(page: Page, photo: PlacedPhoto, index: number): string {

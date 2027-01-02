@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { loadWorkerEnv } from '@fgos/config';
+import { untouchedPhoto } from '@fgos/contracts';
 import { createDatabase, type PrismaClient } from '@fgos/database';
-import { mediaVariants, type MediaVariant, variantKey } from '@fgos/domain';
+import { mediaVariants, type MediaVariant, originalKey, variantKey } from '@fgos/domain';
 import { MockEmailProvider, S3ObjectStorage } from '@fgos/integrations';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deleteAccount, deleteDueAccounts } from '../src/account-deletion.js';
 import { exportData, type PrivacyServices } from '../src/data-export.js';
+import { cleanUpMedia } from '../src/media.js';
 import { applyRetention } from '../src/retention.js';
 import { readZip } from './read-zip.js';
 
@@ -194,6 +196,9 @@ describe('a copy of your data', () => {
     });
     const photo = await createPhoto(family, karim.id);
     const mine = await createMessage(family, karim.id, 'Van Karim zelf.', photo);
+    const full = await createPhoto(family, karim.id);
+    await database.mediaAsset.update({ where: { id: full }, data: { mimeType: 'image/png' } });
+    await storage.write(originalKey(full), Buffer.from('helemaal'), 'image/png');
     await createMessage(family, lotte.id, 'Van Lotte.');
     await say(family, karim.id, 'Wie haalt oma op?');
     await say(family, lotte.id, 'Ik haal oma op.');
@@ -217,8 +222,10 @@ describe('a copy of your data', () => {
     expect(await storage.size(key)).toBe(Number(request.fileSizeBytes));
     const files = readZip(await storage.read(key));
     const names = [...files.keys()];
-    expect(names).toHaveLength(5);
+    expect(names).toHaveLength(6);
     expect(names).toContainEqual(expect.stringContaining(`${photo}.jpg`));
+    const largest = names.find((name) => name.endsWith(`${full}.png`)) ?? '';
+    expect(files.get(largest)?.toString()).toBe('helemaal');
     expect(names).toContainEqual(expect.stringContaining(`${edition.id}.pdf`));
     expect(names.join()).not.toMatch(new RegExp(`${draft.id}|${foreign.id}`));
     const text = files.get('gegevens.json')?.toString() ?? '';
@@ -312,6 +319,12 @@ describe('the end of an account', () => {
     await database.editionMedia.create({ data: { editionId: open.id, mediaAssetId: photos[1] } });
     await say(family, lotte.id, 'Dag Karim!');
     const chat = await say(family, karim.id, 'Dag Lotte!', photos[2]);
+    // The printed photo was cut out of a larger one.
+    const uncut = await createPhoto(family, karim.id);
+    await database.mediaAsset.update({
+      where: { id: photos[0] },
+      data: { sourceMediaId: uncut, edit: untouchedPhoto },
+    });
     await say(family, karim.id, 'Tot zondag.');
     await database.chatReport.create({
       data: {
@@ -393,6 +406,10 @@ describe('the end of an account', () => {
     // The photos are gone at once, except the one in the gazette.
     const kept = await Promise.all(photos.map((photo) => storage.size(variantKey(photo, 'print'))));
     expect(kept.map((size) => size !== undefined)).toEqual([true, false, false]);
+    await cleanUpMedia({ database, storage });
+    expect(await database.mediaAsset.count({ where: { id: uncut } })).toBe(0);
+    expect(await storage.size(variantKey(uncut, 'print'))).toBeUndefined();
+    expect(await database.mediaAsset.count({ where: { id: photos[0] } })).toBe(1);
     // A second worker finds nothing to do.
     const sent = email.sent.length;
     await deleteAccount(services, id);

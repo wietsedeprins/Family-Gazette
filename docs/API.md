@@ -143,6 +143,8 @@ Only members of the family reach these; everyone else gets 404. A reader (`reade
 - `POST /families/{familyId}/media` `{filename,mimeType,sizeBytes,checksum?}` -> `{mediaId,uploadUrl,headers,expiresAt}`. Send the file with one `PUT` to `uploadUrl`, with exactly those headers.
 - `POST /media/{mediaId}/complete` checks the size, the checksum and the first bytes, and queues the photo. Repeating it changes nothing; on a `failed` photo it tries again.
 - `GET /media/{mediaId}` -> `status` `pending`, `processing`, `ready`, `rejected` (with a `rejection`) or `failed`. Ask again until it is one of the last three. `thumbnailUrl` and `displayUrl` expire.
+- `GET /media/{mediaId}/edit` -> `{original,edit}`: the photo as it was sent, and the changes that were made to it, or `null`. Only for who sent the photo, and not for a photo in the chat; others get 404.
+- `POST /media/{mediaId}/edits` `{turn,crop:{x,y,width,height},brightness,contrast,saturation}` makes a new photo out of the original and answers with it, in `processing`. Put its id in the message with `PATCH /messages/{messageId}` once it is `ready`; until then nothing changes for the family. `turn` is 0, 90, 180 or 270 degrees to the right and comes first. `crop` is in parts of the turned photo, from 0 to 1, and keeps at least 200 by 200 pixels. The other three go from -50 to 50. When nothing is changed, the answer is the original itself.
 - `GET /families/{familyId}/messages?status=&cursor=&limit=`: `submitted` (default), `archived`, or `draft` for your own drafts. Newest first.
 - `POST /families/{familyId}/messages` `{body?,messageType?,sourceLocale?,mediaIds?}` makes a draft; it needs a text or a photo. Photos keep the order of `mediaIds`.
 - `GET /messages/{messageId}`

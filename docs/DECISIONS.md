@@ -245,7 +245,29 @@ Chosen out of five designs on 2027-01-02. Every part of the platform is a key on
 - The ZIP has a page of plain HTML without scripts next to the JSON. People get something they can read, also when we no longer exist.
 - `journey.spec.ts` walks from a new account to a delivered gazette and a present, in the browser only. The other specs test one part each and may prepare things through the API.
 
-## ADR-050: Visitors are counted by ourselves, and only after a yes
+## ADR-049: The photo is kept as it was sent, without what it hides
+Changes ADR-022, which kept no more than 5000 pixels. Wietse asked on 2027-01-02 to keep photos in the highest possible quality. Next to the three versions that are shown and printed, `media/{id}/original` now holds the photo in full size:
+- A JPEG keeps its compressed picture byte for byte. Only the parts around it change: the place, the camera, the comments and hidden second pictures are cut out; the colour profile and the way up stay. Nothing is compressed again.
+- PNG and HEIC become a PNG without loss. For HEIC that is larger than what was sent, but everything can open it, and the worker needs the slow decoder only once.
+- The gazette for the printer now has its photos at JPEG quality 95 instead of 86.
+
+No address is ever given out for the original. It is there for editing, for the copy of somebody's own data, and for larger paper later. Photos from before this change were deleted in full size at the time; for those the print version is the best there is.
+
+## ADR-050: An edited photo is a photo of its own
+Editing makes a new row in `media_assets` with `source_media_id` and the settings in `edit`. It always starts from the original, so changing one's mind ten times costs no quality, and putting everything back gives the original itself.
+- The id of a photo keeps meaning the same pixels for ever. Nothing in a cache, a preview or an approved gazette can change under it, and the rules for changing a message (ADR-023) hold for photos without an exception.
+- Only who sent the photo can edit it or see what was cut off. For the family a cut photo is simply the photo.
+- The original stays as long as an edited photo in a message needs it. Once only a gazette holds the edited one, the clean-up of every hour lets the original go.
+- The settings are few on purpose: turn, cut, brightness, contrast, colour. Light and colour are one matrix in `packages/contracts/src/photo-edit.ts`, so the website, the app and the worker all show the same thing.
+
+## ADR-051: De donkere kamer is the design of editing a photo
+Chosen out of five designs on 2027-01-02. The photo hangs in a darkroom while it is cut and lit, over the message that is being written, so nothing of that message gets lost.
+- `packages/contracts/src/photo-crop.ts` has all that a crop can do, without a screen. Website and app only bring the finger or the arrow keys.
+- On the website the colours are an SVG filter, because the filters of CSS round in between and would show something else than the printer gives.
+- The app draws the photo with Skia (`@shopify/react-native-skia`, part of Expo Go). `react-native-svg` has the same filter, but on an iPhone it works in another colour space, and then the screen shows other light than the paper. Skia makes the app some megabytes larger.
+- The gazette gets a page "Vers ontwikkeld": the first page after the front on which every message has a photo. It is version 2 of the template `kiosk`. Editions that exist keep version 1, and which message is on which page does not change. Yearbooks do not have the page, because there every page belongs to a chapter.
+
+## ADR-052: Visitors are counted by ourselves, and only after a yes
 Wietse asked for numbers about the website with a cookie. They come from our own tables and not from a company for statistics: no script of others runs next to the photos of a family, and no processor is added.
 - The page is a name out of a fixed list. An address would hold the id of a family.
 - A visitor is not linked to an account. The first half of the way, from a visit to an account, is counted with the cookie. The second half, from an account to a gazette, is counted from the accounts themselves, which needs no cookie and includes the app. They stand next to each other and are never divided by each other, because one misses who said no.
@@ -253,10 +275,10 @@ Wietse asked for numbers about the website with a cookie. They come from our own
 - Use and money are asked from the tables of messages, gazettes and payments when somebody looks. Kept totals would be a second truth. Years of data will make that slow, and then a table per day can take over.
 - Numbers for machines stay in Prometheus (ADR-047). Only answers of 500 are counted here as well, because the month report shows them.
 
-## ADR-051: A closing day is an agreement and not a lock
+## ADR-053: A closing day is an agreement and not a lock
 A gazette had no moment on which it closes: somebody makes it over a period. A reminder needs one, so a family has a day of the month, the last one unless it chooses another. Nothing is refused after it, because a late photo of a birth has to get in. It lives with the family and not with an edition, because the reminder comes before anybody started one.
 
 The worker writes down who it reminds before it sends the mail, and takes that back when the mail is refused. When it stops in between, somebody misses a mail. Twice the same mail is worse.
 
-## ADR-052: Birthdays are copied into the edition
+## ADR-054: Birthdays are copied into the edition
 A calendar of a family, apart from members and recipients, because most birthdays are of people who are neither, such as a baby. The year is optional. An edition copies them with the messages (ADR-003), so a correction later changes no gazette that exists. A stored snapshot without birthdays reads as one with none. The page that shows them comes with the design that Wietse chooses.

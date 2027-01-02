@@ -12,7 +12,7 @@
 - [x] Tenant and family authorization tests.
 - [x] PostgreSQL RLS policies enabled and tested. (For requests of the API about an account or a family, see ADR-045. The worker works for everybody and has no such net.)
 - [x] Signed object URLs expire quickly; buckets remain private. (Private bucket in production: see `OPERATIONS.md`.)
-- [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
+- [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo that is shown is remade, see ADR-022 and ADR-049; malware scanning open.)
 - [x] Webhook signatures, timestamp tolerance and replay protection. (Printers sign. A message about a payment is never believed, see ADR-039.)
 - [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads, chat, payments and codes of presents done; bot protection open.)
 - [x] E-mail address verification. (Nobody is stopped without it, so registration still reveals whether an address has an account.)

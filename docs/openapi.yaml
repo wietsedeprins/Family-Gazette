@@ -400,6 +400,34 @@ components:
         height: { type: [integer, "null"] }
         thumbnailUrl: { type: [string, "null"], format: uri }
         displayUrl: { type: [string, "null"], format: uri }
+    PhotoEdit:
+      type: object
+      additionalProperties: false
+      required: [turn, crop, brightness, contrast, saturation]
+      properties:
+        turn: { type: integer, enum: [0, 90, 180, 270], description: "Degrees to the right, before the crop" }
+        crop:
+          type: object
+          additionalProperties: false
+          description: In parts of the turned photo, at least 200 by 200 pixels
+          required: [x, y, width, height]
+          properties:
+            x: { type: number, minimum: 0, maximum: 1 }
+            y: { type: number, minimum: 0, maximum: 1 }
+            width: { type: number, exclusiveMinimum: 0, maximum: 1 }
+            height: { type: number, exclusiveMinimum: 0, maximum: 1 }
+        brightness: { type: integer, minimum: -50, maximum: 50 }
+        contrast: { type: integer, minimum: -50, maximum: 50 }
+        saturation: { type: integer, minimum: -50, maximum: 50 }
+    PhotoEditState:
+      type: object
+      required: [original, edit]
+      properties:
+        original: { $ref: "#/components/schemas/Media" }
+        edit:
+          oneOf:
+            - { $ref: "#/components/schemas/PhotoEdit" }
+            - { type: "null" }
     FamilyCreate:
       type: object
       required: [tenantId, name]
@@ -2563,6 +2591,41 @@ paths:
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
+  /media/{mediaId}/edit:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The photo as it was sent, and what was changed on it
+      responses:
+        "200":
+          description: The original and the changes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhotoEditState" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not sent by the caller" }
+        "409": { description: "The photo is not ready" }
+  /media/{mediaId}/edits:
+    parameters:
+      - { name: mediaId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Make a new photo out of the original
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PhotoEdit" }
+      responses:
+        "201":
+          description: The new photo, or the original when nothing is changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Media" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not sent by the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
   /families/{familyId}/messages:
     parameters:
       - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }

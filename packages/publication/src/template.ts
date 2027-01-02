@@ -25,6 +25,8 @@ export interface Template {
   frontTop: number;
   chapterTop: number;
   top: number;
+  /** The same on the page that looks like a darkroom, or null for a design without one. */
+  darkroomTop: number | null;
   /** From the last message to the bottom edge, with the page number in it. */
   bottom: number;
   entriesPerPage: number;
@@ -57,11 +59,15 @@ const gazette: Template = {
   frontTop: 83,
   chapterTop: 62,
   top: 31,
+  darkroomTop: null,
   bottom: 19,
   entriesPerPage: 12,
   coverPhotos: [],
   styles,
 };
+
+/** Version 2 hangs one page with only photos in the darkroom, design "De donkere kamer". */
+const withDarkroom: Template = { ...gazette, version: 2, darkroomTop: 53 };
 
 /** The kiosk on the cover of a yearbook, with family photos on the papers in its rack. */
 export const coverKiosk: Rect = { x: 33, y: 49, w: 144, h: 144 / kioskAspectRatio };
@@ -74,7 +80,9 @@ const onCover = ({ x, y, w, h }: Rect): Rect => ({
 
 export const templates: readonly Template[] = [
   gazette,
+  withDarkroom,
   { ...gazette, publicationType: 'special' },
+  { ...withDarkroom, publicationType: 'special' },
   {
     ...gazette,
     publicationType: 'yearbook',

@@ -16,6 +16,7 @@ import { checkUpload, completeUpload, requestUpload } from '../../lib/content-ac
 import type { FormAction } from '../../lib/form-state';
 import { sendFile } from '../../lib/send-file';
 import street from '../(street)/street.module.css';
+import { Darkroom } from './darkroom';
 import styles from './line.module.css';
 
 interface Photo {
@@ -51,6 +52,8 @@ export function Composer(props: {
       })) ?? [],
   );
   const [problem, setProblem] = useState<string>();
+  const [inDarkroom, setInDarkroom] = useState<string>();
+  const [developed, setDeveloped] = useState(false);
   const uploads = useRef(new Map<string, AbortController>());
   const lanes = useRef<Promise<void>[]>(Array.from({ length: AT_ONCE }, () => Promise.resolve()));
   const nextLane = useRef(0);
@@ -123,6 +126,22 @@ export function Composer(props: {
     setPhotos((all) => all.filter((photo) => photo.key !== key));
   }
 
+  const edited = photos.find(({ key }) => key === inDarkroom);
+
+  /** The edited photo takes the place of the one before it, once the message is saved. */
+  function develop({ key, file, preview }: Photo, media: Media) {
+    if (file && preview) URL.revokeObjectURL(preview);
+    setPhotos((all) =>
+      all.map((photo) =>
+        photo.key === key
+          ? { key, media, preview: media.thumbnailUrl ?? undefined, progress: 1 }
+          : photo,
+      ),
+    );
+    setDeveloped(true);
+    setInDarkroom(undefined);
+  }
+
   const broken = photos.some((photo) => photo.problem);
   const busy = photos.some((photo) => !photo.media && !photo.problem);
   const hold = broken ? photosBroken : busy ? photosBusy : undefined;
@@ -130,140 +149,174 @@ export function Composer(props: {
   const shownProblem = problem ?? state.problem;
 
   return (
-    <form action={send}>
-      <div className={styles.line} data-solo>
-        {photos.length > 0 && (
-          <ul className={styles.prints} aria-label="Foto’s bij je bericht">
-            {photos.map((photo, index) => (
-              <li key={photo.key} className={styles.print}>
-                <img className={styles.peg} src="/drawings/peg.svg" width={13} height={36} alt="" />
-                <div className={styles.picture}>
-                  {photo.preview && (
-                    // A browser that cannot show HEIC leaves the frame empty until it is converted.
-                    <img
-                      key={photo.media?.id}
-                      src={photo.media?.thumbnailUrl ?? photo.preview}
-                      alt=""
-                      onError={({ currentTarget }) => (currentTarget.hidden = true)}
-                    />
+    <>
+      <form action={send}>
+        <div className={styles.line} data-solo>
+          {photos.length > 0 && (
+            <ul className={styles.prints} aria-label="Foto’s bij je bericht">
+              {photos.map((photo, index) => (
+                <li key={photo.key} className={styles.print}>
+                  <img
+                    className={styles.peg}
+                    src="/drawings/peg.svg"
+                    width={13}
+                    height={36}
+                    alt=""
+                  />
+                  <div className={styles.picture}>
+                    {photo.preview && (
+                      // A browser that cannot show HEIC leaves the frame empty until it is converted.
+                      <img
+                        key={photo.media?.id}
+                        src={photo.media?.thumbnailUrl ?? photo.preview}
+                        alt=""
+                        onError={({ currentTarget }) => (currentTarget.hidden = true)}
+                      />
+                    )}
+                    {!photo.media && !photo.problem && (
+                      <div className={styles.progress}>
+                        <label htmlFor={`progress-${photo.key}`}>
+                          {photo.progress < 1
+                            ? `Bezig, ${Math.round(photo.progress * 100)}%`
+                            : 'Bijna klaar'}
+                        </label>
+                        <progress id={`progress-${photo.key}`} value={photo.progress} />
+                      </div>
+                    )}
+                  </div>
+                  {photo.problem && (
+                    <p role="alert" className={styles.wrong}>
+                      {photo.problem}
+                    </p>
                   )}
-                  {!photo.media && !photo.problem && (
-                    <div className={styles.progress}>
-                      <label htmlFor={`progress-${photo.key}`}>
-                        {photo.progress < 1
-                          ? `Bezig, ${Math.round(photo.progress * 100)}%`
-                          : 'Bijna klaar'}
-                      </label>
-                      <progress id={`progress-${photo.key}`} value={photo.progress} />
-                    </div>
+                  {photo.problem && photo.file && (
+                    <button type="button" className={street.link} onClick={() => retry(photo)}>
+                      Opnieuw
+                    </button>
                   )}
-                </div>
-                {photo.problem && (
-                  <p role="alert" className={styles.wrong}>
-                    {photo.problem}
-                  </p>
-                )}
-                {photo.problem && photo.file && (
-                  <button type="button" className={street.link} onClick={() => retry(photo)}>
-                    Opnieuw
+                  {photo.media && (
+                    <button
+                      type="button"
+                      className={styles.edit}
+                      onClick={() => setInDarkroom(photo.key)}
+                      aria-label={`Bewerk foto ${index + 1}`}
+                    >
+                      Bewerk
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    onClick={() => remove(photo)}
+                    aria-label={`Haal foto ${index + 1} weg`}
+                  >
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                      <circle cx="16" cy="16" r="16" fill="#FFF" />
+                      <circle cx="16" cy="16" r="13" fill="#17355F" />
+                      <path d="M11 11l10 10M21 11L11 21" stroke="#FFF" strokeWidth="3.5" />
+                    </svg>
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.remove}
-                  onClick={() => remove(photo)}
-                  aria-label={`Haal foto ${index + 1} weg`}
-                >
-                  <svg viewBox="0 0 32 32" aria-hidden="true">
-                    <circle cx="16" cy="16" r="16" fill="#FFF" />
-                    <circle cx="16" cy="16" r="13" fill="#17355F" />
-                    <path d="M11 11l10 10M21 11L11 21" stroke="#FFF" strokeWidth="3.5" />
-                  </svg>
-                </button>
-                {photo.media && <input type="hidden" name="mediaIds" value={photo.media.id} />}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className={styles.adding}>
-          {photos.length < limits.imagesPerMessage && (
-            <label className={styles.add}>
-              {photos.length > 0 ? 'Foto erbij' : 'Kies foto’s'}
-              <input
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
-                onChange={add}
-              />
-            </label>
+                  {photo.media && <input type="hidden" name="mediaIds" value={photo.media.id} />}
+                </li>
+              ))}
+            </ul>
           )}
-          <span>
-            {photos.length} van {limits.imagesPerMessage} foto’s
-          </span>
-        </div>
-      </div>
-      <div className={styles.note}>
-        <div className={styles.noteInner}>
-          {shownProblem && (
-            <p role="alert" className={street.problem}>
-              {shownProblem}
-            </p>
-          )}
-          <div>
-            <label htmlFor="body" className={styles.label}>
-              Je bericht
-            </label>
-            <textarea
-              id="body"
-              name="body"
-              rows={6}
-              maxLength={5000}
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-            />
-          </div>
-          <fieldset className={styles.types}>
-            <legend className={styles.label}>Wat voor bericht is het?</legend>
-            {messageTypeOptions.map(({ value, label }) => (
-              <label key={value}>
+          <div className={styles.adding}>
+            {photos.length < limits.imagesPerMessage && (
+              <label className={styles.add}>
+                {photos.length > 0 ? 'Foto erbij' : 'Kies foto’s'}
                 <input
-                  type="radio"
-                  name="messageType"
-                  value={value}
-                  checked={value === type}
-                  onChange={() => setType(value)}
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+                  onChange={add}
                 />
-                {label}
               </label>
-            ))}
-          </fieldset>
-          <div className={styles.buttons}>
-            <button
-              type="submit"
-              name="doen"
-              value="ophangen"
-              className={street.button}
-              disabled={pending || hold !== undefined}
-            >
-              {pending ? 'Onderweg…' : onLine ? 'Bewaar dit bericht' : 'Hang het aan de lijn'}
-            </button>
-            {!onLine && (
+            )}
+            <span>
+              {photos.length} van {limits.imagesPerMessage} foto’s
+            </span>
+            <p role="status" className={styles.developed}>
+              {developed &&
+                (onLine
+                  ? 'Je bewerkte foto hangt klaar. Bewaar je bericht nog.'
+                  : 'Je bewerkte foto hangt klaar.')}
+            </p>
+          </div>
+        </div>
+        <div className={styles.note}>
+          <div className={styles.noteInner}>
+            {shownProblem && (
+              <p role="alert" className={street.problem}>
+                {shownProblem}
+              </p>
+            )}
+            <div>
+              <label htmlFor="body" className={styles.label}>
+                Je bericht
+              </label>
+              <textarea
+                id="body"
+                name="body"
+                rows={6}
+                maxLength={5000}
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+              />
+            </div>
+            <fieldset className={styles.types}>
+              <legend className={styles.label}>Wat voor bericht is het?</legend>
+              {messageTypeOptions.map(({ value, label }) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name="messageType"
+                    value={value}
+                    checked={value === type}
+                    onChange={() => setType(value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            <div className={styles.buttons}>
               <button
                 type="submit"
                 name="doen"
-                value="klad"
-                className={street.link}
+                value="ophangen"
+                className={street.button}
                 disabled={pending || hold !== undefined}
               >
-                Bewaar als klad
+                {pending ? 'Onderweg…' : onLine ? 'Bewaar dit bericht' : 'Hang het aan de lijn'}
               </button>
-            )}
+              {!onLine && (
+                <button
+                  type="submit"
+                  name="doen"
+                  value="klad"
+                  className={street.link}
+                  disabled={pending || hold !== undefined}
+                >
+                  Bewaar als klad
+                </button>
+              )}
+            </div>
+            <p role="status" className={styles.hold}>
+              {hold}
+            </p>
           </div>
-          <p role="status" className={styles.hold}>
-            {hold}
-          </p>
         </div>
-      </div>
-    </form>
+      </form>
+      {edited?.media && (
+        <Darkroom
+          media={edited.media}
+          others={photos.flatMap(({ key, media }) =>
+            key !== edited.key && media?.thumbnailUrl ? [media.thumbnailUrl] : [],
+          )}
+          close={() => setInDarkroom(undefined)}
+          done={(media) => develop(edited, media)}
+        />
+      )}
+    </>
   );
 }

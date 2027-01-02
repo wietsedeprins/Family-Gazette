@@ -5,6 +5,7 @@ import { content, idOf, longText, message, photo } from './fixtures.js';
 import { inspectLayout } from './inspect.js';
 import { layoutSnapshotSchema, type LayoutSnapshot } from './layout.js';
 import { printSpecFor } from './spec.js';
+import { templateFor } from './template.js';
 
 const a4 = printSpecFor('mock', 'gazette');
 const square = printSpecFor('mock', 'yearbook');
@@ -151,6 +152,45 @@ describe('a layout', () => {
     expect(lines.map(({ text }) => text).join(' ')).toContain('Ostende\u202F!');
     expect(lines.some(({ text }) => text === 'Karim, 14 janvier')).toBe(true);
     expect(layout.words.title).toBe('Pour Oma Jeanne');
+  });
+});
+
+describe('the darkroom', () => {
+  const many = (photos: (at: number) => number) =>
+    Array.from({ length: 14 }, (_, at) =>
+      message(at + 1, {
+        photos: Array.from({ length: photos(at) }, (_, n) => photo(100 * (at + 1) + n)),
+      }),
+    );
+  const kinds = (layout: LayoutSnapshot) => layout.pages.map(({ kind }) => kind);
+
+  it('takes the first page after the front on which every message has a photo', () => {
+    const layout = compose({ messages: many(() => 1) });
+    expect(kinds(layout).slice(0, 2)).toEqual(['front', 'darkroom']);
+    expect(kinds(layout).filter((kind) => kind === 'darkroom')).toHaveLength(1);
+    expect(layout.words.darkroom).toEqual({
+      title: 'Vers ontwikkeld',
+      from: 'Uit de donkere kamer van Familie Peeters',
+    });
+    expect(layout.template).toEqual({ name: 'kiosk', version: 2 });
+    for (const { y } of layout.pages[1]?.cards ?? []) expect(y).toBeGreaterThanOrEqual(53);
+    expectTidy(layout);
+  });
+
+  it('is not there when words hang between the photos', () => {
+    const layout = compose({ messages: many((at) => at % 2) });
+    expect(kinds(layout)).not.toContain('darkroom');
+    expect(layout.words.darkroom).toBeUndefined();
+  });
+
+  it('changes nothing about an edition of before, or about which message is on which page', () => {
+    const input = content({ messages: many(() => 1) });
+    const before = composeLayout(input, a4, templateFor('gazette', 'kiosk', 1));
+    expect(before.template.version).toBe(1);
+    expect(kinds(before)).not.toContain('darkroom');
+    const onPages = (layout: LayoutSnapshot) =>
+      layout.pages.map(({ cards }) => cards.map(({ messageId }) => messageId));
+    expect(onPages(composeLayout(input, a4))).toEqual(onPages(before));
   });
 });
 

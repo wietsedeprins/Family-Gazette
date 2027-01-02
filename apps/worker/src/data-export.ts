@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { PrivacyEnv } from '@fgos/config';
 import type { PrismaClient } from '@fgos/database';
-import { dataExportKey, variantKey } from '@fgos/domain';
+import { dataExportKey, originalKey, originalType, variantKey } from '@fgos/domain';
 import { type EmailProvider, letter, type ObjectStorage } from '@fgos/integrations';
 import { type KeepsakeSheet, keepsakeSheetHtml, keepsakeSheetSpec } from '@fgos/publication';
 import { ZipFile } from 'yazl';
@@ -95,7 +95,7 @@ async function writeZip(
     database.mediaAsset.findMany({
       where: { uploadedBy: userId, processingStatus: 'ready' },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, createdAt: true },
+      select: { id: true, createdAt: true, mimeType: true },
     }),
     database.generatedDocument.findMany({
       where: {
@@ -120,11 +120,17 @@ async function writeZip(
     name: `kranten/${day(editions.periodStart)}-${editions.publicationType}-${editions.id}.pdf`,
     edition: editions,
   }));
-  const pictures = photos.map(({ id, createdAt }) => ({
-    key: variantKey(id, 'print'),
-    name: `fotos/${day(createdAt)}-${id}.jpg`,
-    id,
-  }));
+  const pictures = await Promise.all(
+    photos.map(async ({ id, createdAt, mimeType }) => {
+      const full = (await storage.size(originalKey(id))) !== undefined;
+      const extension = full && originalType(mimeType) === 'image/png' ? 'png' : 'jpg';
+      return {
+        key: full ? originalKey(id) : variantKey(id, 'print'),
+        name: `fotos/${day(createdAt)}-${id}.${extension}`,
+        id,
+      };
+    }),
+  );
   // One that is gone should not keep the rest from its owner, and no page may point at it.
   const stored = async <T extends { key: string }>(wanted: T[]): Promise<T[]> => {
     const found: T[] = [];

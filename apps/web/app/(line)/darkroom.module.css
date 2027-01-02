@@ -1,0 +1,533 @@
+.room {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: #7c1a22;
+  color: var(--paper);
+}
+
+.room::backdrop {
+  background: #7c1a22;
+}
+
+.wall {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.top,
+.intro,
+.work,
+.drying,
+.bench img {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px 0;
+}
+
+.logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.6rem;
+}
+
+.intro {
+  padding-block: 4px 18px;
+}
+
+.intro h1 {
+  font-size: clamp(2.2rem, 5vw, 3.9rem);
+  line-height: 1.06;
+}
+
+.intro p {
+  max-width: 36em;
+  margin-top: 8px;
+}
+
+.line {
+  min-height: 40px;
+  margin-bottom: -20px;
+  background: url('/drawings/drying-line.svg') 0 0 / 100% 40px no-repeat;
+}
+
+.drying {
+  display: none;
+}
+
+/* On a phone the photo stays in sight while the light below it changes. */
+.work {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-inline: 0;
+}
+
+.table {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 20px 16px 18px;
+  background: #7c1a22;
+}
+
+.enlarger,
+.beam {
+  display: none;
+}
+
+.paper {
+  --high: 42svh;
+
+  position: relative;
+  width: min(100%, calc(var(--high) * var(--ratio) + 24px));
+  margin-inline: auto;
+  padding: 12px 12px 26px;
+  background: var(--paper);
+}
+
+/* On a phone the photo hangs from the line; on a desk it lies under the lamp. */
+.paper > .peg {
+  position: absolute;
+  z-index: 1;
+  top: -17px;
+  left: 18%;
+}
+
+.paper > .peg + .peg {
+  right: 18%;
+  left: auto;
+}
+
+.photo,
+.waiting {
+  position: relative;
+  aspect-ratio: var(--ratio);
+}
+
+.waiting {
+  display: grid;
+  place-items: center;
+  background: #e9eef4;
+  color: var(--night);
+  font-weight: 800;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e9eef4;
+}
+
+.picture img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  height: auto;
+}
+
+/* Everything around it gets dark. */
+.shade {
+  position: absolute;
+  box-shadow: 0 0 0 4000px rgb(15 37 69 / 62%);
+}
+
+.crop {
+  position: absolute;
+  outline: 3px solid var(--lamp);
+  outline-offset: -3px;
+}
+
+.move,
+.corner {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+}
+
+/* Thirds, to put a face on. */
+.move {
+  inset: 0;
+  width: 100%;
+  background:
+    linear-gradient(#ffffffb8 0 0) 33.33% 0 / 2px 100%,
+    linear-gradient(#ffffffb8 0 0) 66.66% 0 / 2px 100%,
+    linear-gradient(#ffffffb8 0 0) 0 33.33% / 100% 2px,
+    linear-gradient(#ffffffb8 0 0) 0 66.66% / 100% 2px;
+  background-repeat: no-repeat;
+  cursor: move;
+}
+
+.corner {
+  width: 44px;
+  height: 44px;
+}
+
+.corner img {
+  display: block;
+}
+
+.corner[data-corner='topLeft'] {
+  top: -18px;
+  left: -18px;
+  cursor: nwse-resize;
+}
+
+.corner[data-corner='topRight'] {
+  top: -18px;
+  right: -18px;
+  transform: rotate(90deg);
+  cursor: nesw-resize;
+}
+
+.corner[data-corner='bottomRight'] {
+  right: -18px;
+  bottom: -18px;
+  transform: rotate(180deg);
+  cursor: nwse-resize;
+}
+
+.corner[data-corner='bottomLeft'] {
+  bottom: -18px;
+  left: -18px;
+  transform: rotate(270deg);
+  cursor: nesw-resize;
+}
+
+.move:focus-visible,
+.corner:focus-visible {
+  outline: 3px solid var(--paper);
+  box-shadow: 0 0 0 6px var(--night);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 24px;
+  background: #fff4df;
+  color: var(--night);
+}
+
+.panel :focus-visible {
+  outline-color: var(--night);
+}
+
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shapes legend {
+  padding: 0 0 8px;
+  font-weight: 800;
+}
+
+.shapes label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  padding: 6px 2px;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+@media (max-width: 359px) {
+  .shapes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.shapes label:has(:checked) {
+  background: var(--night);
+  color: var(--paper);
+}
+
+.shapes label:has(:focus-visible) {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+.shapes input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.icon {
+  flex: none;
+  width: 28px;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.turns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.turns button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.turns .icon {
+  width: 24px;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-weight: 800;
+}
+
+.level output {
+  font-variant-numeric: tabular-nums;
+}
+
+.level input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 44px;
+  margin: -6px 0 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+  /* A thumb that slides should not scroll the page. */
+  touch-action: pan-y;
+}
+
+.level input::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--night);
+}
+
+.level input::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--night);
+}
+
+.level input::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -11px;
+  border: 4px solid var(--night);
+  border-radius: 50%;
+  background: var(--lamp);
+  appearance: none;
+}
+
+.level input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--night);
+  border-radius: 50%;
+  background: var(--lamp);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.buttons button:last-child {
+  align-self: center;
+}
+
+.bench {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .line {
+    margin-bottom: 0;
+    min-height: 158px;
+  }
+
+  .drying {
+    display: flex;
+    gap: 26px;
+    padding-top: 22px;
+  }
+
+  .small {
+    position: relative;
+    width: 104px;
+    padding: 7px 7px 18px;
+    background: var(--paper);
+    transform: rotate(-2deg);
+    transform-origin: 50% 0;
+  }
+
+  .small + .small {
+    transform: rotate(1.5deg);
+  }
+
+  .small img:last-child {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .small .peg {
+    position: absolute;
+    top: -16px;
+    left: calc(50% - 6px);
+  }
+
+  .work {
+    flex: none;
+    flex-direction: row;
+    gap: 56px;
+    align-items: flex-start;
+    padding-inline: clamp(16px, 4vw, 40px);
+  }
+
+  .table {
+    position: relative;
+    flex: 1.9 1 0;
+    min-width: 0;
+    padding: 46px 0 0;
+    background: none;
+  }
+
+  .enlarger {
+    position: absolute;
+    top: -174px;
+    left: calc(50% - 130px);
+    display: block;
+    width: 260px;
+    height: auto;
+  }
+
+  .beam {
+    position: absolute;
+    top: -22px;
+    right: 0;
+    left: 0;
+    display: block;
+    height: 220px;
+    background: #a52a2c;
+    clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
+  }
+
+  .paper {
+    --high: 64svh;
+
+    width: min(100%, calc(var(--high) * var(--ratio) + 36px));
+    padding: 18px 18px 46px;
+  }
+
+  .paper > .peg {
+    display: none;
+  }
+
+  .panel {
+    flex: 1 1 0;
+    min-width: 320px;
+    margin-top: -40px;
+    padding: 24px 24px 12px;
+  }
+
+  .shapes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shapes label {
+    flex-direction: row;
+    gap: 10px;
+    justify-content: flex-start;
+    min-height: 50px;
+    padding-inline: 14px;
+  }
+
+  /* The table with the baths, behind the foot of the photo. */
+  .bench {
+    display: block;
+    flex: 1;
+    min-height: 124px;
+    margin-top: -46px;
+    padding-top: 54px;
+    border-top: 14px solid #8a4b2a;
+    background: #4e2a1c;
+  }
+
+  .work {
+    position: relative;
+    z-index: 1;
+  }
+
+  .bench img {
+    display: block;
+    max-width: 1160px;
+    padding-right: 30%;
+    height: auto;
+  }
+}
