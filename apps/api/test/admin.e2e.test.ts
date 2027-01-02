@@ -14,7 +14,7 @@ import {
   supportVisitPageSchema,
 } from '@fgos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { metricsToken, TestApi } from './support.js';
+import { metricsToken, password, TestApi } from './support.js';
 
 let api: TestApi;
 let admin: AuthResponse;
@@ -142,6 +142,20 @@ describe('the admin pages', () => {
     expect((await find(user.id)).items).toHaveLength(1);
     expect((await find(user.email.slice(0, 12) + '@')).items).toEqual([]);
     expect((await find('zeldzaam')).items.length).toBeGreaterThan(0);
+  });
+
+  it('finds who asked to delete the account, and nobody else', async () => {
+    const [leaving, staying] = [await api.register('Lena Weg'), await api.register('Bram Blijft')];
+    const find = async (id: string) =>
+      adminPersonPageSchema.parse((await get(`/admin/users?status=leaving&q=${id}`)).json()).items;
+    await api.call('POST', '/me/data-requests', {
+      token: leaving.accessToken,
+      body: { kind: 'deletion', password },
+    });
+    expect(await find(leaving.user.id)).toMatchObject([
+      { displayName: 'Lena Weg', deletionScheduledFor: expect.any(String) as string },
+    ]);
+    expect(await find(staying.user.id)).toEqual([]);
   });
 
   it('lists accounts, families, editions and subscriptions without what a family wrote', async () => {

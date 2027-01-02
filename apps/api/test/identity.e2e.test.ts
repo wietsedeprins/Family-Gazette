@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { authResponseSchema, type AuthResponse, errorResponseSchema } from '@fgos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { password, TestApi } from './support.js';
+import { password, randomAddress, TestApi } from './support.js';
 
 let api: TestApi;
 beforeAll(async () => {
@@ -87,14 +87,14 @@ describe('login', () => {
 
   it('stops repeated guesses at one account, without locking its owner out', async () => {
     const { user } = await api.register();
-    const attacker = '192.0.2.7';
+    // An address of its own, because counters in Redis outlive a run and are shared with other tests.
+    const attacker = randomAddress();
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 11; attempt += 1) {
       statuses.push((await login(user.email, 'gok-gok-gok-gok', attacker)).status);
     }
     expect(statuses).toEqual([...Array<number>(10).fill(401), 429]);
     expect((await login(user.email, password)).status).toBe(200);
-    await api.clearRateLimits();
   });
 });
 

@@ -244,7 +244,7 @@ Presents. Anyone with an account can buy one.
 ## Admin
 For an owner or admin of the tenant of type `platform`. To everybody else, the printing house included, these routes are 404. No answer holds a message, a photo, a title or a word of the chat.
 - `GET /admin/overview` -> `{counts,attention,queues}`. `queues` is null when Redis does not answer.
-- `GET /admin/users`, `/admin/tenants`, `/admin/families`, `/admin/editions`, `/admin/subscriptions`, each with `?q=&status=&cursor=&limit=` -> newest first. `q` is an id or part of a name; for people also a whole e-mail address. Addresses are shown as `l•••@voorbeeld.be`.
+- `GET /admin/users`, `/admin/tenants`, `/admin/families`, `/admin/editions`, `/admin/subscriptions`, each with `?q=&status=&cursor=&limit=` -> newest first. `q` is an id or part of a name; for people also a whole e-mail address. Addresses are shown as `l•••@voorbeeld.be`. `status=leaving` gives the people who asked to delete their account.
 - `GET /admin/audit-logs?action=&tenantId=&actorId=&cursor=&limit=` -> `action` is `support.started`, or `support` for all of them
 
 Support access: looking along with one family, for a while and for a reason. The family gets a mail.

@@ -37,7 +37,9 @@ A deleted message that is in an approved gazette becomes an empty place. The gaz
 A chat message that was reported stays until an admin of the family settles the report.
 
 ## A copy of your data
-`POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. In it:
+`POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. The page `/gegevens` and the app ask for it. In it:
+- `lees-mij.html`: the messages, chat and photos to read, without internet and without a script.
+- `bewaarblad.pdf`: one A4 that says what is in the file and from which day it is.
 - `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, reports, sessions and activity. Only what this person made or is.
 - `fotos/`: the photos this person sent, in the largest size that we keep.
 - `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
@@ -60,7 +62,7 @@ Backups still hold the person until they are overwritten. See "Backup and restor
 ## Our own people
 - Who runs the platform sees names, numbers and states, and hidden e-mail addresses. No page shows a message, a photo, a title or the chat.
 - To see one family, they ask support access: a reason of at least ten characters, for 30 minutes, an hour or four hours. The database refuses anything longer, and refuses to change it afterwards.
-- The admins of the family and the owner of the account get a mail at once with the name, the reason and the end. Everyone in the family finds it under `GET /families/{familyId}/support-access`.
+- The admins of the family and the owner of the account get a mail at once with the name, the reason and the end. Everyone in the family finds it at `/gegevens` and in the app, also afterwards.
 - It shows members, addresses, gazettes, orders, the subscription and payments. Never messages, photos or chat. Nothing can be changed with it.
 - Starting, every look, and ending are in the audit log.
 

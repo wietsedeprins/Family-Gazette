@@ -9,7 +9,11 @@ import type { PrivacyEnv } from '@fgos/config';
 import type { PrismaClient } from '@fgos/database';
 import { dataExportKey, variantKey } from '@fgos/domain';
 import { type EmailProvider, letter, type ObjectStorage } from '@fgos/integrations';
+import { type KeepsakeSheet, keepsakeSheetHtml, keepsakeSheetSpec } from '@fgos/publication';
 import { ZipFile } from 'yazl';
+import { draw } from './browser.js';
+import { exportPageHtml } from './export-page.js';
+import { finishPdf } from './pdf.js';
 
 export interface PrivacyServices {
   database: PrismaClient;
@@ -17,6 +21,7 @@ export interface PrivacyServices {
   email: EmailProvider;
   appUrl: string;
   periods: PrivacyEnv;
+  browserPath?: string | undefined;
 }
 
 export const DAY = 24 * 60 * 60 * 1_000;
@@ -81,7 +86,7 @@ export async function failExport({ database }: PrivacyServices, requestId: strin
 }
 
 async function writeZip(
-  { database, storage }: PrivacyServices,
+  { database, storage, browserPath }: PrivacyServices,
   userId: string,
   path: string,
 ): Promise<void> {
@@ -104,20 +109,53 @@ async function writeZip(
       orderBy: { createdAt: 'asc' },
       select: {
         storageKey: true,
-        editions: { select: { id: true, periodStart: true, publicationType: true } },
+        editions: {
+          select: { id: true, periodStart: true, periodEnd: true, publicationType: true },
+        },
       },
     }),
   ]);
-  const files = [
-    ...photos.map(({ id, createdAt }) => ({
-      key: variantKey(id, 'print'),
-      name: `fotos/${day(createdAt)}-${id}.jpg`,
+  const papers = gazettes.map(({ storageKey, editions }) => ({
+    key: storageKey,
+    name: `kranten/${day(editions.periodStart)}-${editions.publicationType}-${editions.id}.pdf`,
+    edition: editions,
+  }));
+  const pictures = photos.map(({ id, createdAt }) => ({
+    key: variantKey(id, 'print'),
+    name: `fotos/${day(createdAt)}-${id}.jpg`,
+    id,
+  }));
+  // One that is gone should not keep the rest from its owner, and no page may point at it.
+  const stored = async <T extends { key: string }>(wanted: T[]): Promise<T[]> => {
+    const found: T[] = [];
+    for (const file of wanted) {
+      if ((await storage.size(file.key)) !== undefined) found.push(file);
+    }
+    return found;
+  };
+  const [foundPictures, foundPapers] = [await stored(pictures), await stored(papers)];
+  const page = exportPageHtml({
+    ...data,
+    photoFiles: new Map(foundPictures.map(({ id, name }) => [id, name])),
+    gazettes: foundPapers.map(({ name, edition }) => ({
+      file: name,
+      yearbook: edition.publicationType === 'yearbook',
+      periodStart: edition.periodStart,
+      periodEnd: edition.periodEnd,
     })),
-    ...gazettes.map(({ storageKey, editions: { id, periodStart, publicationType } }) => ({
-      key: storageKey,
-      name: `kranten/${day(periodStart)}-${publicationType}-${id}.pdf`,
-    })),
-  ];
+  });
+  const yearbooks = foundPapers.filter(({ edition }) => edition.publicationType === 'yearbook');
+  const sheet = await drawKeepsake(
+    {
+      name: data.profile.displayName,
+      madeAt: data.madeAt,
+      messages: data.messages.length,
+      photos: foundPictures.length,
+      gazettes: foundPapers.length - yearbooks.length,
+      yearbooks: yearbooks.length,
+    },
+    browserPath,
+  );
   const zip = new ZipFile();
   const written = pipeline(zip.outputStream, createWriteStream(path));
   // `written` reports it too, but without a listener an error would end the process.
@@ -125,9 +163,9 @@ async function writeZip(
     zip.on('error', reject);
   });
   zip.addBuffer(Buffer.from(JSON.stringify(data, null, 2)), 'gegevens.json');
-  for (const { key, name } of files) {
-    // One that is gone should not keep the rest from its owner.
-    if ((await storage.size(key)) === undefined) continue;
+  zip.addBuffer(Buffer.from(page), 'lees-mij.html');
+  zip.addBuffer(Buffer.from(sheet), 'bewaarblad.pdf');
+  for (const { key, name } of [...foundPictures, ...foundPapers]) {
     // Opened when its turn comes, so one file at a time is in memory. They are compressed already.
     zip.addReadStreamLazy(name, { compress: false }, (done) => {
       storage.read(key).then(
@@ -138,6 +176,31 @@ async function writeZip(
   }
   zip.end();
   await Promise.race([written, broken]);
+}
+
+/** The page to print and keep with the files. */
+async function drawKeepsake(
+  sheet: KeepsakeSheet,
+  browserPath: string | undefined,
+): Promise<Uint8Array> {
+  const { trimWidthMm: widthMm, trimHeightMm: heightMm } = keepsakeSheetSpec;
+  const { pdf } = await draw(
+    {
+      html: keepsakeSheetHtml(sheet),
+      widthMm,
+      heightMm,
+      photo: () => Promise.resolve(undefined),
+    },
+    browserPath,
+  );
+  return finishPdf(pdf, {
+    spec: keepsakeSheetSpec,
+    bleed: false,
+    pageCount: 1,
+    title: `Alles van ${sheet.name}`,
+    language: 'nl-BE',
+    date: sheet.madeAt,
+  });
 }
 
 /** Only what is of this person. What others wrote is theirs, and is in the gazettes anyway. */

@@ -97,7 +97,7 @@ A worker that was away for a month charges the periods that it missed one after 
 A family whose payment arrives after the family was deleted gets nothing: the payment is there without a family, and has to be given back at the payment company.
 
 ## Running the platform
-The demo account `beheer@demo.local` runs the platform. By hand, with its token:
+The demo account `beheer@demo.local` runs the platform, on the website at `/beheer`. The same by hand, with its token:
 
 ```sh
 curl localhost:3001/api/v1/admin/overview -H "authorization: Bearer $TOKEN"

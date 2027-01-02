@@ -5,11 +5,13 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-coo
 
 export const config = {
   matcher: [
+    '/beheer/:path*',
     '/betaling/:path*',
     '/cadeau/:path*',
     '/cadeaus/:path*',
     '/drukkerij/:path*',
     '/families/:path*',
+    '/gegevens/:path*',
     '/organisaties/:path*',
     '/uitnodiging/:path*',
   ],

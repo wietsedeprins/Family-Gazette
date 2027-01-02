@@ -15,6 +15,9 @@ import {
   hillsSvg,
   houseIndex,
   houseSvgs,
+  keyColors,
+  keyShapes,
+  keySvg,
   kioskColors,
   kioskPapers,
   kioskSvg,
@@ -178,4 +181,19 @@ it('can be read on every ground of the garden', () => {
   for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
   // Only large letters stand on the grass.
   expect(contrast(colors.paper, grass)).toBeGreaterThanOrEqual(3);
+});
+
+it('gives every key a shape of its own, and can be read on every tag', () => {
+  expect(new Set(keyShapes.map((shape) => keySvg(shape))).size).toBe(3);
+  expect(keySvg('round', 'silver')).not.toBe(keySvg('round'));
+  const { cabinet, tag, urgent } = keyColors;
+  const pairs = [
+    [colors.night, tag],
+    [colors.night, urgent],
+    [colors.night, colors.dawn],
+    [colors.night, colors.lamp],
+    [colors.paper, cabinet],
+    [colors.lamp, cabinet],
+  ] as const;
+  for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
 });

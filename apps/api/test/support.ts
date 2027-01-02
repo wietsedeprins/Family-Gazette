@@ -7,14 +7,13 @@ import { defaultCatalogue, loadApiEnv } from '@fgos/config';
 import { authResponseSchema, type AuthResponse } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
 import type { MockEmailProvider, ObjectStorage } from '@fgos/integrations';
-import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
 import { AssistanceQueue } from '../src/assistance/assistance-queue.js';
 import { MediaQueue } from '../src/content/media-queue.js';
 import { DataQueue } from '../src/privacy/data-queue.js';
 import { PrintQueue } from '../src/printing/print-queue.js';
 import { PublicationQueue } from '../src/publication/publication-queue.js';
-import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
+import { DATABASE, EMAIL, STORAGE } from '../src/infrastructure.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 // Tests read mail from memory, whatever the local .env sends it to.
@@ -56,7 +55,8 @@ process.env.REDIS_URL = new URL('/1', process.env.REDIS_URL).href;
 
 export const password = 'een-lang-wachtwoord';
 
-const randomAddress = () => `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join('.')}`;
+export const randomAddress = () =>
+  `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join('.')}`;
 
 export class TestApi {
   readonly logs: string[] = [];
@@ -106,13 +106,6 @@ export class TestApi {
   /** Whether a copy of somebody's data waits to be made. */
   async queuedExport(requestId: string): Promise<boolean> {
     return this.app.get(DataQueue).has(requestId);
-  }
-
-  /** Lets the next run start from zero when a test used a fixed address. */
-  async clearRateLimits(): Promise<void> {
-    const redis = this.app.get<Redis>(REDIS);
-    const keys = await redis.keys('ratelimit:*');
-    if (keys.length > 0) await redis.del(...keys);
   }
 
   close(): Promise<void> {

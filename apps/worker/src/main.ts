@@ -71,6 +71,7 @@ const workers: Worker[] = [
     email: createEmailProvider(env),
     appUrl: env.APP_URL,
     periods: env,
+    browserPath: env.PDF_BROWSER_PATH,
   }),
 ];
 

@@ -21,7 +21,7 @@
 - [ ] Backup encryption and restore test. (Restoring is tested by `scripts/check-backup.sh`, also in CI; encryption is a setting of the production database.)
 - [ ] Incident response and breach notification playbook.
 - [ ] Retention schedules for content, chat, billing, documents and logs. (All but billing, see `PRIVACY.md`.)
-- [ ] Accessibility review (WCAG 2.2 AA target).
+- [ ] Accessibility review (WCAG 2.2 AA target). (The browser tests run axe and look for overflow at 320, 800 and 1440 pixels; the contrast of every pair of colours has a unit test. A review with a screen reader and by people who need one is open, and so is the app.)
 - [ ] Penetration test before broad public launch.
 
 ## The database keeps families apart as well
