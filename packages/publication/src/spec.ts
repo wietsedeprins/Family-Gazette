@@ -1,4 +1,4 @@
-import type { PublicationType } from '@fgos/domain';
+import type { PrintProviderCode, PublicationType } from '@fgos/domain';
 
 /** What a printer asks of a file, in millimetres of the finished page. */
 export interface PrintSpec {
@@ -12,9 +12,6 @@ export interface PrintSpec {
   pageMultiple: number;
 }
 
-export const printProviders = ['mock', 'in_house'] as const;
-export type PrintProviderCode = (typeof printProviders)[number];
-
 const a4 = { trimWidthMm: 210, trimHeightMm: 297, bleedMm: 3, safeAreaMm: 8, pageMultiple: 2 };
 const square = {
   trimWidthMm: 210,
@@ -27,6 +24,7 @@ const square = {
 /** Placeholder sizes until a print partner supplies its own. A new partner is a new entry. */
 const specs: Readonly<Record<PrintProviderCode, Readonly<Record<PublicationType, PrintSpec>>>> = {
   mock: { gazette: a4, special: a4, yearbook: square },
+  external: { gazette: a4, special: a4, yearbook: square },
   // An office printer, with white around the page to cut off.
   in_house: {
     gazette: { ...a4, safeAreaMm: 10 },

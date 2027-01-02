@@ -57,6 +57,7 @@ export function editionRights(role: FamilyRole, { status, approved }: EditionFac
     canReopen:
       hasFamilyPermission(role, 'editions:reopen') &&
       (['rendered', 'shipped', 'delivered'].includes(status) || (status === 'failed' && approved)),
+    canPrint: manages && (publishedEditionStatuses as readonly string[]).includes(status),
   };
 }
 

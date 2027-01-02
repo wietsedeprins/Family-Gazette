@@ -19,7 +19,9 @@
     "@aws-sdk/client-s3": "^3.1200.0",
     "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "@fgos/domain": "workspace:*",
-    "nodemailer": "^11.4.1"
+    "fflate": "^0.8.2",
+    "nodemailer": "^11.4.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@fgos/config": "workspace:*",

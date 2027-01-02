@@ -102,6 +102,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-familygazette}:${POSTGRES_PASSWORD:-local_only_change_me}@postgres:5432/${POSTGRES_DB:-familygazette}
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://storage:8333
+      SMTP_HOST: mailpit
     depends_on:
       postgres:
         condition: service_healthy
@@ -109,6 +110,8 @@ services:
         condition: service_healthy
       storage:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres_data:

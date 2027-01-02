@@ -9,12 +9,21 @@ import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
 import { AssistanceQueue } from '../src/assistance/assistance-queue.js';
 import { MediaQueue } from '../src/content/media-queue.js';
+import { PrintQueue } from '../src/printing/print-queue.js';
 import { PublicationQueue } from '../src/publication/publication-queue.js';
 import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 // Tests read mail from memory, whatever the local .env sends it to.
 process.env.EMAIL_PROVIDER = 'mock';
+// An external printer that nobody answers for: only its messages to us are real here.
+export const printSecret = 'een-geheim-voor-de-proefdrukker-buiten';
+Object.assign(process.env, {
+  PRINT_PROVIDER: 'mock',
+  PRINT_API_URL: 'http://localhost:1',
+  PRINT_API_KEY: 'een-sleutel-voor-de-drukker',
+  PRINT_WEBHOOK_SECRET: printSecret,
+});
 process.env.IMAGES_PER_MESSAGE = 'default=10,plus=12';
 // A Redis database of their own, or a worker that happens to run would take the photos.
 process.env.REDIS_URL = new URL('/1', process.env.REDIS_URL).href;
@@ -63,6 +72,11 @@ export class TestApi {
     return this.app.get(PublicationQueue).has(`${job}-${id}`);
   }
 
+  /** Whether an order waits to be handed to its printer (`submit`) or taken back (`cancel`). */
+  async queuedPrint(job: 'submit' | 'cancel', reference: string): Promise<boolean> {
+    return this.app.get(PrintQueue).has(`${job}-${reference}`);
+  }
+
   /** Lets the next run start from zero when a test used a fixed address. */
   async clearRateLimits(): Promise<void> {
     const redis = this.app.get<Redis>(REDIS);
@@ -78,7 +92,13 @@ export class TestApi {
   async call(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
-    options: { token?: string; body?: unknown; address?: string; host?: string } = {},
+    options: {
+      token?: string;
+      body?: unknown;
+      address?: string;
+      host?: string;
+      headers?: Record<string, string>;
+    } = {},
   ) {
     const response = await this.app.inject({
       method,
@@ -88,8 +108,9 @@ export class TestApi {
         ...(options.token && { authorization: `Bearer ${options.token}` }),
         ...(options.host && { host: options.host }),
         ...(options.body !== undefined && { 'content-type': 'application/json' }),
+        ...options.headers,
       },
-      ...(options.body !== undefined && { payload: options.body as object }),
+      ...(options.body !== undefined && { payload: options.body as object | string }),
     });
     return {
       status: response.statusCode,

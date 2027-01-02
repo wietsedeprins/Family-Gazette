@@ -78,13 +78,12 @@ Print-ready PDFs must define trim size, bleed, safe area, color profile policy a
 ## 6. Hybrid production routing
 
 PrintProvider interface:
-- quote(order)
-- submit(order, document)
-- getStatus(providerOrderId)
-- cancel(providerOrderId)
-- webhook(event)
+- submit(order)
+- getStatus(order)
+- cancel(order)
+- readEvent(body, signature), for a printer that sends news by itself
 
-InHousePrintProvider uses a local operator queue and downloadable production package. ExternalPrintProvider uses provider API. Both must implement idempotency keys and status normalization. MockPrintProvider is default in local mode.
+InHousePrintProvider uses the production board and a downloadable package. ExternalPrintProvider uses a provider API. Both use one reference per hand-over as idempotency key, and the same words for how far an order is. MockPrintProvider is default in local mode. Prices (`quote`) come with payment in Sprint 9. See ADR-036 and ADR-037.
 
 ## 7. AI and translation
 

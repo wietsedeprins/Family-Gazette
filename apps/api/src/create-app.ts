@@ -35,6 +35,8 @@ export async function createApp(
 
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     logger: ['error', 'warn'],
+    // A signature covers the exact bytes that were sent.
+    rawBody: true,
   });
   app.setGlobalPrefix('api/v1');
   app.enableCors({ origin: env.APP_URL, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] });

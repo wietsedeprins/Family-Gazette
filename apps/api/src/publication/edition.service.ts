@@ -28,7 +28,7 @@ import {
   type PublicationType,
 } from '@fgos/domain';
 import type { ObjectStorage } from '@fgos/integrations';
-import { documentReportSchema } from '@fgos/publication';
+import { contentSnapshotSchema, documentReportSchema } from '@fgos/publication';
 import { recordAudit } from '../common/audit.js';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { messagesInPeriod } from '../content/messages-in-period.js';
@@ -333,12 +333,24 @@ export class EditionService {
     if (!document || !preview || !this.isPublished(row)) {
       throw new ConflictException('The digital edition is not ready yet.');
     }
+    const { contentSnapshot } = await this.database.edition.findUniqueOrThrow({
+      where: { id },
+      select: { contentSnapshot: true },
+    });
+    const { messages } = contentSnapshotSchema.parse(contentSnapshot);
     return {
       url: await this.storage.signDownload(document.storageKey, origin),
       pageCount: document.pageCount,
       sizeBytes: Number(document.fileSizeBytes),
       checksumSha256: document.checksumSha256,
       pages: await this.pagesOf(preview, origin),
+      articles: messages.map(({ id: messageId, authorName, date, text, textLocale }) => ({
+        id: messageId,
+        authorName,
+        date,
+        text,
+        locale: textLocale,
+      })),
     };
   }
 

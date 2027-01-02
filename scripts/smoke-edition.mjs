@@ -1,17 +1,20 @@
 // Makes a gazette for the demo family through the API and the worker, and downloads the PDF.
 // Needs `pnpm db:seed`. Usage: node scripts/smoke-edition.mjs [file.pdf]
+// With PRINT=1 it also orders a copy from the mock printer, which takes about five minutes.
 /* global Buffer, console, fetch, process, setTimeout */
+import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 
 const api = `${process.env.API_URL ?? 'http://localhost:3001'}/api/v1`;
 let token;
 
-async function call(method, path, body) {
+async function call(method, path, body, headers = {}) {
   const response = await fetch(`${api}${path}`, {
     method,
     headers: {
       ...(token && { authorization: `Bearer ${token}` }),
       ...(body && { 'content-type': 'application/json' }),
+      ...headers,
     },
     ...(body && { body: JSON.stringify(body) }),
   });
@@ -61,6 +64,23 @@ if (pdf.length !== sizeBytes || pdf.subarray(0, 5).toString() !== '%PDF-') {
   throw new Error('The digital edition is not the PDF that was made.');
 }
 if (process.argv[2]) await writeFile(process.argv[2], pdf);
+if (process.env.PRINT) {
+  const key = { 'idempotency-key': randomUUID() };
+  const { recipients } = await call('GET', `/editions/${id}/print-options`);
+  const wish = { recipientId: recipients.find(({ address }) => address).id };
+  const order = await call('POST', `/editions/${id}/print-orders`, wish, key);
+  const again = await call('POST', `/editions/${id}/print-orders`, wish, key);
+  if (again.id !== order.id) throw new Error('The same key gave two orders.');
+  let seen = '';
+  for (let tries = 0; seen !== 'delivered'; tries += 1) {
+    if (tries > 120) throw new Error(`The order stayed on ${seen}.`);
+    const { status } = await call('GET', `/print-orders/${order.id}`);
+    if (status === 'failed') throw new Error('The order failed.');
+    if (status !== seen) console.log(`Order ${order.number} is ${status}`);
+    seen = status;
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+  }
+}
 // Reopened and stopped, so the messages can be changed again.
 const next = await call('POST', `/editions/${id}/reopen`);
 await call('POST', `/editions/${next.id}/cancel`);

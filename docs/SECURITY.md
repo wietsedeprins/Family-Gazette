@@ -45,6 +45,15 @@
 - A snapshot holds names and texts. Deleting a family deletes its editions; the files in the storage still need the deletion workflow of a later sprint.
 - A care organization does not see the editions that a family makes for a resident.
 
+## Printing
+- An order keeps a copy of a name and an address. The database refuses any change to it, and it goes when the family goes.
+- The production board shows a number and a city. Who needs the address opens the package, and that is in the audit log. Packages are deleted after delivery or cancellation.
+- A printing house gets the name, the address, the number of copies and a signed address of one file. Before the first real one:
+  - [ ] Processor agreement, EU region and a term for deleting files and addresses, in writing.
+  - [ ] Its real sizes, its API and its signature checked against the adapter.
+- Messages of a printer are believed only with a fresh signature over the exact bytes. They name a hand-over, so a printer cannot touch an order of another one.
+- The mail about an order has the name of the recipient and no address. Someone who left the family gets none.
+
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.
 

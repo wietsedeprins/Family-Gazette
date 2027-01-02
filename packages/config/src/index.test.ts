@@ -70,13 +70,56 @@ describe('providers of translations and suggestions', () => {
   });
 
   it('are never mocks in production', () => {
-    const production = { ...env, NODE_ENV: 'production', TRANSLATION_PROVIDER: 'none' };
+    const production = {
+      ...env,
+      NODE_ENV: 'production',
+      TRANSLATION_PROVIDER: 'none',
+      PRINT_PROVIDER: 'in_house',
+      EMAIL_PROVIDER: 'smtp',
+    };
     expect(() => loadWorkerEnv(production)).toThrow(/AI_PROVIDER/);
     expect(loadWorkerEnv({ ...production, AI_PROVIDER: 'none' }).TRANSLATION_PROVIDER).toEqual([]);
   });
 });
 
-it('takes the print sizes of a known provider only', () => {
+describe('printers', () => {
+  const env = { ...valid, ...storage };
+  const outside = {
+    PRINT_API_URL: 'https://drukker.example',
+    PRINT_API_KEY: 'k'.repeat(16),
+    PRINT_WEBHOOK_SECRET: 's'.repeat(32),
+  };
+  const empty = { PRINT_API_URL: '', PRINT_API_KEY: '', PRINT_WEBHOOK_SECRET: '' };
+
+  it('outside need an address, a key and a secret, or none of them', () => {
+    expect(loadWorkerEnv({ ...env, ...empty }).PRINT_API_URL).toBeUndefined();
+    expect(loadWorkerEnv({ ...env, ...outside })).toMatchObject(outside);
+    const half = { ...env, ...outside, PRINT_WEBHOOK_SECRET: '' };
+    expect(() => loadWorkerEnv(half)).toThrow(/PRINT_API_URL/);
+    const { PRINT_API_KEY } = outside;
+    expect(() => loadWorkerEnv({ ...env, PRINT_API_KEY })).toThrow(/PRINT_API_URL/);
+    const external = { ...env, ...empty, PRINT_PROVIDER: 'external' };
+    expect(() => loadWorkerEnv(external)).toThrow(/PRINT_API_URL/);
+    expect(loadWorkerEnv({ ...external, ...outside }).PRINT_PROVIDER).toBe('external');
+  });
+
+  it('are real in production, and get addresses over https only', () => {
+    const production = {
+      ...env,
+      NODE_ENV: 'production',
+      TRANSLATION_PROVIDER: 'none',
+      AI_PROVIDER: 'none',
+      EMAIL_PROVIDER: 'smtp',
+    };
+    expect(() => loadWorkerEnv(production)).toThrow(/PRINT_PROVIDER/);
+    const external = { ...production, ...outside, PRINT_PROVIDER: 'external' };
+    expect(loadWorkerEnv(external).PRINT_PROVIDER).toBe('external');
+    const open = { ...external, PRINT_API_URL: 'http://drukker.example' };
+    expect(() => loadWorkerEnv(open)).toThrow(/https/);
+  });
+});
+
+it('takes a known printer only', () => {
   const env = { ...valid, ...storage };
   expect(loadWorkerEnv(env).PRINT_PROVIDER).toBe('mock');
   expect(loadWorkerEnv({ ...env, PRINT_PROVIDER: 'in_house' }).PRINT_PROVIDER).toBe('in_house');
@@ -84,7 +127,11 @@ it('takes the print sizes of a known provider only', () => {
 });
 
 describe('loadApiEnv', () => {
-  const noMocks = { TRANSLATION_PROVIDER: 'none', AI_PROVIDER: 'none' };
+  const noMocks = {
+    TRANSLATION_PROVIDER: 'none',
+    AI_PROVIDER: 'none',
+    PRINT_PROVIDER: 'in_house',
+  };
 
   it('reads the number of photos per plan', () => {
     const IMAGES_PER_MESSAGE = 'default=10,plus=30';
@@ -112,7 +159,13 @@ describe('loadApiEnv', () => {
   it('refuses the local signing secret in production', () => {
     const JWT_ACCESS_SECRET = 'local_dev_access_secret_change_me_32_chars';
     expect(() =>
-      loadApiEnv({ ...api, ...noMocks, NODE_ENV: 'production', JWT_ACCESS_SECRET }),
+      loadApiEnv({
+        ...api,
+        ...noMocks,
+        EMAIL_PROVIDER: 'smtp',
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET,
+      }),
     ).toThrow(/local-only secret/);
   });
 
