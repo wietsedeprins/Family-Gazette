@@ -10,6 +10,8 @@ import {
   goodSvg,
   hillsSvg,
   houseSvgs,
+  keyShapes,
+  keySvg,
   kioskColors,
   kioskSvg,
   lookSvg,
@@ -62,6 +64,14 @@ const drawings: Record<string, string> = {
   'worm.svg': wormSvg,
   'gable-brick.svg': gableSvgs.brick,
   'gable-door.svg': gableSvgs.door,
+  ...Object.fromEntries(
+    keyShapes.flatMap((shape) =>
+      (['gold', 'silver'] as const).map((metal) => [
+        `key-${shape}-${metal}.svg`,
+        keySvg(shape, metal),
+      ]),
+    ),
+  ),
   ...Object.fromEntries(houseSvgs.map((drawing, index) => [`house-${index}.svg`, drawing])),
   ...Object.fromEntries(
     Array.from({ length: neighbourCount }, (_, index) => [

@@ -22,7 +22,14 @@ const DAY = 86_400_000;
 beforeAll(() => {
   database = createDatabase(env.DATABASE_URL);
   email = new MockEmailProvider();
-  services = { database, storage, email, appUrl: 'http://localhost:3000', periods: env };
+  services = {
+    database,
+    storage,
+    email,
+    appUrl: 'http://localhost:3000',
+    periods: env,
+    browserPath: env.PDF_BROWSER_PATH,
+  };
 });
 afterAll(() => database.$disconnect());
 
@@ -207,7 +214,7 @@ describe('a copy of your data', () => {
     expect(await storage.size(key)).toBe(Number(request.fileSizeBytes));
     const files = readZip(await storage.read(key));
     const names = [...files.keys()];
-    expect(names).toHaveLength(3);
+    expect(names).toHaveLength(5);
     expect(names).toContainEqual(expect.stringContaining(`${photo}.jpg`));
     expect(names).toContainEqual(expect.stringContaining(`${edition.id}.pdf`));
     expect(names.join()).not.toMatch(new RegExp(`${draft.id}|${foreign.id}`));
@@ -219,6 +226,15 @@ describe('a copy of your data', () => {
       messages: [{ body: 'Van Karim zelf.', photos: [{ id: photo }] }],
       chatMessages: [{ body: 'Wie haalt oma op?' }],
     });
+    const page = files.get('lees-mij.html')?.toString() ?? '';
+    expect(page).toContain('Van Karim zelf.');
+    expect(page).toContain('Wie haalt oma op?');
+    // Whatever it points at is in the ZIP, and nothing is somewhere else.
+    const links = [...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, link]) => link);
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    for (const link of links) expect(names).toContain(link);
+    expect(page).not.toMatch(/Van Lotte|Ik haal|<script/);
+    expect(files.get('bewaarblad.pdf')?.subarray(0, 5).toString()).toBe('%PDF-');
     expect(text).not.toMatch(/Van Lotte|Ik haal|password|storageKey/i);
     expect(email.sent.at(-1)).toMatchObject({
       to: karim.email,
@@ -248,7 +264,11 @@ describe('a copy of your data', () => {
     });
     await exportData(services, id);
     const { storageKey } = await database.dataRequest.findUniqueOrThrow({ where: { id } });
-    expect([...readZip(await storage.read(storageKey ?? '')).keys()]).toEqual(['gegevens.json']);
+    expect([...readZip(await storage.read(storageKey ?? '')).keys()]).toEqual([
+      'gegevens.json',
+      'lees-mij.html',
+      'bewaarblad.pdf',
+    ]);
   });
 });
 

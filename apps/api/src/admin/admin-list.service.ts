@@ -28,6 +28,9 @@ import {
 const newestFirst = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 const contains = (q: string) => ({ contains: q, mode: 'insensitive' as const });
 
+/** Not a status of a person: whoever asked to have the account deleted. */
+const LEAVING = 'leaving';
+
 @Injectable()
 export class AdminListService {
   constructor(@Inject(DATABASE) private readonly database: PrismaClient) {}
@@ -40,7 +43,11 @@ export class AdminListService {
           await this.after(query.cursor, (id) =>
             user.findUnique({ where: { id }, select: { id: true, createdAt: true } }),
           ),
-          status ? { status } : {},
+          status === LEAVING
+            ? { dataRequests: { some: { kind: 'deletion', status: 'scheduled' } } }
+            : status
+              ? { status }
+              : {},
           // Part of an address finds nobody, or the hidden part could be guessed sign by sign.
           q
             ? isUuid(q)

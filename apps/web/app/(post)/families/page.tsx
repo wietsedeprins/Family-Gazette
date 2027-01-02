@@ -21,7 +21,10 @@ export default async function FamiliesPage() {
     callAsUser('/organizations?limit=100', organizationPageSchema),
     callAsUser('/tenants?limit=100', tenantPageSchema),
   ]);
-  const prints = tenants.ok && tenants.data.items.some(({ type }) => type === 'platform');
+  const company = tenants.ok
+    ? tenants.data.items.find(({ type }) => type === 'platform')
+    : undefined;
+  const runs = company?.role === 'owner' || company?.role === 'admin';
   return (
     <main className={styles.boxes}>
       <h1>Jouw brievenbussen</h1>
@@ -51,12 +54,20 @@ export default async function FamiliesPage() {
                 <span>{describeOwnWork(role)}</span>
               </li>
             ))}
-            {prints && (
+            {company && (
               <li className={styles.box}>
                 <h2>
                   <Link href="/drukkerij">De drukkerij</Link>
                 </h2>
                 <span>Jij houdt het vertrekbord bij</span>
+              </li>
+            )}
+            {runs && (
+              <li className={styles.box}>
+                <h2>
+                  <Link href="/beheer">De sleutelkast</Link>
+                </h2>
+                <span>Jij waakt over het dorp</span>
               </li>
             )}
             <li>
@@ -70,6 +81,7 @@ export default async function FamiliesPage() {
       <p className={styles.gifts}>
         <Link href="/cadeau/geven">Geef iemand een zakje nieuws</Link>
         <Link href="/cadeau">Ik kreeg een zakje</Link>
+        <Link href="/gegevens">Jouw gegevens</Link>
       </p>
       {archived.ok && archived.data.items.length > 0 && (
         <details className={styles.archive}>

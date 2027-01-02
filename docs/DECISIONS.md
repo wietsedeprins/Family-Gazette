@@ -234,3 +234,13 @@ The ZIP of an export is written to disk and sent from there, so the photos of te
 
 ## ADR-047: Metrics are pulled, and the worker has a small server for them
 Prometheus text is what every hosting company reads, and it needs no agent or account. The worker had no port at all, so nothing could tell whether it was alive. It now answers three addresses with the HTTP server of Node. Counts that are in the database or Redis are counted when somebody looks, and not kept twice.
+
+## ADR-048: De sleutelkast is the design of running the platform and of somebody's own data
+Chosen out of five designs on 2027-01-02. Every part of the platform is a key on a hook with a paper tag. Looking along with a family is borrowing its key, and the reason is written on the tag that the family reads.
+- The drawings are in `packages/design/src/keys.ts`, for the website, the app and the sheet on paper.
+- All lists of the office share one shape: a title, facts, and a state only when it is not the usual. `admin-forms.ts` turns what the API says into it, and shows a status that it does not know as it is.
+- The office is on the website only. An outsider gets the same "nothing is here" as for an address that does not exist, and somebody of the printing house too.
+- The way to one family always goes past the form with the reason. There is no list of borrowed keys to slip through: an ended one shows that it ended, and only who borrowed it can open it.
+- The app asks for a copy of the data and opens the website to fetch it. A ZIP is hard to use on a phone, and the address of the file then stays out of the app.
+- The ZIP has a page of plain HTML without scripts next to the JSON. People get something they can read, also when we no longer exist.
+- `journey.spec.ts` walks from a new account to a delivered gazette and a present, in the browser only. The other specs test one part each and may prepare things through the API.

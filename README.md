@@ -97,9 +97,14 @@ voucher on A4 to print. Payments go to a pretended payment company that takes no
 there. The app shows the plan and unpacks a present; choosing and paying is on the website.
 [`docs/BILLING.md`](docs/BILLING.md) has the plans, the rules and how to try a failed payment or a renewal.
 
-Running the platform, looking along with a family, getting a copy of your data and deleting your account
-are in the API only for now. [`docs/OPERATIONS.md`](docs/OPERATIONS.md#running-the-platform) shows how
-to try it as `beheer@demo.local`, and [`docs/PRIVACY.md`](docs/PRIVACY.md) says what is kept and for how long.
+"Jouw gegevens", below the letterboxes, is the key of a person on its hook: who of the company looked
+along with the family, a copy of everything in one ZIP (with a page to read it and a sheet to print),
+and the end of the account. Website and app do the same; the file itself is fetched on the website.
+[`docs/PRIVACY.md`](docs/PRIVACY.md) says what is kept and for how long.
+
+Log in on the website as `beheer@demo.local` and open "De sleutelkast" to run the platform: what needs
+attention, lists with a search, the log, and borrowing the key of a family for a while and for a reason.
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#running-the-platform) has what to do with what you see there.
 
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.

@@ -23,6 +23,14 @@ export {
 } from './garden.js';
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
 export {
+  keyAspectRatio,
+  keyColors,
+  type KeyMetal,
+  type KeyShape,
+  keyShapes,
+  keySvg,
+} from './keys.js';
+export {
   awningHeight,
   awningSvg,
   goodSvg,
