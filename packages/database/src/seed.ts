@@ -15,6 +15,7 @@ const users = [
   { email: 'sofie@demo.local', displayName: 'Sofie De Smet' },
   { email: 'amir@demo.local', displayName: 'Amir Haddad' },
   { email: 'drukker@demo.local', displayName: 'Nora Van Dijck' },
+  { email: 'beheer@demo.local', displayName: 'Wout Claes' },
   { email: 'weg@demo.local', displayName: 'Uitgeschakeld account', status: 'disabled' },
 ];
 
@@ -36,9 +37,9 @@ const tenants = [
     },
   },
   {
-    // The company itself. Who works here sees the orders of every family.
+    // The company itself. An editor sees the orders of every family, an owner runs the platform.
     tenant: { name: 'Family Gazette', slug: 'demo-drukkerij', tenantType: 'platform' },
-    roles: { 'drukker@demo.local': 'editor' },
+    roles: { 'beheer@demo.local': 'owner', 'drukker@demo.local': 'editor' },
   },
 ];
 

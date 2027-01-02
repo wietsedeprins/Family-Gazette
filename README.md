@@ -23,6 +23,7 @@ pnpm dev           # API, worker and web
 | Web           | http://localhost:3000               |
 | API health    | http://localhost:3001/api/v1/health |
 | API readiness | http://localhost:3001/api/v1/ready  |
+| Worker        | http://localhost:3002/ready         |
 | S3 storage    | http://localhost:9000               |
 | Mailpit       | http://localhost:8025               |
 
@@ -35,6 +36,7 @@ The seed creates demo accounts for local use, all with the password `ochtendrond
 | `jeanne@demo.local`  | reader in Familie Peeters                            |
 | `sofie@demo.local`   | owner of Huize Linde, a care organization            |
 | `amir@demo.local`    | manager of the site Ter Beke in Huize Linde          |
+| `beheer@demo.local`  | runs the platform                                    |
 | `drukker@demo.local` | prints for Family Gazette itself                     |
 | `weg@demo.local`     | disabled, cannot sign in                             |
 
@@ -94,6 +96,10 @@ family has its plan, and "Geef iemand een zakje nieuws" below the letterboxes gi
 voucher on A4 to print. Payments go to a pretended payment company that takes no money: press "Betaal"
 there. The app shows the plan and unpacks a present; choosing and paying is on the website.
 [`docs/BILLING.md`](docs/BILLING.md) has the plans, the rules and how to try a failed payment or a renewal.
+
+Running the platform, looking along with a family, getting a copy of your data and deleting your account
+are in the API only for now. [`docs/OPERATIONS.md`](docs/OPERATIONS.md#running-the-platform) shows how
+to try it as `beheer@demo.local`, and [`docs/PRIVACY.md`](docs/PRIVACY.md) says what is kept and for how long.
 
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.

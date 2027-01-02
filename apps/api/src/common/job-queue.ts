@@ -1,8 +1,9 @@
 import type { OnApplicationShutdown } from '@nestjs/common';
 import { Queue, type JobsOptions } from 'bullmq';
+import { currentCorrelationId } from './request-context.js';
 
 /** Hands work to the worker. The id of the row it is about is the id of the job. */
-export abstract class JobQueue<Data> implements OnApplicationShutdown {
+export abstract class JobQueue<Data extends object> implements OnApplicationShutdown {
   private readonly queue: Queue;
 
   protected constructor(name: string, redisUrl: string, options: JobsOptions) {
@@ -22,7 +23,8 @@ export abstract class JobQueue<Data> implements OnApplicationShutdown {
   /** Asking twice gives one job. */
   protected async addJob(name: string, id: string, data: Data): Promise<void> {
     await this.queue.waitUntilReady();
-    await this.queue.add(name, data, { jobId: id });
+    const correlationId = currentCorrelationId();
+    await this.queue.add(name, { ...data, ...(correlationId && { correlationId }) }, { jobId: id });
   }
 
   /** A job that used up its attempts stays for inspection and would block a new one. */

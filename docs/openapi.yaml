@@ -1212,6 +1212,206 @@ components:
       required: [outcome]
       properties:
         outcome: { type: string, enum: [paid, paid_once, failed, cancelled] }
+    AdminOverview:
+      type: object
+      properties:
+        counts: { type: object, properties: { people: { type: integer, minimum: 0 }, families: { type: integer, minimum: 0 }, accounts: { type: integer, minimum: 0 }, editions: { type: integer, minimum: 0 }, printOrders: { type: integer, minimum: 0 }, subscriptions: { type: integer, minimum: 0 }, auditLogs: { type: integer, minimum: 0 } }, required: [people, families, accounts, editions, printOrders, subscriptions, auditLogs] }
+        attention: { type: object, properties: { failedPrintOrders: { type: integer, minimum: 0 }, failedEditions: { type: integer, minimum: 0 }, openPayments: { type: integer, minimum: 0 }, pastDueSubscriptions: { type: integer, minimum: 0 }, scheduledDeletions: { type: integer, minimum: 0 }, failedExports: { type: integer, minimum: 0 } }, required: [failedPrintOrders, failedEditions, openPayments, pastDueSubscriptions, scheduledDeletions, failedExports] }
+        queues: { type: [array, "null"], items: { type: object, properties: { name: { type: string }, waiting: { type: integer, minimum: 0 }, active: { type: integer, minimum: 0 }, failed: { type: integer, minimum: 0 } }, required: [name, waiting, active, failed] } }
+      required: [counts, attention, queues]
+    AdminPerson:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        email: { type: string }
+        status: { type: string, enum: [active, pending, disabled, deleted] }
+        families: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        deletionScheduledFor: { type: [string, "null"], format: date-time }
+      required: [id, displayName, email, status, families, createdAt, deletionScheduledFor]
+    AdminAccount:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string, enum: [consumer, care_organization, platform] }
+        status: { type: string, enum: [active, suspended, closed] }
+        members: { type: integer, minimum: 0 }
+        families: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, type, status, members, families, createdAt]
+    AdminFamily:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        accountName: { type: string }
+        status: { type: string, enum: [active, paused, archived] }
+        members: { type: integer, minimum: 0 }
+        recipients: { type: integer, minimum: 0 }
+        planCode: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, accountName, status, members, recipients, planCode, createdAt]
+    AdminEdition:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        familyName: { type: string }
+        publicationType: { type: string, enum: [gazette, yearbook, special] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        version: { type: integer }
+        status: { type: string }
+        failure: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, familyId, familyName, publicationType, periodStart, periodEnd, version, status, failure, createdAt]
+    AdminSubscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: [string, "null"], format: uuid }
+        familyName: { type: [string, "null"] }
+        planCode: { type: string }
+        status: { type: string }
+        interval: { type: string, enum: [month, year, once] }
+        amountMinor: { type: integer }
+        currency: { type: string }
+        currentPeriodEnd: { type: string, format: date-time }
+        cancelAtPeriodEnd: { type: boolean }
+        createdAt: { type: string, format: date-time }
+      required: [id, familyId, familyName, planCode, status, interval, amountMinor, currency, currentPeriodEnd, cancelAtPeriodEnd, createdAt]
+    AuditLogLine:
+      type: object
+      properties:
+        id: { type: string, pattern: "^\\d{1,18}$" }
+        action: { type: string }
+        resourceType: { type: string }
+        resourceId: { type: string }
+        actorName: { type: [string, "null"] }
+        accountName: { type: [string, "null"] }
+        metadata: { type: object, additionalProperties: { type: string } }
+        createdAt: { type: string, format: date-time }
+      required: [id, action, resourceType, resourceId, actorName, accountName, metadata, createdAt]
+    StartSupport:
+      type: object
+      properties:
+        familyId: { type: string, format: uuid }
+        reason: { type: string, minLength: 10, maxLength: 500 }
+        minutes: { anyOf: [{ type: number, const: 30 }, { type: number, const: 60 }, { type: number, const: 240 }] }
+      required: [familyId, reason, minutes]
+    SupportAccess:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        familyName: { type: string }
+        operatorName: { type: string }
+        reason: { type: string }
+        startedAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        active: { type: boolean }
+        mine: { type: boolean }
+      required: [id, familyId, familyName, operatorName, reason, startedAt, endsAt, active, mine]
+    SupportFamily:
+      type: object
+      properties:
+        access: { $ref: "#/components/schemas/SupportAccess" }
+        accountName: { type: string }
+        status: { type: string, enum: [active, paused, archived] }
+        members: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, displayName: { type: string }, email: { type: string }, role: { type: string, enum: [family_admin, editor, contributor, reader] }, accountRole: { anyOf: [{ type: string, enum: [owner, admin, editor, member, viewer, care_staff] }, { type: "null" }] } }, required: [id, displayName, email, role, accountRole] } }
+        recipients: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, displayName: { type: string }, address: { anyOf: [{ type: object, properties: { name: { type: string, minLength: 1 }, line1: { type: string, minLength: 1, maxLength: 120 }, line2: { default: "", type: string, maxLength: 120 }, postalCode: { type: string, minLength: 1, maxLength: 12 }, city: { type: string, minLength: 1, maxLength: 80 }, region: { default: "", type: string, maxLength: 80 }, countryCode: { default: BE, type: string, pattern: "^[A-Z]{2}$" } }, required: [name, line1, postalCode, city] }, { type: "null" }] }, deliveryMode: { type: string, enum: [print, digital, both] }, status: { type: string, enum: [active, paused, archived] } }, required: [id, displayName, address, deliveryMode, status] } }
+        editions: { type: array, items: { $ref: "#/components/schemas/AdminEdition" } }
+        printOrders: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, number: { type: integer }, recipientName: { type: string }, copies: { type: integer }, status: { type: string }, failure: { type: [string, "null"] }, createdAt: { type: string, format: date-time } }, required: [id, number, recipientName, copies, status, failure, createdAt] } }
+        subscription: { anyOf: [{ $ref: "#/components/schemas/AdminSubscription" }, { type: "null" }] }
+        payments: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, purpose: { type: string }, planName: { type: string }, amountMinor: { type: integer }, currency: { type: string }, status: { type: string }, createdAt: { type: string, format: date-time } }, required: [id, purpose, planName, amountMinor, currency, status, createdAt] } }
+      required: [access, accountName, status, members, recipients, editions, printOrders, subscription, payments]
+    SupportVisit:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        operatorName: { type: string }
+        reason: { type: string }
+        startedAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        active: { type: boolean }
+      required: [id, operatorName, reason, startedAt, endsAt, active]
+    CreateDataRequest:
+      oneOf: [{ type: object, properties: { kind: { type: string, const: export } }, required: [kind] }, { type: object, properties: { kind: { type: string, const: deletion }, password: { type: string, minLength: 1, maxLength: 128 } }, required: [kind, password] }]
+    DataRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [export, deletion] }
+        status: { type: string, enum: [queued, ready, expired, failed, scheduled, cancelled, done] }
+        createdAt: { type: string, format: date-time }
+        scheduledFor: { type: [string, "null"], format: date-time }
+        expiresAt: { type: [string, "null"], format: date-time }
+        sizeBytes: { type: [integer, "null"] }
+      required: [id, kind, status, createdAt, scheduledFor, expiresAt, sizeBytes]
+    DataOverview:
+      type: object
+      properties:
+        export: { anyOf: [{ $ref: "#/components/schemas/DataRequest" }, { type: "null" }] }
+        deletion: { anyOf: [{ $ref: "#/components/schemas/DataRequest" }, { type: "null" }] }
+        blockers: { type: array, items: { type: object, properties: { reason: { type: string, enum: [company, organization, account, family] }, name: { type: string } }, required: [reason, name] } }
+        goesAlong: { type: array, items: { type: string } }
+        deletionDays: { type: integer }
+      required: [export, deletion, blockers, goesAlong, deletionDays]
+    DataDownload:
+      type: object
+      properties:
+        url: { type: string, format: uri }
+      required: [url]
+    AdminPersonPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AdminPerson" } }
+        nextCursor: { type: [string, "null"] }
+    AdminAccountPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AdminAccount" } }
+        nextCursor: { type: [string, "null"] }
+    AdminFamilyPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AdminFamily" } }
+        nextCursor: { type: [string, "null"] }
+    AdminEditionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AdminEdition" } }
+        nextCursor: { type: [string, "null"] }
+    AdminSubscriptionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AdminSubscription" } }
+        nextCursor: { type: [string, "null"] }
+    AuditLogPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AuditLogLine" } }
+        nextCursor: { type: [string, "null"] }
+    SupportAccessPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupportAccess" } }
+        nextCursor: { type: [string, "null"] }
+    SupportVisitPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupportVisit" } }
+        nextCursor: { type: [string, "null"] }
 paths:
   /health:
     get:
@@ -1279,7 +1479,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Session" }
-        "401": { description: Unknown, expired or reused token }
+        "401": { description: "Unknown, expired or reused token" }
         "429": { description: Too many attempts }
   /auth/logout:
     post:
@@ -2994,6 +3194,242 @@ paths:
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
+  /metrics:
+    get:
+      summary: Measurements for Prometheus, with METRICS_TOKEN as the bearer token
+      responses:
+        "200": { description: Measurements, content: { text/plain: { schema: { type: string } } } }
+        "404": { description: "No token, a wrong one, or none configured" }
+  /me/data:
+    get:
+      summary: What can be asked about the own data, and what was asked
+      responses:
+        "200":
+          description: What can be asked about the own data, and what was asked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataOverview" }
+  /me/data-requests:
+    post:
+      summary: Ask a copy of the own data, or the end of the account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDataRequest" }
+      responses:
+        "201":
+          description: Ask a copy of the own data, or the end of the account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequest" }
+        "400": { description: "Validation error" }
+        "403": { description: "Not allowed" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many attempts" }
+  /me/data-requests/{requestId}/cancel:
+    parameters:
+      - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Keep the account
+      responses:
+        "200":
+          description: Keep the account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataRequest" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /me/data-requests/{requestId}/file:
+    parameters:
+      - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: A signed address of the ZIP
+      responses:
+        "200":
+          description: A signed address of the ZIP
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataDownload" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/support-access:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Who of the company looked along with this family, and why
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Who of the company looked along with this family, and why
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportVisitPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/overview:
+    get:
+      summary: Numbers, what needs attention, and the work that waits
+      responses:
+        "200":
+          description: Numbers, what needs attention, and the work that waits
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/users:
+    get:
+      summary: People, with their address hidden
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: People, with their address hidden
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminPersonPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/tenants:
+    get:
+      summary: Accounts
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccountPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/families:
+    get:
+      summary: Families
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Families
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminFamilyPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/editions:
+    get:
+      summary: Gazettes and yearbooks, without titles
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Gazettes and yearbooks, without titles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminEditionPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/subscriptions:
+    get:
+      summary: Subscriptions
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 254 } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSubscriptionPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/audit-logs:
+    get:
+      summary: The audit log, newest first
+      parameters:
+        - { name: action, in: query, schema: { type: string } }
+        - { name: tenantId, in: query, schema: { type: string, format: uuid } }
+        - { name: actorId, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: The audit log, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditLogPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/support-access:
+    get:
+      summary: Support access of everybody
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Support access of everybody
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAccessPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Look along with a family for a while
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StartSupport" }
+      responses:
+        "201":
+          description: Look along with a family for a while
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAccess" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /admin/support-access/{supportId}/family:
+    parameters:
+      - { name: supportId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: What support may see of the family
+      responses:
+        "200":
+          description: What support may see of the family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportFamily" }
+        "403": { description: "Not allowed" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/support-access/{supportId}/end:
+    parameters:
+      - { name: supportId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Stop looking along
+      responses:
+        "200":
+          description: Stop looking along
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SupportAccess" }
+        "404": { description: "Not found, or not visible to the caller" }
   /admin/print-orders:
     get:
       summary: The production board

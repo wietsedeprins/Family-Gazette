@@ -11,6 +11,7 @@ import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
 import { AssistanceQueue } from '../src/assistance/assistance-queue.js';
 import { MediaQueue } from '../src/content/media-queue.js';
+import { DataQueue } from '../src/privacy/data-queue.js';
 import { PrintQueue } from '../src/printing/print-queue.js';
 import { PublicationQueue } from '../src/publication/publication-queue.js';
 import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
@@ -48,6 +49,8 @@ writeFileSync(
 );
 process.env.PLANS_FILE = plansFile;
 process.env.PAYMENT_PROVIDER = 'mock';
+export const metricsToken = 'een-geheim-voor-de-meter';
+process.env.METRICS_TOKEN = metricsToken;
 // A Redis database of their own, or a worker that happens to run would take the photos.
 process.env.REDIS_URL = new URL('/1', process.env.REDIS_URL).href;
 
@@ -98,6 +101,11 @@ export class TestApi {
   /** Whether an order waits to be handed to its printer (`submit`) or taken back (`cancel`). */
   async queuedPrint(job: 'submit' | 'cancel', reference: string): Promise<boolean> {
     return this.app.get(PrintQueue).has(`${job}-${reference}`);
+  }
+
+  /** Whether a copy of somebody's data waits to be made. */
+  async queuedExport(requestId: string): Promise<boolean> {
+    return this.app.get(DataQueue).has(requestId);
   }
 
   /** Lets the next run start from zero when a test used a fixed address. */

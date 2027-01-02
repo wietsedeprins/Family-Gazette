@@ -1,6 +1,6 @@
 import type { Prisma } from '@fgos/database';
 
-interface AuditEvent {
+export interface AuditEvent {
   tenantId?: string;
   /** Absent when someone answers an invitation without signing in. */
   actorUserId?: string;
@@ -61,6 +61,13 @@ interface AuditEvent {
     | 'chat_member.unblocked'
     | 'staff.sites_changed'
     | 'staff.removed'
+    | 'support.started'
+    | 'support.viewed'
+    | 'support.ended'
+    | 'data.export_requested'
+    | 'data.export_downloaded'
+    | 'account.deletion_requested'
+    | 'account.deletion_cancelled'
     | 'session.reuse_detected';
   resourceType:
     | 'tenant'
@@ -80,6 +87,8 @@ interface AuditEvent {
     | 'chat_message'
     | 'resident_link'
     | 'resident_link_invitation'
+    | 'support_access'
+    | 'data_request'
     | 'session';
   resourceId: string;
   /** No names, addresses or tokens: audit rows outlive the account they describe. */
@@ -88,5 +97,6 @@ interface AuditEvent {
 
 /** Takes the transaction of the change itself, so neither can exist without the other. */
 export async function recordAudit(tx: Prisma.TransactionClient, event: AuditEvent): Promise<void> {
-  await tx.auditLog.create({ data: event });
+  // Not `create`, which reads the row back: it can be in the log of the other side of a link.
+  await tx.auditLog.createMany({ data: [event] });
 }

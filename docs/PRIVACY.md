@@ -1,0 +1,75 @@
+# Privacy
+
+What we keep, for how long, and what people can do about it. This describes what the software does. It is not the privacy notice for customers: that one needs the name and address of the company, the list of processors and a lawyer.
+
+## What we keep, and why
+| What | Why | Who can see it |
+| --- | --- | --- |
+| Name, e-mail address, language, password hash | To have an account | The person; the family sees the name. Our own people see the name and a hidden address |
+| Messages, photos, captions, translations | To make the gazette | The family |
+| Chat | To talk to each other | The active members of the family |
+| Names and addresses of recipients | To write on the envelope | The family; the printing house, per order |
+| Residents of a care home: name, site, room, consent | To let them get a gazette | Staff of that site |
+| Gazettes: texts, names and pages as they were approved | It is what was printed | The family |
+| Payments and receipts | Accounting law | Who manages the account; our own people during support |
+| Audit log: who did what, with ids | To find out what happened | Our own people |
+| Sessions | To stay signed in | Nobody |
+
+There are no medical data, no birth dates, no advertising, no tracking, and no content is used to train a model.
+
+## How long
+The worker looks every hour. The periods are settings, in days.
+
+| What | Kept | Setting |
+| --- | --- | --- |
+| An account after the request to delete it | 30 | `ACCOUNT_DELETION_DAYS` |
+| The ZIP with somebody's own data | 7 | `DATA_EXPORT_DAYS` |
+| Deleted messages, deleted chat, settled reports, gazettes that were thrown away before approval | 30 | `RETENTION_DELETED_DAYS` |
+| Sessions that ended | 30 | `RETENTION_SESSION_DAYS` |
+| Invitations that ended | 90 | `RETENTION_INVITATION_DAYS` |
+| Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data | 730 | `RETENTION_LOG_DAYS` |
+| Photos that are in no message and no gazette | 1 day | fixed |
+| Everything else | As long as the account exists | |
+| Payments | Not deleted by the software. Belgian accounting law asks for years; an accountant has to confirm how many | |
+
+A deleted message that is in an approved gazette becomes an empty place. The gazette keeps its words, because it never changes after approval.
+
+A chat message that was reported stays until an admin of the family settles the report.
+
+## A copy of your data
+`POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. In it:
+- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, reports, sessions and activity. Only what this person made or is.
+- `fotos/`: the photos this person sent, in the largest size that we keep.
+- `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
+
+## The end of an account
+`POST /me/data-requests` with `{"kind":"deletion","password":"..."}`. A mail tells it, and for 30 days nothing changes and it can be called off.
+
+It is refused while others would be left without anybody in charge: the last owner of an account with other people in it, the last admin of a family, and the last owner of a care organization. The answer names them. It is checked again on the day itself; when somebody joined meanwhile, the account stays and a mail says so.
+
+Then, in one step:
+- An account with nobody else in it goes completely: families, recipients, messages, chat, gazettes, print orders and every file. Parcels that are at the printer already are not stopped.
+- In families that stay: messages that are in no approved gazette are emptied and their photos deleted. Gazettes that were not approved yet and hold those messages are withdrawn. Chat messages are emptied. Messages in approved gazettes stay, signed "Verwijderd account"; the gazettes themselves keep the name that was printed.
+- Memberships, sessions, and invitations to this address are deleted.
+- Name, address, phone number and password are wiped. The empty row stays, so that what it points to stays whole.
+- Nothing is charged to this person again. What a family paid for runs until the end of the period.
+- Payments stay, without the customer number of the payment company. The person has to be deleted there as well, by hand for now.
+
+Backups still hold the person until they are overwritten. See "Backup and restore" in `OPERATIONS.md` for what to do after a restore.
+
+## Our own people
+- Who runs the platform sees names, numbers and states, and hidden e-mail addresses. No page shows a message, a photo, a title or the chat.
+- To see one family, they ask support access: a reason of at least ten characters, for 30 minutes, an hour or four hours. The database refuses anything longer, and refuses to change it afterwards.
+- The admins of the family and the owner of the account get a mail at once with the name, the reason and the end. Everyone in the family finds it under `GET /families/{familyId}/support-access`.
+- It shows members, addresses, gazettes, orders, the subscription and payments. Never messages, photos or chat. Nothing can be changed with it.
+- Starting, every look, and ending are in the audit log.
+
+## Correcting
+People change their own name, messages and chat, and admins change recipients, on the pages themselves. An approved gazette is corrected with a new version. An e-mail address cannot be changed yet.
+
+## Before the first customer
+- [ ] Privacy notice and terms, by a lawyer.
+- [ ] Records of processing, and processor agreements with hosting, mail, printing, payments, translation and AI.
+- [ ] DPIA screening for care homes.
+- [ ] How long payments have to be kept, and a way to remove them after that.
+- [ ] The periods above confirmed. They are proposals.

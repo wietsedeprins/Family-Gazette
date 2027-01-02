@@ -10,24 +10,39 @@
 - [x] Refresh token rotation and revocation.
 - [ ] MFA for organization and platform admins.
 - [x] Tenant and family authorization tests.
-- [ ] PostgreSQL RLS policies enabled and tested.
+- [x] PostgreSQL RLS policies enabled and tested. (For requests of the API about an account or a family, see ADR-045. The worker works for everybody and has no such net.)
 - [x] Signed object URLs expire quickly; buckets remain private. (Private bucket in production: see `OPERATIONS.md`.)
 - [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
 - [x] Webhook signatures, timestamp tolerance and replay protection. (Printers sign. A message about a payment is never believed, see ADR-039.)
 - [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads, chat, payments and codes of presents done; bot protection open.)
 - [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.
-- [ ] Audit logs for admin access, exports, deletion and role changes.
-- [ ] Data export, correction and deletion workflows.
-- [ ] Backup encryption and restore test.
+- [x] Audit logs for admin access, exports, deletion and role changes.
+- [x] Data export, correction and deletion workflows. (See `PRIVACY.md`. Changing an e-mail address is open.)
+- [ ] Backup encryption and restore test. (Restoring is tested by `scripts/check-backup.sh`, also in CI; encryption is a setting of the production database.)
 - [ ] Incident response and breach notification playbook.
-- [ ] Retention schedules for content, chat, billing, documents and logs.
+- [ ] Retention schedules for content, chat, billing, documents and logs. (All but billing, see `PRIVACY.md`.)
 - [ ] Accessibility review (WCAG 2.2 AA target).
 - [ ] Penetration test before broad public launch.
+
+## The database keeps families apart as well
+- Once a guard knows which account or family a request is about, every query runs as the role `fgos_scoped`, for which PostgreSQL hides all other rows. A query that forgets its condition finds nothing of others. See ADR-045.
+- That role cannot read sessions, tokens or requests about data, and cannot change or delete a line of the audit log.
+- A new table with a column such as `family_id` and no policy makes `apps/api/test/scope.e2e.test.ts` fail.
+- Outside it: signing in, invitations, the admin pages, webhooks and the worker.
+
+## Our own people
+- Only an owner or admin of the tenant of type `platform` sees the admin pages. An editor there sees the orders to print and nothing else. To everybody else the pages do not exist.
+- There is no second factor yet. Until there is, give these accounts long passwords of their own and keep them few. Production should put the admin pages behind a network of the company as well.
+- Looking along with a family needs a reason, ends by itself and is told to the family. See `PRIVACY.md`.
+
+## Metrics and logs
+- `/metrics` of the API and the worker needs `METRICS_TOKEN`, and is not there without it. Labels are routes, queues and states, never an id or a name.
+- A log line of the worker has the correlation id of the request that asked for the work. Errors are logged by kind, never by text.
 
 ## Family chat
 - Only active members of the family, checked on every request; see ADR-025.
 - Words of the chat are in no log, no audit row and no event. The audit log records deleting, reporting, settling a report and blocking, with ids only.
-- A report keeps a copy of the reported words. Deleted messages and reports stay in the database until the retention schedule exists.
+- A report keeps a copy of the reported words. Deleted messages and settled reports go after `RETENTION_DELETED_DAYS`.
 
 ## Translation and layout help
 - Only mock providers exist, and they send nothing. Before the first real one:
@@ -42,7 +57,7 @@
 - Files are private and only reachable through a signed address, given after the membership is checked. No address goes into a log.
 - What a family wrote is untrusted in the worker too: it is escaped, and the browser that draws it runs no scripts and has no network. It starts without the sandbox of Chromium, so the worker container is the boundary: do not give it more access than it needs.
 - The audit log records creating, composing, approving, cancelling and reopening, with ids only.
-- A snapshot holds names and texts. Deleting a family deletes its editions; the files in the storage still need the deletion workflow of a later sprint.
+- A snapshot holds names and texts. Deleting an account deletes its editions and their files.
 - A care organization does not see the editions that a family makes for a resident.
 
 ## Printing

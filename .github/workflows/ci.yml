@@ -61,7 +61,11 @@ jobs:
         run: docker compose --profile app up -d --build api worker
       - name: The containerised API is ready
         run: curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:3001/api/v1/ready
+      - name: The containerised worker is ready
+        run: curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors http://localhost:3002/ready
       - name: The containerised worker makes the pages of a gazette
         run: node scripts/smoke-edition.mjs
+      - name: A backup can be restored
+        run: scripts/check-backup.sh
       - if: failure()
         run: docker compose --profile app logs --tail 100

@@ -176,6 +176,21 @@ describe('loadApiEnv', () => {
     ).toThrow(/local-only secret/);
   });
 
+  it('has no metrics without a token, and no local token in production', () => {
+    expect(loadApiEnv({ ...api, METRICS_TOKEN: '' }).METRICS_TOKEN).toBeUndefined();
+    expect(() => loadApiEnv({ ...api, METRICS_TOKEN: 'kort' })).toThrow(/METRICS_TOKEN/);
+    const production = { ...api, ...noMocks, EMAIL_PROVIDER: 'smtp', NODE_ENV: 'production' };
+    const METRICS_TOKEN = 'local_dev_metrics_change_me';
+    expect(() => loadApiEnv({ ...production, METRICS_TOKEN })).toThrow(/METRICS_TOKEN/);
+  });
+
+  it('keeps things for the periods of docs/PRIVACY.md, and never for no time at all', () => {
+    expect(loadApiEnv(api)).toMatchObject({ ACCOUNT_DELETION_DAYS: 30, DATA_EXPORT_DAYS: 7 });
+    expect(() => loadApiEnv({ ...api, ACCOUNT_DELETION_DAYS: '0' })).toThrow(
+      /ACCOUNT_DELETION_DAYS/,
+    );
+  });
+
   it('refuses a mail provider that delivers nothing in production', () => {
     const production = { ...api, ...noMocks, NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);

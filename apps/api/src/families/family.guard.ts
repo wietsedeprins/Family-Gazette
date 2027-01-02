@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { type FamilyPermission, hasFamilyPermission } from '@fgos/domain';
+import { enterScope } from '../common/request-context.js';
 import type { AuthenticatedRequest } from '../identity/auth.guard.js';
 import {
   type FamilyAccess,
@@ -60,6 +61,7 @@ export class FamilyGuard implements CanActivate {
       throw new ForbiddenException('Your role does not allow this.');
     }
     request.familyAccess = access;
+    enterScope(access);
     return true;
   }
 }
