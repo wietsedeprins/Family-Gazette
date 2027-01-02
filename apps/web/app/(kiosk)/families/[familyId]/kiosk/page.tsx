@@ -89,7 +89,15 @@ export default async function Kiosk(props: {
           </div>
         )}
       </div>
-      {opened && <Counter edition={opened} pages={pages?.pages ?? []} base={base} open={open} />}
+      {opened && (
+        <Counter
+          edition={opened}
+          pages={pages?.pages ?? []}
+          articles={pages?.articles ?? []}
+          base={base}
+          open={open}
+        />
+      )}
     </KioskPage>
   );
 }

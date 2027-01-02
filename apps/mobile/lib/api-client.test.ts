@@ -49,6 +49,27 @@ it('renews the session once for requests that start together', async () => {
   expect(stored()).toBe('refresh-2');
 });
 
+it('asks the same again after renewing, under the same key', async () => {
+  const { client } = setUp(200);
+  const keys: unknown[] = [];
+  const { fetch } = globalThis;
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+    if (url.endsWith('/print-orders')) {
+      keys.push((init.headers as Record<string, string>)['idempotency-key']);
+      if (keys.length === 1) return Promise.resolve(new Response('{}', { status: 401 }));
+    }
+    return fetch(url, init);
+  });
+  const result = await client.request('/editions/1/print-orders', {
+    method: 'POST',
+    body: {},
+    idempotencyKey: 'een-sleutel-van-de-app',
+    schema: z.unknown(),
+  });
+  expect(result.ok).toBe(true);
+  expect(keys).toEqual(['een-sleutel-van-de-app', 'een-sleutel-van-de-app']);
+});
+
 it('signs out when the API refuses the refresh token', async () => {
   const { list, stored, onSignedOut } = setUp(401);
   expect(await list()).toEqual({ ok: false, status: 401 });

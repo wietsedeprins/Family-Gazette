@@ -21,6 +21,9 @@ import {
   type ObjectStorage,
   type PrintProviders,
 } from '@fgos/integrations';
+import { type AddressSheet, addressSheetHtml, addressSheetSpec } from '@fgos/publication';
+import { draw } from './browser.js';
+import { finishPdf } from './pdf.js';
 
 export interface PrintingServices {
   database: PrismaClient;
@@ -28,6 +31,8 @@ export interface PrintingServices {
   providers: PrintProviders;
   email: EmailProvider;
   appUrl: string;
+  /** The browser that draws the sheet with the address. */
+  browserPath?: string | undefined;
 }
 
 /** Our own file is gone or damaged, so no printer can do anything with it. */
@@ -41,15 +46,43 @@ const providerOf = ({ providers }: PrintingServices, code: string) => {
   return provider;
 };
 
+/** The page that goes on top of a parcel that our own people send. */
+async function drawAddressSheet(
+  sheet: AddressSheet,
+  date: Date,
+  browserPath: string | undefined,
+): Promise<Uint8Array> {
+  const { trimWidthMm: widthMm, trimHeightMm: heightMm } = addressSheetSpec;
+  const html = addressSheetHtml(sheet);
+  const { pdf } = await draw(
+    { html, widthMm, heightMm, photo: () => Promise.resolve(undefined) },
+    browserPath,
+  );
+  return finishPdf(pdf, {
+    spec: addressSheetSpec,
+    bleed: false,
+    pageCount: 1,
+    title: String(sheet.orderNumber),
+    language: sheet.locale,
+    date,
+  });
+}
+
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
 /** Hands an order over. Safe to repeat: the printer knows the reference. */
 export async function submitPrintOrder(services: PrintingServices, orderId: string): Promise<void> {
   const { database, storage } = services;
   const order = await database.printOrder.findUnique({
     where: { id: orderId },
     include: {
+      recipients: { select: { displayName: true, preferredLocale: true } },
       editions: {
         select: {
           publicationType: true,
+          periodStart: true,
+          periodEnd: true,
+          families: { select: { name: true } },
           generatedDocuments: { where: { documentType: 'print_pdf' } },
         },
       },
@@ -66,15 +99,33 @@ export async function submitPrintOrder(services: PrintingServices, orderId: stri
     throw new InvalidDocument('The file for print is not what was approved.');
   }
   const reference = printReference(order.id, order.submission);
+  const { editions: edition, recipients: recipient, number: orderNumber, copies } = order;
+  const address = shippingAddressSchema.parse(order.shippingAddressSnapshot);
   const { providerOrderId, packageKey } = await provider.submit({
     reference,
-    orderNumber: order.number,
-    copies: order.copies,
+    orderNumber,
+    copies,
     // The database's check constraint guarantees this union.
-    publicationType: order.editions.publicationType as PublicationType,
+    publicationType: edition.publicationType as PublicationType,
     pageCount: document.pageCount,
-    address: shippingAddressSchema.parse(order.shippingAddressSnapshot),
+    address,
     document: { storageKey: document.storageKey, checksumSha256: document.checksumSha256, file },
+    addressSheet: () =>
+      drawAddressSheet(
+        {
+          orderNumber,
+          copies,
+          address,
+          pageCount: document.pageCount,
+          periodStart: day(edition.periodStart),
+          periodEnd: day(edition.periodEnd),
+          locale: recipient.preferredLocale,
+          recipientName: recipient.displayName,
+          familyName: edition.families.name,
+        },
+        order.createdAt,
+        services.browserPath,
+      ),
   });
 
   const outcome = await database.$transaction(async (tx) => {
@@ -210,8 +261,8 @@ export async function sendPrintNews(
           subject: subject(recipients.displayName),
           heading,
           intro: intro(recipients.displayName),
-          action: 'Bekijk de krant',
-          link: `${appUrl.replace(/\/$/, '')}/families/${familyId}/kiosk/${editions.id}`,
+          action: 'Volg de krant',
+          link: `${appUrl.replace(/\/$/, '')}/families/${familyId}/kiosk/${editions.id}?bestelling=${id}`,
           closing: 'Je krijgt dit bericht omdat je de krant liet afdrukken.',
         }),
       );

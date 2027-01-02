@@ -92,6 +92,7 @@ beforeEach(async () => {
     storage,
     email,
     appUrl: 'https://krant.example/',
+    browserPath: env.PDF_BROWSER_PATH,
     providers: new Map(providers.map((provider) => [provider.code, provider])),
   };
 });
@@ -185,7 +186,10 @@ it('makes a package for our own people, and removes it when nobody needs it', as
   await submitPrintOrder(services, id);
   const { status, packageKey } = await stored(id);
   expect(status).toBe('submitted');
-  expect(await storage.size(packageKey ?? '')).toBeGreaterThan(pdf.length);
+  // The files in it are not compressed, so their names and headers can be read as they are.
+  const files = Buffer.from(await storage.read(packageKey ?? '')).toString('latin1');
+  expect(files).toMatch(/krant-\d+\/krant\.pdf/);
+  expect(files).toMatch(/krant-\d+\/adresblad\.pdf%PDF-/);
   await removeOldPackages(services);
   expect((await stored(id)).packageKey).toBe(packageKey);
   await change(id, { status: 'delivered' });
@@ -262,7 +266,7 @@ it('mails who ordered when it leaves and when it arrives', async () => {
   expect(more).toEqual([]);
   expect(first?.subject).toBe('De krant voor Oma is onderweg');
   expect(first?.text).toContain(
-    `https://krant.example/families/${owner.familyId}/kiosk/${editionId}`,
+    `https://krant.example/families/${owner.familyId}/kiosk/${editionId}?bestelling=${id}`,
   );
   expect(first?.text).not.toContain('Lindestraat');
   await change(id, { status: 'delivered' });

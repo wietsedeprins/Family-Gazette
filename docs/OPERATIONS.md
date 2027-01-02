@@ -62,12 +62,12 @@ The worker has to run, or an order stays on `queued`. It hands orders over, and 
 
 - `PRINT_PROVIDER`: who gets a new order. An order keeps its printer until somebody moves it.
   - `mock` prints nothing and delivers in four minutes. Production refuses it.
-  - `in_house` makes a package for our own people, who report on the production board.
+  - `in_house` makes a package for our own people, who report on the production board. The package is a ZIP with `krant.pdf` and `adresblad.pdf`, a page to put on top of the parcel.
   - `external` sends it to `PRINT_API_URL` with `PRINT_API_KEY`. All three `PRINT_API_*` and `PRINT_WEBHOOK_SECRET` values are needed together, and with them an order can also be moved there by hand.
 - The external printer of this project speaks an agreement of our own, because no partner is chosen: `POST /orders`, `GET /orders/{reference}` and `POST /orders/{reference}/cancel`, with an `Idempotency-Key`. The file behind the signed address has to be fetched within ten minutes.
 - 400, 409 and 422 from the printer mean that it refuses; everything else is tried three times.
 
-The demo account `drukker@demo.local` works for the printing house. To print an order by hand, with its token:
+The demo account `drukker@demo.local` works for the printing house. Its board is on the website, at `/drukkerij`. The same by hand, with its token:
 
 ```sh
 curl "localhost:3001/api/v1/admin/print-orders?group=to_print" -H "authorization: Bearer $TOKEN"

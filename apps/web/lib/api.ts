@@ -8,12 +8,14 @@ interface ApiRequest<T> {
   accessToken?: string | undefined;
   /** The visitor's address, which the API needs to count attempts per visitor. */
   forwardedFor?: string | null;
+  /** Names one intention, so that asking it twice does not do it twice. */
+  idempotencyKey?: string | undefined;
   schema: ZodType<T>;
 }
 
 /** Calls the API from the web server; the browser itself never sees a token. */
 export async function callApi<T>(path: string, request: ApiRequest<T>): Promise<ApiResult<T>> {
-  const { method = 'GET', body, accessToken, forwardedFor, schema } = request;
+  const { method = 'GET', body, accessToken, forwardedFor, idempotencyKey, schema } = request;
   try {
     const response = await fetch(
       `${process.env.API_URL ?? 'http://localhost:3001'}/api/v1${path}`,
@@ -25,6 +27,7 @@ export async function callApi<T>(path: string, request: ApiRequest<T>): Promise<
           ...(body !== undefined && { 'content-type': 'application/json' }),
           ...(accessToken && { authorization: `Bearer ${accessToken}` }),
           ...(forwardedFor && { 'x-forwarded-for': forwardedFor }),
+          ...(idempotencyKey && { 'idempotency-key': idempotencyKey }),
         },
         ...(body !== undefined && { body: JSON.stringify(body) }),
       },

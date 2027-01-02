@@ -7,6 +7,15 @@ interface Labels {
   contents: string;
   notes: string;
   topics: Record<ContentMessage['messageType'], string>;
+  /** On the sheet with the address. */
+  ticket: {
+    oneWay: string;
+    to: (name: string) => string;
+    order: (number: number) => string;
+    pages: (count: number) => string;
+    class: string;
+    copies: (count: number) => string;
+  };
 }
 
 const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
@@ -22,6 +31,14 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       memory: 'Herinneringen',
       pet: 'Huisdieren',
     },
+    ticket: {
+      oneWay: 'Enkele reis',
+      to: (name) => `naar ${name}`,
+      order: (number) => `Bestelling ${number}`,
+      pages: (count) => `${count} bladzijden`,
+      class: 'Eerste klas',
+      copies: (count) => (count === 1 ? 'Eén exemplaar' : `${count} exemplaren`),
+    },
   },
   fr: {
     for: (name) => `Pour ${name}`,
@@ -34,6 +51,14 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       birthday: 'Anniversaires',
       memory: 'Souvenirs',
       pet: 'Animaux',
+    },
+    ticket: {
+      oneWay: 'Aller simple',
+      to: (name) => `pour ${name}`,
+      order: (number) => `Commande ${number}`,
+      pages: (count) => `${count} pages`,
+      class: 'Première classe',
+      copies: (count) => (count === 1 ? 'Un exemplaire' : `${count} exemplaires`),
     },
   },
   de: {
@@ -48,6 +73,14 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       memory: 'Erinnerungen',
       pet: 'Haustiere',
     },
+    ticket: {
+      oneWay: 'Einfache Fahrt',
+      to: (name) => `zu ${name}`,
+      order: (number) => `Bestellung ${number}`,
+      pages: (count) => `${count} Seiten`,
+      class: 'Erste Klasse',
+      copies: (count) => (count === 1 ? 'Ein Exemplar' : `${count} Exemplare`),
+    },
   },
   en: {
     for: (name) => `For ${name}`,
@@ -60,6 +93,14 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       birthday: 'Birthdays',
       memory: 'Memories',
       pet: 'Pets',
+    },
+    ticket: {
+      oneWay: 'One way',
+      to: (name) => `to ${name}`,
+      order: (number) => `Order ${number}`,
+      pages: (count) => `${count} pages`,
+      class: 'First class',
+      copies: (count) => (count === 1 ? 'One copy' : `${count} copies`),
     },
   },
 };

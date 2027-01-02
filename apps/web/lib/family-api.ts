@@ -19,7 +19,11 @@ import { ACCESS_COOKIE } from './session-cookies';
 export async function callAsUser<T>(
   path: string,
   schema: ZodType<T>,
-  change?: { method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown },
+  change?: {
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    body?: unknown;
+    idempotencyKey?: string;
+  },
 ): Promise<ApiResult<T>> {
   const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
   const result = await callApi(path, { ...change, accessToken, schema });

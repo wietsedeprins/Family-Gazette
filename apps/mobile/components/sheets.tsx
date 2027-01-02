@@ -88,7 +88,8 @@ export function Sheets({ editionId, pages, square }: Props) {
   );
 }
 
-function Large(props: {
+/** One page on the whole screen, twice as wide as a phone. */
+export function Large(props: {
   editionId: string;
   pages: Props['pages'];
   ratio: number;

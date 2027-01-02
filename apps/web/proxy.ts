@@ -4,7 +4,7 @@ import { callApi } from './lib/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-cookies';
 
 export const config = {
-  matcher: ['/families/:path*', '/organisaties/:path*', '/uitnodiging/:path*'],
+  matcher: ['/drukkerij/:path*', '/families/:path*', '/organisaties/:path*', '/uitnodiging/:path*'],
 };
 
 /** Renews an expired session before the page renders; a page itself cannot set cookies. */

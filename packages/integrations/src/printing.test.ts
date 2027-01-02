@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { strFromU8, unzipSync } from 'fflate';
+import { unzipSync } from 'fflate';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   createPrintProviders,
@@ -30,6 +30,7 @@ const order: PrintSubmission = {
     countryCode: 'BE',
   },
   document: { storageKey: 'a.pdf', checksumSha256: 'abc', file: new Uint8Array([1, 2, 3]) },
+  addressSheet: async () => Uint8Array.of(7),
 };
 
 it('pretends to print, one step a minute', async () => {
@@ -56,19 +57,7 @@ it('gives our own people the pages and the address in one package', async () => 
   );
   const files = unzipSync(written.get(packageKey) ?? new Uint8Array());
   expect(files['krant-1001/krant.pdf']).toEqual(order.document.file);
-  const sheet = strFromU8(files['krant-1001/adres.txt'] ?? new Uint8Array());
-  expect(sheet.split('\r\n')).toEqual([
-    'Bestelling 1001',
-    'Krant, 4 bladzijden',
-    'Aantal: 2',
-    '',
-    'Aan:',
-    'Jeanne Peeters',
-    'Lindestraat 12',
-    '9000 Gent',
-    'BE',
-    '',
-  ]);
+  expect(files['krant-1001/adresblad.pdf']).toEqual(Uint8Array.of(7));
 });
 
 describe('a printing house outside', () => {

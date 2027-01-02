@@ -5,6 +5,7 @@ import {
   editionPageSchema,
   type Family,
   familySchema,
+  isPublished,
   isWaiting,
 } from '@fgos/contracts';
 import { colors, kioskAspectRatio, kioskColors, kioskSvg } from '@fgos/design';
@@ -132,7 +133,9 @@ function Hanging({ edition, withName }: { edition: Edition; withName: boolean })
         accessibilityLabel={`${editionName(edition)}, voor ${recipient.displayName}. ${label}`}
         onPress={() =>
           router.push({
-            pathname: '/families/[familyId]/proef',
+            pathname: isPublished(edition)
+              ? '/families/[familyId]/lezen'
+              : '/families/[familyId]/proef',
             params: { familyId, editionId: id },
           })
         }

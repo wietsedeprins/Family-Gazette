@@ -4,6 +4,7 @@ import {
   familyPageSchema,
   organizationPageSchema,
   ownFamilyRoleDescriptions,
+  tenantPageSchema,
 } from '@fgos/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,11 +15,13 @@ import styles from '../post.module.css';
 export const metadata: Metadata = { title: 'Jouw brievenbussen | Family Gazette' };
 
 export default async function FamiliesPage() {
-  const [families, archived, organizations] = await Promise.all([
+  const [families, archived, organizations, tenants] = await Promise.all([
     callAsUser('/families?limit=100', familyPageSchema),
     callAsUser('/families?limit=100&status=archived', familyPageSchema),
     callAsUser('/organizations?limit=100', organizationPageSchema),
+    callAsUser('/tenants?limit=100', tenantPageSchema),
   ]);
+  const prints = tenants.ok && tenants.data.items.some(({ type }) => type === 'platform');
   return (
     <main className={styles.boxes}>
       <h1>Jouw brievenbussen</h1>
@@ -48,6 +51,14 @@ export default async function FamiliesPage() {
                 <span>{describeOwnWork(role)}</span>
               </li>
             ))}
+            {prints && (
+              <li className={styles.box}>
+                <h2>
+                  <Link href="/drukkerij">De drukkerij</Link>
+                </h2>
+                <span>Jij houdt het vertrekbord bij</span>
+              </li>
+            )}
             <li>
               <Link href="/families/nieuw" className={styles.hang}>
                 Hang een nieuwe bus op

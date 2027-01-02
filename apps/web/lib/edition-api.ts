@@ -77,8 +77,10 @@ export async function findEdition(
 export async function loadPages(edition: Pick<Edition, 'id' | 'status' | 'pageCount'>) {
   if (edition.pageCount === null) return undefined;
   const path = `/editions/${part(edition.id)}`;
-  const found = isPublished(edition)
-    ? await callAsUser(`${path}/digital`, digitalEditionSchema)
-    : await callAsUser(`${path}/preview`, editionPreviewSchema);
-  return found.ok ? found.data : undefined;
+  if (isPublished(edition)) {
+    const found = await callAsUser(`${path}/digital`, digitalEditionSchema);
+    return found.ok ? found.data : undefined;
+  }
+  const found = await callAsUser(`${path}/preview`, editionPreviewSchema);
+  return found.ok ? { ...found.data, articles: [] } : undefined;
 }

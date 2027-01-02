@@ -27,7 +27,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const id = '0b6f7c1e-4a63-4b7e-9a53-0d4f5f0d7a11';
 const sheets = { url: 'http://s/a.pdf', pages: [{ number: 1, url: 'http://s/1.jpg' }] };
-const digital = { ...sheets, pageCount: 1, sizeBytes: 9, checksumSha256: 'ab', articles: [] };
+const articles = [
+  { id, authorName: 'Karim', date: '2027-01-14', text: 'Oostende gehaald.', locale: 'nl-BE' },
+];
+const digital = { ...sheets, pageCount: 1, sizeBytes: 9, checksumSha256: 'ab', articles };
 
 it('looks in the care home only when nobody in the street has this id', async () => {
   const asked = answer({ [`/recipients/${id}`]: 404, [`/residents/${id}`]: 403 });
@@ -41,8 +44,14 @@ it('looks in the care home only when nobody in the street has this id', async ()
 
 it('shows the approved pages to the family, and the proof before that', async () => {
   const asked = answer({ '/preview': sheets, '/digital': digital });
-  expect(await readPages(client(), { id, status: 'review', pageCount: 1 })).toEqual(sheets);
-  expect(await readPages(client(), { id, status: 'rendered', pageCount: 1 })).toEqual(sheets);
+  expect(await readPages(client(), { id, status: 'review', pageCount: 1 })).toEqual({
+    ...sheets,
+    articles: [],
+  });
+  expect(await readPages(client(), { id, status: 'rendered', pageCount: 1 })).toEqual({
+    ...sheets,
+    articles,
+  });
   expect(await readPages(client(), { id, status: 'composing', pageCount: null })).toBeUndefined();
   expect(asked).toEqual([`/editions/${id}/preview`, `/editions/${id}/digital`]);
 });
