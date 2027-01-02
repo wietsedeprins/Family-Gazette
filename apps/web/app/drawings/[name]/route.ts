@@ -1,4 +1,7 @@
 import {
+  calendarSvg,
+  leafSvgs,
+  tornEdgeSvg,
   bellSvgs,
   bricksSvg,
   curtainsSvg,
@@ -84,6 +87,10 @@ const drawings: Record<string, string> = {
       cakeIcings.map((icing, at) => [`cake-${candles}-${at}.svg`, cakeSvg(candles, icing)]),
     ),
   ),
+  'calendar.svg': calendarSvg,
+  'leaf.svg': leafSvgs.whole,
+  'leaf-torn.svg': leafSvgs.torn,
+  'torn-edge.svg': tornEdgeSvg,
   'door.svg': doorSvg,
   'curtains.svg': curtainsSvg(1_100),
   'bricks.svg': bricksSvg,

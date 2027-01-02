@@ -12,13 +12,14 @@ export const config = {
     '/drukkerij/:path*',
     '/families/:path*',
     '/gegevens/:path*',
+    '/herroepen/:path*',
     '/organisaties/:path*',
     '/uitnodiging/:path*',
   ],
 };
 
-/** Whoever opens an invitation or a present may still have to make an account. */
-const isOpen = (path: string) => /^\/(uitnodiging|cadeau)(\/|$)/.test(path);
+/** Whoever opens an invitation or a present may still have no account, and withdrawing needs none. */
+const isOpen = (path: string) => /^\/(uitnodiging|cadeau|herroepen)(\/|$)/.test(path);
 
 /** Renews an expired session before the page renders; a page itself cannot set cookies. */
 export async function proxy(request: NextRequest) {

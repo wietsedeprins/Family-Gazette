@@ -251,3 +251,13 @@ it('can be read on the wall, the mat and the signs of the front door', () => {
   ] as const;
   for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
 });
+
+it('can be read on the wall behind the tear-off calendar', () => {
+  const pairs = [
+    [colors.night, colors.dawn],
+    [colors.night, colors.apricot],
+    [colors.mailbox, colors.paper],
+    [colors.paper, colors.mailbox],
+  ] as const;
+  for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+});

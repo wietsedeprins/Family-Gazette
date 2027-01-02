@@ -142,7 +142,7 @@ export function describePurchase(purchase: Purchase, today: string): string {
   const { withdrawnAt, lastDay, canWithdraw } = purchase;
   if (withdrawnAt) return `Herroepen op ${momentText(withdrawnAt)}.`;
   if (!lastDay) return 'Een verlenging. De bedenktijd was bij de start.';
-  if (!canWithdraw) return `De bedenktijd is voorbij sinds ${dayText(lastDay)}.`;
+  if (!canWithdraw) return `De bedenktijd liep tot en met ${dayText(lastDay)}.`;
   const left = daysLeftText(lastDay, today);
   return left === 'vandaag nog'
     ? 'Vandaag is de laatste dag van je bedenktijd.'

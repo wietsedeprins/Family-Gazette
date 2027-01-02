@@ -11,6 +11,7 @@ import {
   planUsage,
   subscriptionOverviewSchema,
   subscriptionTitle,
+  withdrawLabel,
 } from '@fgos/contracts';
 import { colors, gardenColors } from '@fgos/design';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -122,6 +123,13 @@ export default function SubscriptionScreen() {
           label="Ik heb een zakje gekregen"
           tone="linkOnDark"
           onPress={() => router.push('/families/cadeau')}
+        />
+      )}
+      {payments && payments.length > 0 && (
+        <Action
+          label={withdrawLabel}
+          tone="linkOnDark"
+          onPress={() => router.push('/families/aankopen')}
         />
       )}
       {canManage && subscription?.renewal && (

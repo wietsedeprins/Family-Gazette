@@ -8,6 +8,7 @@ import {
   planPerks,
   planUsage,
   subscriptionTitle,
+  withdrawLabel,
 } from '@fgos/contracts';
 import { plantOf } from '@fgos/design';
 import type { Metadata } from 'next';
@@ -136,6 +137,7 @@ export default async function Subscription(props: {
                   <ActionButton action={stopPlan.bind(null, family.id)} label="Ja, zet het stop" />
                 </details>
               )}
+              {payments.items.length > 0 && <Link href="/herroepen">{withdrawLabel}</Link>}
             </>
           ) : (
             <>

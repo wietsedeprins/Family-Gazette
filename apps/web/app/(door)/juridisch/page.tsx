@@ -1,4 +1,6 @@
+import { withdrawLabel } from '@fgos/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { legalTexts } from '../../../lib/legal-texts';
 import { DoorPage, Draft, Paragraphs } from '../door';
 import styles from '../door.module.css';
@@ -20,6 +22,11 @@ export default function LegalPage() {
                 <h2>{title}</h2>
               </summary>
               <Paragraphs text={text} />
+              {id === 'bedenktijd' && (
+                <p>
+                  <Link href="/herroepen">{withdrawLabel}</Link>
+                </p>
+              )}
             </details>
           ))}
         </div>

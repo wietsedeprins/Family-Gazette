@@ -12,6 +12,7 @@ What we keep, for how long, and what people can do about it. This describes what
 | Residents of a care home: name, site, room, consent | To let them get a gazette | Staff of that site |
 | Gazettes: texts, names and pages as they were approved | It is what was printed | The family |
 | Payments and receipts | Accounting law | Who manages the account; our own people during support |
+| A withdrawal from a purchase: name, e-mail address, what somebody wrote | Proof for both sides that it was sent, and when | Our own people, in the mailbox of `CONTACT_EMAIL` when a person has to look at it |
 | Audit log: who did what, with ids | To find out what happened | Our own people |
 | Sessions | To stay signed in | Nobody |
 | A question from the contact page: name, e-mail address, message | To answer it | Our own people, in the mailbox of `CONTACT_EMAIL`. The software keeps no copy |
@@ -34,7 +35,7 @@ The worker looks every hour. The periods are settings, in days.
 | Who got a reminder for which closing day | 30 | `RETENTION_DELETED_DAYS` |
 | Visits | 400 | `RETENTION_STATISTICS_DAYS` |
 | Invitations that ended | 90 | `RETENTION_INVITATION_DAYS` |
-| Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data | 730 | `RETENTION_LOG_DAYS` |
+| Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data, withdrawals | 730 | `RETENTION_LOG_DAYS` |
 | Photos that are in no message and no gazette | 1 day | fixed |
 | The uncut original of an edited photo | As long as the edited one is in a message, then 1 day | fixed |
 | Everything else | As long as the account exists | |
@@ -56,7 +57,7 @@ A chat message that was reported stays until an admin of the family settles the 
 `POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. The page `/gegevens` and the app ask for it. In it:
 - `lees-mij.html`: the messages, chat and photos to read, without internet and without a script.
 - `bewaarblad.pdf`: one A4 that says what is in the file and from which day it is.
-- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, birthdays this person wrote down, reports, sessions and activity. Only what this person made or is.
+- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments with the withdrawal from them, print orders, birthdays this person wrote down, reports, sessions and activity. Only what this person made or is.
 - `fotos/`: the photos this person sent, in full size. A photo from before full sizes were kept is at most 5000 pixels wide or high. An edited photo is in it twice: as it was sent and as it was made.
 - `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
 
@@ -73,6 +74,7 @@ Then, in one step:
 - Birthdays stay, also when this person wrote them down, because they are of the family. The family removes the one of this person itself.
 - Name, address, phone number and password are wiped. The empty row stays, so that what it points to stays whole.
 - Nothing is charged to this person again. What a family paid for runs until the end of the period.
+- A withdrawal stays for its own period, with the name and address in it, because it is a proof.
 - Payments stay, without the customer number of the payment company. The person has to be deleted there as well, by hand for now.
 
 Backups still hold the person until they are overwritten. See "Backup and restore" in `OPERATIONS.md` for what to do after a restore.

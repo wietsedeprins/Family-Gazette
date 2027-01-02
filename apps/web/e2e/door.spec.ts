@@ -42,10 +42,11 @@ test('the house rules and the closed curtains', async ({ page }) => {
   await link(page, 'Juridisch').click();
   await expect(title(page)).toHaveText('De huisregels');
   await expect(page.getByText('Een jurist leest hem nog na.')).toBeVisible();
-  const rule = page.getByText('kunnen we dat exemplaar niet meer terugnemen');
+  const rule = page.getByText('Je krijgt het volledige bedrag terug');
   await expect(rule).toBeHidden();
   await page.getByText('Veertien dagen bedenktijd').click();
   await expect(rule).toBeVisible();
+  await expect(link(page, 'Hier de overeenkomst herroepen')).toBeVisible();
   await fits(page);
 
   await link(page, 'Privacy').click();

@@ -298,3 +298,13 @@ Wietse asked for a contact page, a legal page and a privacy page, and chose De v
 - The texts are in `apps/web/lib/legal-texts.ts`, and both pages say that they are a draft until a lawyer has read them.
 - The app opens the three pages of the website, so there is one text.
 - The gazette ends with a page about who made it. It is version 4 of the template `kiosk`, so a proof from before stays as it was. The company is copied into the edition like the birthdays (ADR-054). Pages to write on come before it, because it is the back of the gazette. A gazette with an even number of pages therefore gets two pages more. A yearbook has no such page.
+
+## ADR-057: De scheurkalender is the design of withdrawing, and nobody is refused
+The law asks for a button with which a consumer withdraws online. Wietse chose De scheurkalender out of five on 2027-01-02: a calendar with fourteen leaves, of which the days that passed are torn off.
+- Sending the form is what counts for the law. So the API keeps every complete form and confirms it, and finding the payment only decides who does the rest: the worker or a person. A form that says "not found" would be a refusal that we have no right to.
+- It works without signing in. Receipts have numbers that follow each other, so a number alone finds nothing: the address has to be the one of who paid, and one visitor gets ten tries an hour. Who knows both can withdraw for somebody else. The money then goes to who paid, and the mail tells them.
+- The whole amount goes back, also after a gazette was printed. Wietse was told and did not object. It keeps the rule one sentence long.
+- A payment keeps how the subscription was before it (`replaced`), so undoing it puts back exactly that. Working it out afterwards from the payments would be a second truth. When something was bought on top since, the software does not guess.
+- The subscription is undone in the transaction that keeps the withdrawal. The money and the mail follow from the worker, because both can fail and both have to be tried again. A refund is always the whole payment, so the payment company itself refuses a second one.
+- The words "Hier de overeenkomst herroepen" and "Herroeping bevestigen" are those of the law and are in `packages/contracts/src/withdrawals.ts`.
+- The form on paper leaves a line to write on when the company is not filled in yet.

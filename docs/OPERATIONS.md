@@ -91,7 +91,9 @@ See `BILLING.md` for the rules and for trying a payment. The worker has to run, 
 - `GIFT_CODE_SECRET`: the same for the API and the worker. Changing it makes every code that is still out useless.
 - `PLANS_FILE`: other plans, prices and limits. The same for the API and the worker. In a container the file has to be mounted.
 - `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_VAT_NUMBER`: on every receipt and on the contact page. The name and address are also on the last page of every gazette made from then on.
-- `CONTACT_EMAIL`: where questions from the contact page go. `CONTACT_PHONE` is optional. Both are printed on the last page of a gazette, once `SELLER_ADDRESS` is filled in.
+- `CONTACT_EMAIL`: where questions from the contact page go, and withdrawals that a person has to settle within 14 days. The same for the API and the worker. `CONTACT_PHONE` is optional. Both are printed on the last page of a gazette, once `SELLER_ADDRESS` is filled in.
+
+Withdrawals whose money is not back yet: `SELECT w.id, w.received_at, w.by_hand, p.receipt_number FROM withdrawals w LEFT JOIN payments p ON p.id = w.payment_id WHERE p.status = 'paid' OR p.id IS NULL ORDER BY 2;`
 
 Look at these: `SELECT status, count(*) FROM subscriptions GROUP BY 1;` and payments that stay open, `SELECT id, provider, purpose, created_at FROM payments WHERE status = 'pending' AND created_at < now() - interval '14 days';`. The log names a payment by its id when the company could not be asked (`could not be checked`), or reports another amount (`PaymentMismatch`), which a person has to look at.
 
