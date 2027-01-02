@@ -4,11 +4,14 @@ import { loadWorkerEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
 import { mediaVariants, type MediaVariant, variantKey } from '@fgos/domain';
 import { MockEmailProvider, S3ObjectStorage } from '@fgos/integrations';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { deleteAccount, deleteDueAccounts } from '../src/account-deletion.js';
 import { exportData, type PrivacyServices } from '../src/data-export.js';
 import { applyRetention } from '../src/retention.js';
 import { readZip } from './read-zip.js';
+
+// A copy of somebody's data holds a sheet that a browser draws, and that takes long to start in CI.
+vi.setConfig({ testTimeout: 30_000 });
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 const env = loadWorkerEnv();
