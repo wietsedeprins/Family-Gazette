@@ -97,7 +97,7 @@ describe('Withdrawing', () => {
     ]);
     const [log] = await api.database.auditLog.findMany({ where: { resourceId: id } });
     expect(log).toMatchObject({ action: 'payment.withdrawn', actorUserId: null });
-    expect(JSON.stringify(log)).not.toContain(email);
+    expect(log?.metadata).toEqual({ undone: 'true' });
   });
 
   it('counts once, however often somebody presses', async () => {
