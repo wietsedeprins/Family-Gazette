@@ -14,8 +14,6 @@ import {
   type Message,
   messageSchema,
   previewPage,
-  type Recipient,
-  recipientSchema,
 } from '@fgos/contracts';
 import { colors, signColors } from '@fgos/design';
 import { Image } from 'expo-image';
@@ -25,12 +23,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Action } from '../../../components/action';
 import { OutsideHelp, SignScreen, signText, SignWaiting } from '../../../components/sign';
 import type { ApiClient, ApiResult } from '../../../lib/api-client';
+import { readReceiver, type Receiver } from '../../../lib/editions';
 import { useSession } from '../../../lib/session';
 import { useLoaded } from '../../../lib/use-loaded';
 import { useWaiting } from '../../../lib/use-waiting';
 
 interface Desk {
-  recipient: Recipient;
+  recipient: Receiver;
   settings: AssistanceSettings;
   run: LayoutRun | null;
   /** The messages that the suggestions are about. */
@@ -59,7 +58,7 @@ export default function GazetteScreen() {
   const read = useCallback(
     async (api: ApiClient): Promise<ApiResult<Desk>> => {
       const [recipient, settings, latest] = await Promise.all([
-        api.request(`/recipients/${recipientPart}`, { schema: recipientSchema }),
+        readReceiver(api, familyId, recipientId),
         api.request(`${family}/assistance`, { schema: assistanceSettingsSchema }),
         api.request(`${family}/layout-suggestions?recipientId=${recipientPart}`, {
           schema: latestLayoutRunSchema,
@@ -88,7 +87,7 @@ export default function GazetteScreen() {
         data: { recipient: recipient.data, settings: settings.data, run, messages },
       };
     },
-    [family, recipientPart],
+    [family, familyId, recipientId, recipientPart],
   );
   const { data, problem, load } = useLoaded(read);
   const waiting = data?.run?.status === 'queued';
@@ -209,6 +208,16 @@ export default function GazetteScreen() {
             />
           </View>
         )}
+        <Action
+          label="Maak de krant op in de kiosk"
+          tone="primary"
+          onPress={() =>
+            router.push({
+              pathname: '/families/[familyId]/nieuwe-krant',
+              params: { familyId, type: 'gazette', recipientId },
+            })
+          }
+        />
       </View>
       <OutsideHelp settings={settings} changed={load} />
     </SignScreen>

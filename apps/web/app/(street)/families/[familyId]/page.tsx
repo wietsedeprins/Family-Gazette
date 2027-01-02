@@ -73,6 +73,9 @@ export default async function FamilyPage(props: {
             <Link href={`${base}/berichten`} className={styles.button}>
               Kijk wat er aan de waslijn hangt
             </Link>
+            <Link href={`${base}/kiosk`} className={styles.across}>
+              Naar de kiosk
+            </Link>
             <Link href={`${base}/over-de-straat`} className={styles.across}>
               Praat over de straat
               {room.unreadCount > 0 && <span>{describeUnread(room.unreadCount)}</span>}
@@ -120,6 +123,12 @@ export default async function FamilyPage(props: {
                         Krant klaarmaken
                       </Link>
                     )}
+                    <Link
+                      href={`${base}/kiosk?voor=${recipient.id}`}
+                      aria-label={`Gazetten van ${recipient.displayName}`}
+                    >
+                      Gazetten
+                    </Link>
                     {manages && !closed && (
                       <Link
                         href={`${base}/adressen/${recipient.id}`}
@@ -141,6 +150,20 @@ export default async function FamilyPage(props: {
                       <br />
                       {organizationName}
                     </p>
+                    {!closed && (
+                      <Link
+                        href={`${base}/krant/${id}`}
+                        aria-label={`Krant klaarmaken: ${displayName}`}
+                      >
+                        Krant klaarmaken
+                      </Link>
+                    )}
+                    <Link
+                      href={`${base}/kiosk?voor=${id}`}
+                      aria-label={`Gazetten van ${displayName}`}
+                    >
+                      Gazetten
+                    </Link>
                     <Link
                       href={`${base}/bewoners/${id}`}
                       aria-label={`Bekijk het raam van ${displayName}`}

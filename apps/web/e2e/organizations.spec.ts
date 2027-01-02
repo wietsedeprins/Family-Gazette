@@ -96,6 +96,13 @@ test('a family lights a window, decides about printing, and the link can end', a
   await fits(els);
   const linked = els.url();
 
+  // They make the gazette for this resident as for someone in their own street.
+  await els.getByRole('link', { name: 'Krant klaarmaken' }).click();
+  await expect(els.getByRole('heading', { name: 'Krant voor Jeanne' })).toBeVisible();
+  await els.getByRole('link', { name: 'Maak de krant op in de kiosk' }).click();
+  await expect(els.getByLabel('Voor wie')).toHaveText('Jeanne');
+  await fits(els);
+
   await page.goto(resident);
   await expect(page.getByRole('heading', { name: 'Familie Dubois' })).toBeVisible();
   await expect(page.getByText('Mag in huis gedrukt worden')).toBeVisible();

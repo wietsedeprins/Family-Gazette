@@ -38,3 +38,24 @@ it('gives each photo an address, and an empty frame to a photo that is gone', ()
 it('is the same every time', () => {
   expect(draw({}).html).toBe(draw({}).html);
 });
+
+it('hangs the cards on a bar and says nothing about the drawings to a screen reader', () => {
+  const { html, layout } = draw({ messages: [1, 2, 3, 4, 5, 6].map((at) => message(at)) });
+  const cards = layout.pages.flatMap((page) => page.cards);
+  const pegs = cards.reduce((total, { w }) => total + (w > 100 ? 2 : 1), 0);
+  const notes = layout.pages.filter(({ kind }) => kind === 'notes').length;
+  expect(html.match(/viewBox="0 0 13 36"/g)).toHaveLength(pegs + 2 * notes);
+  expect(html.match(/<svg/g)?.length).toBe(html.match(/aria-hidden="true"[^>]*><svg/g)?.length);
+  expect(html).not.toMatch(/Gradient|filter:|<image/);
+});
+
+it('puts family photos on the papers of the kiosk, and every chapter in the rack', () => {
+  const messages = [1, 2, 3].map((at) =>
+    message(at, { date: `2026-0${at}-05`, photos: [photo(10 * at), photo(10 * at + 1)] }),
+  );
+  const snapshot = content({ publicationType: 'yearbook', messages });
+  const layout = composeLayout(snapshot, printSpecFor('mock', 'yearbook'));
+  const html = editionHtml(layout, snapshot, { bleed: false, missing: new Set() });
+  expect(new Set(layout.pages[0]?.photos.map(({ mediaId }) => mediaId)).size).toBe(6);
+  for (const name of ['Januari', 'Februari', 'Maart']) expect(html).toContain(`>${name}</p>`);
+});

@@ -415,6 +415,9 @@ importers:
 
   packages/publication:
     dependencies:
+      '@fgos/design':
+        specifier: workspace:*
+        version: link:../design
       '@fgos/domain':
         specifier: workspace:*
         version: link:../domain

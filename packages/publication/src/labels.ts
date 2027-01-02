@@ -14,7 +14,7 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     for: (name) => `Voor ${name}`,
     from: (name) => `Van ${name}`,
     yearbook: 'Jaarboek',
-    contents: 'Inhoud',
+    contents: 'Wat ligt er in het rek?',
     notes: 'Plaats voor jouw woorden',
     topics: {
       family_update: 'Nieuws',
@@ -27,7 +27,7 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     for: (name) => `Pour ${name}`,
     from: (name) => `De la part de ${name}`,
     yearbook: 'Livre de l’année',
-    contents: 'Sommaire',
+    contents: 'Que trouve-t-on au kiosque ?',
     notes: 'De la place pour vos mots',
     topics: {
       family_update: 'Nouvelles',
@@ -40,7 +40,7 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     for: (name) => `Für ${name}`,
     from: (name) => `Von ${name}`,
     yearbook: 'Jahrbuch',
-    contents: 'Inhalt',
+    contents: 'Was liegt im Regal?',
     notes: 'Platz für eigene Worte',
     topics: {
       family_update: 'Neuigkeiten',
@@ -53,7 +53,7 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     for: (name) => `For ${name}`,
     from: (name) => `From ${name}`,
     yearbook: 'Yearbook',
-    contents: 'Contents',
+    contents: 'What is on the rack?',
     notes: 'Room for your own words',
     topics: {
       family_update: 'News',

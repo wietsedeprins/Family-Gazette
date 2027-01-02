@@ -386,6 +386,17 @@ export function Layout(props: {
               again={usable !== undefined}
             />
           )}
+          <p className={styles.toKiosk}>
+            <Link
+              href={`/families/${familyId}/kiosk/nieuw?${new URLSearchParams({
+                voor: recipient.id,
+                // Accepted suggestions count for the same days only.
+                ...(usable && { van: usable.periodStart, tot: usable.periodEnd }),
+              })}`}
+            >
+              Maak de krant op in de kiosk
+            </Link>
+          </p>
         </div>
       </div>
     </section>

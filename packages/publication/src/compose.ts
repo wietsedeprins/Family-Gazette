@@ -229,9 +229,10 @@ function yearbookPages(context: Context, spec: PrintSpec): Loose[] {
   }
 
   const cover = blank('cover');
-  const candidates = chapters.flatMap(
-    ({ messages }) => messages.flatMap(({ photos }) => photos)[0] ?? [],
-  );
+  const inChapters = chapters.map(({ messages }) => messages.flatMap(({ photos }) => photos));
+  const openings = inChapters.flatMap(([first]) => first ?? []);
+  // One of every chapter, unless there are too few chapters to fill the cover.
+  const candidates = openings.length < coverPhotos.length ? inChapters.flat() : openings;
   const step = Math.max(1, candidates.length / coverPhotos.length);
   cover.photos = coverPhotos.flatMap((frame, at) => {
     const photo = candidates[Math.floor(at * step)];

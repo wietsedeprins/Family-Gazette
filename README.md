@@ -74,8 +74,11 @@ is approved. The translations are made by a mock that puts `[fr-BE]` in front; n
 connected yet. As Lotte you find one of each at Opa Marcel's. Choosing your own dates is on the website
 only.
 
-Behind the API, gazettes and yearbooks are composed, checked and turned into PDFs. There are no
-screens for that yet; see [`docs/OPERATIONS.md`](docs/OPERATIONS.md#gazettes-and-yearbooks).
+At the kiosk ("Naar de kiosk", or "Gazetten" at a house) hang the gazettes and yearbooks. Make one of a
+month or a year, leaf through the proof, see what was checked, and approve it. Then the whole family can
+read it there and open the PDF. Residents of a care organization get theirs in the same way. Website and
+app do the same; free dates are on the website only. The PDFs need `pnpm browser:install` once; see
+[`docs/OPERATIONS.md`](docs/OPERATIONS.md#gazettes-and-yearbooks).
 
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.

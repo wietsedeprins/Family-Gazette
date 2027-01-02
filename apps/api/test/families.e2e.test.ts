@@ -71,6 +71,7 @@ describe('families', () => {
       role: 'family_admin',
       status: 'active',
       timezone: 'Europe/Brussels',
+      createdAt: expect.any(String) as string,
     });
 
     const page = (await api.call('GET', '/families?limit=2', { token })).json<FamilyPage>();

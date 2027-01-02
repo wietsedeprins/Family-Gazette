@@ -8,6 +8,16 @@ export {
   windowSvgs,
 } from './building.js';
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
+export {
+  awningHeight,
+  awningSvg,
+  goodSvg,
+  kioskAspectRatio,
+  kioskColors,
+  kioskPapers,
+  kioskSvg,
+  lookSvg,
+} from './kiosk.js';
 export { basketAspectRatio, basketSvg, pegAspectRatio, pegSvg, ropeSvg } from './laundry.js';
 export {
   closedWindowSvg,
