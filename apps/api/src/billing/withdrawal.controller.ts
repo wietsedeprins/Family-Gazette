@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Ip, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
 import {
   type PageQuery,
   pageQuerySchema,
@@ -9,10 +9,10 @@ import {
 } from '@fgos/contracts';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { ZodPipe } from '../common/zod.pipe.js';
-import { CurrentIdentity, type Identity, Public } from '../identity/auth.guard.js';
+import { CurrentIdentity, type Identity } from '../identity/auth.guard.js';
 import { WithdrawalService } from './withdrawal.service.js';
 
-// Enough for a care home behind one address, and too little to try the numbers of receipts.
+// More than anybody buys in an hour, and too little to fill our mailbox.
 const limit = { name: 'withdrawal', max: 10, windowSeconds: 3_600 };
 
 @Controller()
@@ -22,16 +22,14 @@ export class WithdrawalController {
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
   ) {}
 
-  /** Without signing in: nobody may have to look for a password to withdraw. */
-  @Public()
   @Post('withdrawals')
   @HttpCode(200)
   async withdraw(
-    @Ip() ip: string,
+    @CurrentIdentity() { user }: Identity,
     @Body(new ZodPipe(withdrawalRequestSchema)) body: WithdrawalRequest,
   ): Promise<Withdrawal> {
-    await this.limiter.consume(limit, ip);
-    return this.withdrawals.withdraw(body);
+    await this.limiter.consume(limit, user.id);
+    return this.withdrawals.withdraw(user.id, body);
   }
 
   @Get('me/purchases')

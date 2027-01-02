@@ -10,10 +10,8 @@ import {
   userSchema,
 } from '@fgos/contracts';
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { callApi } from '../../../lib/api';
-import { ACCESS_COOKIE } from '../../../lib/session-cookies';
+import { callAsUser } from '../../../lib/family-api';
 import { Calendar, Leaves } from '../calendar';
 import styles from '../calendar.module.css';
 import { Withdrawing } from './withdrawing';
@@ -24,13 +22,11 @@ type Open = Purchase & { lastDay: string };
 const isOpen = (purchase: Purchase): purchase is Open =>
   purchase.canWithdraw && purchase.lastDay !== null;
 
-/** Who is signed in, and what they can still withdraw from. Nobody has to be. */
+/** Who is signed in, and what they can still withdraw from. */
 async function loadVisitor() {
-  const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
-  if (!accessToken) return undefined;
   const [user, purchases] = await Promise.all([
-    callApi('/me', { accessToken, schema: userSchema }),
-    callApi('/me/purchases?limit=50', { accessToken, schema: purchasePageSchema }),
+    callAsUser('/me', userSchema),
+    callAsUser('/me/purchases?limit=50', purchasePageSchema),
   ]);
   // The form works without all this, so a failure here must not stand in anybody's way.
   return {
@@ -44,14 +40,14 @@ export default async function WithdrawPage(props: {
 }) {
   const [{ aankoop }, visitor] = await Promise.all([props.searchParams, loadVisitor()]);
   const asked = typeof aankoop === 'string' ? aankoop.slice(0, 200) : undefined;
-  const open = visitor?.open ?? [];
+  const { user, open } = visitor;
   const chosen = asked ? open.find(({ receiptNumber }) => receiptNumber === asked) : open[0];
   const others = open.filter((purchase) => purchase !== chosen);
   const today = todayInBelgium();
   const leaf = calendarLeaf(today);
   const values = {
-    name: visitor?.user?.displayName ?? '',
-    email: visitor?.user?.email ?? '',
+    name: user?.displayName ?? '',
+    email: user?.email ?? '',
     purchase: chosen?.receiptNumber ?? asked ?? '',
   };
   return (
@@ -59,7 +55,6 @@ export default async function WithdrawPage(props: {
       // Another purchase starts another form.
       key={values.purchase}
       values={values}
-      signedIn={visitor?.user !== undefined}
       today={leaf}
       calendar={
         chosen ? (

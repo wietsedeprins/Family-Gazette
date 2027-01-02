@@ -32,7 +32,7 @@ export const legalTexts: LegalText[] = [
     id: 'bedenktijd',
     title: 'Veertien dagen bedenktijd',
     text: [
-      'Kocht je iets als consument? Dan kun je je binnen 14 dagen bedenken, zonder te zeggen waarom. Dat doe je met de knop hieronder, met het formulier op papier of via de contactpagina. Je hoeft er niet voor in te loggen.',
+      'Kocht je iets als consument? Dan kun je je binnen 14 dagen bedenken, zonder te zeggen waarom. Dat doe je met de knop hieronder, nadat je bent ingelogd. Lukt inloggen niet? Dan kan het met het formulier op papier of via de contactpagina.',
       'Je krijgt het volledige bedrag terug binnen 14 dagen, op de rekening waarmee je betaalde. Ook als er intussen al een krant gedrukt is. Die mag je houden.',
     ],
   },

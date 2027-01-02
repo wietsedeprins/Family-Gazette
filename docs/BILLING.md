@@ -65,10 +65,10 @@ Somebody pays 3, 6 or 12 months of a plan once. Twelve months cost the price of 
 - Money back makes a code that was not used invalid. A present that was unpacked stays, except after a withdrawal.
 
 ## Withdrawing
-A consumer can withdraw within 14 days without a reason. `/herroepen` on the website does that without signing in; a link with the words of the law leads there from the footer, the rules, the subscription and a present. The app has "Je aankopen", with a button for each purchase.
+A consumer can withdraw within 14 days without a reason. `/herroepen` on the website does that after signing in; a link with the words of the law leads there from the footer, the rules, the subscription and a present. The app has "Je aankopen", with a button for each purchase. Who cannot sign in is pointed to the form on paper and the contact page, which are open to everybody.
 
 1. **What somebody sends is always kept and confirmed**, also when it is late or when we cannot find the purchase. The mail with the day, the hour and the words is the proof. The worker sends it in its next round, within a minute, and tries until the mail server takes it.
-2. **We find the payment** by the number of the receipt together with the address of who paid. The day of payment does not count, and the last day is the fourteenth after it, until midnight in Belgium. A start, a change and a present have these days. A renewal goes on with the same agreement and has none.
+2. **We find the payment** by the number of the receipt, among what the person who is signed in paid. The address in the form is only where the proof goes. The day of payment does not count, and the last day is the fourteenth after it, until midnight in Belgium. A start, a change and a present have these days. A renewal goes on with the same agreement and has none.
 3. **The payment is undone at once.** A new subscription ends, and the family goes on with the free limits. After a change the plan of before is back, with its own end date. A present that was not unpacked loses its code, and one that was is taken from the family. Messages, photos and gazettes stay.
 4. **The whole amount goes back**, also when a gazette was printed meanwhile. That is our own choice and more than the law may ask. The worker asks the payment company and keeps asking until the payment is `refunded`. Nobody is ever charged because of a withdrawal: a plan of before whose end has passed meanwhile simply ends.
 5. **A person does the rest.** A mail goes to `CONTACT_EMAIL` when we did not find the payment, when the 14 days are over, when something else was bought on top of it since, or when the payment company refuses. It has to be settled within 14 days after the withdrawal.
@@ -109,7 +109,7 @@ These are questions for an accountant and a lawyer. The product makes no claim a
   - Is a present a voucher for one purpose, with VAT at the sale, or for several?
 - [ ] **Invoices.** A receipt has our details and the VAT. A company that buys needs its own VAT number on an invoice, and Belgium asks for structured e-invoices between companies. Neither is here.
 - [ ] A credit note for money that was given back. Now the receipt only shows the date.
-- [ ] **The button to withdraw.** It is there. Have a lawyer confirm the words, the steps and the mail. We know the Belgian law of 19 July 2026 only from what law firms write about it. Ask also about a last day in a weekend or on a holiday: we count 14 days, and what comes later goes to a person.
+- [ ] **The button to withdraw.** It is there. Have a lawyer confirm the words, the steps and the mail. **Ask first whether it may be behind signing in**: Wietse chose that, and the Dutch consumer association is reported to say that it may not. We know the Belgian law of 19 July 2026 only from what law firms write about it. Ask also about a last day in a weekend or on a holiday: we count 14 days, and what comes later goes to a person.
 - [ ] A withdrawal and a refund with a test key of Mollie.
 - [ ] **Consumer law.** A reminder before a yearly renewal; stopping as easily as starting; the smallest time that a gift voucher has to be valid.
 - [ ] How long payments and receipts are kept, and what goes when an account is deleted.

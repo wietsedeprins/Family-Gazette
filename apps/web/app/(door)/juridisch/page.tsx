@@ -24,7 +24,8 @@ export default function LegalPage() {
               <Paragraphs text={text} />
               {id === 'bedenktijd' && (
                 <p>
-                  <Link href="/herroepen">{withdrawLabel}</Link>
+                  <Link href="/herroepen">{withdrawLabel}</Link> of{' '}
+                  <Link href="/herroepen/formulier">print het formulier</Link>
                 </p>
               )}
             </details>

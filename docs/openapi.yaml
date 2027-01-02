@@ -4188,7 +4188,6 @@ paths:
   /withdrawals:
     post:
       summary: Withdraw from a purchase
-      security: []
       requestBody:
         required: true
         content:
@@ -4201,6 +4200,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Withdrawal" }
         "400": { description: "Validation error" }
+        "401": { description: "Not signed in" }
         "429": { description: "Too many attempts" }
   /webhooks/payments/{providerCode}:
     parameters:

@@ -10,7 +10,7 @@ import type {
   Withdrawal,
 } from '@fgos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { randomAddress, TestApi } from './support.js';
+import { TestApi } from './support.js';
 
 let api: TestApi;
 beforeAll(async () => {
@@ -61,9 +61,9 @@ const overview = async (by: AuthResponse, familyId: string) =>
 const purchases = async (by: AuthResponse) =>
   (await get(by, '/me/purchases?limit=20')).json<PurchasePage>().items;
 
-const withdraw = (email: string, purchase: string, address = randomAddress()) =>
+const withdraw = (by: AuthResponse, purchase: string, email = by.user.email) =>
   api.call('POST', '/withdrawals', {
-    address,
+    token: by.accessToken,
     body: { name: 'Lotte Peeters', email, purchase },
   });
 const stored = (email: string) => api.database.withdrawal.findMany({ where: { email } });
@@ -76,12 +76,12 @@ const paidDaysAgo = (id: string, days: number) =>
   });
 
 describe('Withdrawing', () => {
-  it('ends a new subscription at once, without signing in, and promises all the money', async () => {
+  it('ends a new subscription at once, and promises all the money', async () => {
     const { person, familyId } = await setUp();
     const { email } = person.user;
     const { receiptNumber, id } = await buy(person, familyId, 'op-papier');
     const before = Date.now();
-    const answer = await withdraw(email.toUpperCase(), `Bon ${receiptNumber}, op papier`);
+    const answer = await withdraw(person, `Bon ${receiptNumber}, op papier`, email.toUpperCase());
     expect(answer.status).toBe(200);
     const withdrawal = answer.json<Withdrawal>();
     expect(withdrawal).toMatchObject({
@@ -96,7 +96,7 @@ describe('Withdrawing', () => {
       { id, canWithdraw: false, withdrawnAt: withdrawal.receivedAt },
     ]);
     const [log] = await api.database.auditLog.findMany({ where: { resourceId: id } });
-    expect(log).toMatchObject({ action: 'payment.withdrawn', actorUserId: null });
+    expect(log).toMatchObject({ action: 'payment.withdrawn', actorUserId: person.user.id });
     expect(log?.metadata).toEqual({ undone: 'true' });
   });
 
@@ -104,12 +104,12 @@ describe('Withdrawing', () => {
     const { person, familyId } = await setUp();
     const { email } = person.user;
     const { receiptNumber } = await buy(person, familyId, 'op-papier');
-    const all = await Promise.all([1, 2, 3].map(() => withdraw(email, receiptNumber ?? '')));
+    const all = await Promise.all([1, 2, 3].map(() => withdraw(person, receiptNumber ?? '')));
     const moments = all.map((one) => one.json<Withdrawal>().receivedAt);
     expect(new Set(moments).size).toBe(1);
     expect(await stored(email)).toHaveLength(1);
-    await withdraw(email, 'dat abonnement');
-    await withdraw(email, 'dat abonnement');
+    await withdraw(person, 'dat abonnement');
+    await withdraw(person, 'dat abonnement');
     expect(await stored(email)).toHaveLength(2);
   });
 
@@ -120,7 +120,7 @@ describe('Withdrawing', () => {
     const was = await overview(person, familyId);
     const { receiptNumber } = await buy(person, familyId, 'op-papier');
     expect((await overview(person, familyId)).subscription?.planCode).toBe('op-papier');
-    await withdraw(person.user.email, receiptNumber ?? '');
+    await withdraw(person, receiptNumber ?? '');
     const now = await overview(person, familyId);
     expect(now.subscription).toEqual(was.subscription);
     expect(now.entitlements).toEqual(was.entitlements);
@@ -130,7 +130,7 @@ describe('Withdrawing', () => {
     const { person, familyId } = await setUp();
     const first = await buy(person, familyId, 'digitaal');
     await buy(person, familyId, 'op-papier');
-    const answer = await withdraw(person.user.email, first.receiptNumber ?? '');
+    const answer = await withdraw(person, first.receiptNumber ?? '');
     expect(answer.json<Withdrawal>().refund?.amountMinor).toBe(495);
     expect((await overview(person, familyId)).subscription?.planCode).toBe('op-papier');
     expect(await stored(person.user.email)).toMatchObject([{ paymentId: first.id, byHand: true }]);
@@ -142,7 +142,7 @@ describe('Withdrawing', () => {
     const gift = await give(person);
     const [purchase] = await purchases(person);
     expect(purchase).toMatchObject({ purpose: 'gift', forName: 'Oma Jeanne', canWithdraw: true });
-    await withdraw(person.user.email, purchase?.receiptNumber ?? '');
+    await withdraw(person, purchase?.receiptNumber ?? '');
     expect((await unpack(other.person, other.familyId, gift)).status).toBe(404);
     const after = (await get(person, `/gifts/${gift.id}`)).json<GiftDetail>();
     expect(after).toMatchObject({ status: 'void', code: null });
@@ -157,7 +157,7 @@ describe('Withdrawing', () => {
     for (const { person: who, familyId } of [fresh, paying]) {
       expect((await unpack(who, familyId, await give(person))).status).toBe(200);
       const [latest] = await purchases(person);
-      await withdraw(person.user.email, latest?.receiptNumber ?? '');
+      await withdraw(person, latest?.receiptNumber ?? '');
     }
     expect((await overview(fresh.person, fresh.familyId)).subscription).toBeNull();
     expect((await overview(paying.person, paying.familyId)).subscription).toEqual(was);
@@ -165,35 +165,47 @@ describe('Withdrawing', () => {
 
   it('keeps and confirms what it cannot find, and changes nothing', async () => {
     const { person, familyId } = await setUp();
-    const stranger = `${randomUUID()}@voorbeeld.be`;
+    const other = await setUp('Emma');
     const payment = await buy(person, familyId, 'op-papier');
     const number = payment.receiptNumber ?? '';
-    // Somebody else's address, no number, and after the days are over.
-    const tries: [string, string][] = [
-      [stranger, number],
-      [person.user.email, 'het abonnement van vorige week'],
+    // Somebody else with the right number and address, no number, and after the days are over.
+    const tries: [AuthResponse, string][] = [
+      [other.person, number],
+      [person, 'het abonnement van vorige week'],
     ];
-    for (const [email, purchase] of tries) {
-      const answer = await withdraw(email, purchase);
+    for (const [by, purchase] of tries) {
+      const answer = await withdraw(by, purchase, person.user.email);
       expect(answer.status).toBe(200);
       expect(answer.json<Withdrawal>().refund).toBeNull();
     }
     await paidDaysAgo(payment.id, 16);
-    expect((await withdraw(person.user.email, number)).json<Withdrawal>().refund).toBeNull();
-    const rows = [...(await stored(stranger)), ...(await stored(person.user.email))];
-    expect(rows).toHaveLength(3);
+    expect((await withdraw(person, number)).json<Withdrawal>().refund).toBeNull();
+    const rows = await stored(person.user.email);
+    // The same words with the same address, within ten minutes, count as one.
+    expect(rows).toHaveLength(2);
     for (const row of rows) expect(row).toMatchObject({ paymentId: null, byHand: true });
     expect((await overview(person, familyId)).subscription?.status).toBe('active');
   });
 
-  it('refuses an empty form, and too many tries from one address', async () => {
+  it('sends the proof where somebody asks for it', async () => {
+    const { person, familyId } = await setUp();
     const email = `${randomUUID()}@voorbeeld.be`;
-    expect((await withdraw(email, ' ')).status).toBe(400);
-    expect((await withdraw('geen adres', '2027-000001')).status).toBe(400);
-    const address = randomAddress();
+    const { receiptNumber, id } = await buy(person, familyId, 'op-papier');
+    const answer = await withdraw(person, receiptNumber ?? '', email);
+    expect(answer.json<Withdrawal>()).toMatchObject({ email, refund: { amountMinor: 1_295 } });
+    expect(await stored(email)).toMatchObject([{ paymentId: id, byHand: false }]);
+  });
+
+  it('refuses who is not signed in, an empty form, and too many tries', async () => {
+    const { person } = await setUp();
+    const { email } = person.user;
+    const body = { name: 'Lotte Peeters', email, purchase: '2027-000001' };
+    expect((await api.call('POST', '/withdrawals', { body })).status).toBe(401);
+    expect(await stored(email)).toEqual([]);
+    expect((await withdraw(person, ' ')).status).toBe(400);
+    expect((await withdraw(person, '2027-000001', 'geen adres')).status).toBe(400);
     const statuses: number[] = [];
-    for (let i = 0; i < 11; i++)
-      statuses.push((await withdraw(email, `2027-9${i}`, address)).status);
+    for (let i = 0; i < 11; i++) statuses.push((await withdraw(person, `2027-9${i}`)).status);
     expect(statuses.filter((status) => status === 200)).toHaveLength(10);
     expect(statuses.at(-1)).toBe(429);
   });

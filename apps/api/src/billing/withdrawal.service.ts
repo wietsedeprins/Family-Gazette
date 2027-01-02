@@ -44,8 +44,12 @@ const toWithdrawal = ({ receivedAt, purchase, email, payment }: WithdrawalRow): 
 export class WithdrawalService {
   constructor(@Inject(DATABASE) private readonly database: PrismaClient) {}
 
-  async withdraw(request: WithdrawalRequest, now = new Date()): Promise<Withdrawal> {
-    const found = await this.findPayment(request, now);
+  async withdraw(
+    userId: string,
+    request: WithdrawalRequest,
+    now = new Date(),
+  ): Promise<Withdrawal> {
+    const found = await this.findPayment(userId, request, now);
     const row = await this.database.$transaction(async (tx) => {
       if (!found) return this.keepForPerson(tx, request, now);
       // The family before the payment, as everywhere.
@@ -60,6 +64,7 @@ export class WithdrawalService {
       const undone = await undoPayment(tx, found.id, now);
       await recordAudit(tx, {
         ...(found.tenantId && { tenantId: found.tenantId }),
+        actorUserId: userId,
         action: 'payment.withdrawn',
         resourceType: 'payment',
         resourceId: found.id,
@@ -125,12 +130,12 @@ export class WithdrawalService {
     });
   }
 
-  /** Only with the address of who paid: the numbers of receipts follow each other. */
-  private async findPayment({ purchase, email }: WithdrawalRequest, now: Date) {
+  /** Only among what this person paid: the numbers of receipts follow each other. */
+  private async findPayment(userId: string, { purchase }: WithdrawalRequest, now: Date) {
     const receiptNumber = findReceiptNumber(purchase);
     if (!receiptNumber) return undefined;
     const payment = await this.database.payment.findFirst({
-      where: { receiptNumber, payer: { email } },
+      where: { receiptNumber, payerUserId: userId },
       include: { withdrawal: { select: { id: true } } },
     });
     if (!payment?.paidAt) return undefined;

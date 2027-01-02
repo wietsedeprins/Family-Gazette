@@ -134,7 +134,7 @@ export async function handOverWithdrawals(
     if (count === 0) return;
     const found = payment
       ? `Het gaat over betaling ${payment.receiptNumber}. Betaal die terug bij de betaalpartner en kijk het abonnement na.`
-      : 'We vonden geen betaling van dit e-mailadres met dit nummer, binnen de bedenktijd.';
+      : 'We vonden geen betaling van deze persoon met dit nummer, binnen de bedenktijd.';
     try {
       await email.send(
         question({

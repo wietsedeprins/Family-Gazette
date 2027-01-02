@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { link, setUp } from './gazette';
-import { fits, mailedText, newAddress } from './visitor';
+import { fits, mailedText, newAddress, password, register } from './visitor';
 
 test.beforeEach(({ context }) => context.setExtraHTTPHeaders(newAddress()));
 
@@ -8,18 +8,30 @@ const title = (page: Page) => page.getByRole('heading', { level: 1 });
 const withdrawLink = 'Hier de overeenkomst herroepen';
 const confirm = (page: Page) => page.getByRole('button', { name: 'Herroeping bevestigen' });
 
-test('somebody who is not signed in withdraws in words, and gets the proof', async ({ page }) => {
-  const email = `lotte-${Date.now()}-${Math.random().toString(36).slice(2)}@voorbeeld.be`;
+test('withdrawing asks to sign in, comes back, and gives the proof', async ({ page }) => {
+  const email = await register(page);
+  // Signed out, but the question about cookies stays answered.
+  await page.context().clearCookies({ name: /^fg_(access|refresh)$/ });
   await page.goto('/');
   await link(page, withdrawLink).click();
-  await expect(title(page)).toHaveText('Toch maar niet?');
+  await expect(page).toHaveURL('/inloggen');
+  await expect(page.getByText('Log in om je aankoop te herroepen.')).toBeVisible();
+  await expect(link(page, 'Of stuur ons een bericht')).toBeVisible();
   await fits(page);
+  await link(page, 'Lukt het niet? Herroep op papier').click();
+  await expect(title(page)).toHaveText('Liever op papier?');
+  await page.goto('/herroepen');
+  await page.getByLabel('E-mailadres').fill(email);
+  await page.getByLabel('Wachtwoord').fill(password);
+  await page.getByRole('button', { name: 'Open mijn post' }).click();
+  await expect(page).toHaveURL('/herroepen');
+  await expect(title(page)).toHaveText('Toch maar niet?');
+  await page.getByLabel('Je naam').fill('');
   await confirm(page).click();
-  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(3);
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(2);
   await fits(page);
 
   await page.getByLabel('Je naam').fill('Lotte Peeters');
-  await page.getByLabel('Je e-mailadres').fill(email);
   await page.getByLabel(/^Welke aankoop/).fill('Het abonnement van vorige week');
   await confirm(page).click();
   await expect(title(page)).toHaveText('Afgescheurd en klaar');
@@ -54,9 +66,10 @@ test('who just paid tears the subscription off, and the money goes back', async 
   await expect(page.getByLabel(/^Welke aankoop/)).toHaveValue('');
 });
 
-test('the form on paper is one sheet', async ({ page }) => {
-  await page.goto('/herroepen');
-  await link(page, /^Liever op papier/).click();
+test('the form on paper is one sheet, for everybody', async ({ page }) => {
+  await page.goto('/juridisch');
+  await page.getByText('Veertien dagen bedenktijd').click();
+  await link(page, 'print het formulier').click();
   await expect(title(page)).toHaveText('Liever op papier?');
   await expect(page.getByText('dat ik onze overeenkomst')).toBeVisible();
   await fits(page);

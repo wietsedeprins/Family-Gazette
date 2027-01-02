@@ -24,12 +24,11 @@ interface Values {
 /** The form with the calendar next to it, and after that the leaf that was torn off. */
 export function Withdrawing(props: {
   values: Values;
-  signedIn: boolean;
   today: CalendarLeaf;
   calendar: ReactNode;
   children: ReactNode;
 }) {
-  const { values, signedIn, today, calendar, children } = props;
+  const { values, today, calendar, children } = props;
   const [state, send, pending] = useActionState<WithdrawalState, FormData>(withdraw, {
     errors: {},
     values: { ...values },
@@ -41,11 +40,7 @@ export function Withdrawing(props: {
         <Link href="/" className={styles.logo}>
           Family Gazette
         </Link>
-        {signedIn ? (
-          <Link href="/families">Mijn brievenbussen</Link>
-        ) : (
-          <Link href="/inloggen">Inloggen</Link>
-        )}
+        <Link href="/families">Mijn brievenbussen</Link>
       </header>
       <main>
         {done ? (
