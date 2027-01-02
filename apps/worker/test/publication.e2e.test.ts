@@ -27,6 +27,9 @@ import { createPublicationWorker } from '../src/publication-queue.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
 
+// A real browser draws every page here, which takes seconds on a slow machine.
+vi.setConfig({ testTimeout: 30_000 });
+
 const env = loadWorkerEnv();
 let database: PrismaClient;
 let storage: ObjectStorage;
