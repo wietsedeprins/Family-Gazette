@@ -5,6 +5,7 @@ import {
   type DocumentType,
   type EditionFailure,
   pageImageKey,
+  type PrintProviderCode,
   variantKey,
 } from '@fgos/domain';
 import type { ObjectStorage } from '@fgos/integrations';
@@ -23,7 +24,6 @@ import {
   photoPath,
   photosOn,
   type PlacedPhoto,
-  type PrintProviderCode,
   printSpecFor,
 } from '@fgos/publication';
 import sharp from 'sharp';

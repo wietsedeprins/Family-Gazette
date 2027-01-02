@@ -52,10 +52,32 @@ curl localhost:3001/api/v1/editions/$EDITION/preview -H "authorization: Bearer $
 
 `node scripts/smoke-edition.mjs` does all of it with the demo family, up to the finished PDF.
 
-- `PRINT_PROVIDER`: whose page sizes, bleed and margins are used, `mock` or `in_house`. Both only make files.
+- `PRINT_PROVIDER`: whose page sizes, bleed and margins are used. See below for who prints.
 - `PDF_BROWSER_PATH`: another Chromium than the downloaded one.
 - A gazette takes a second or two, a yearbook of 300 messages about twenty seconds. One worker makes one edition at a time; start more workers for more.
 - Work that takes too long or gets lost ends on `failed` and can be asked again. The worker looks for it every hour.
+
+## Printing and delivery
+The worker has to run, or an order stays on `queued`. It hands orders over, and every minute it looks for orders that got lost, asks printers how far theirs are, sends the mail about them and removes packages that nobody needs any more.
+
+- `PRINT_PROVIDER`: who gets a new order. An order keeps its printer until somebody moves it.
+  - `mock` prints nothing and delivers in four minutes. Production refuses it.
+  - `in_house` makes a package for our own people, who report on the production board.
+  - `external` sends it to `PRINT_API_URL` with `PRINT_API_KEY`. All three `PRINT_API_*` and `PRINT_WEBHOOK_SECRET` values are needed together, and with them an order can also be moved there by hand.
+- The external printer of this project speaks an agreement of our own, because no partner is chosen: `POST /orders`, `GET /orders/{reference}` and `POST /orders/{reference}/cancel`, with an `Idempotency-Key`. The file behind the signed address has to be fetched within ten minutes.
+- 400, 409 and 422 from the printer mean that it refuses; everything else is tried three times.
+
+The demo account `drukker@demo.local` works for the printing house. To print an order by hand, with its token:
+
+```sh
+curl "localhost:3001/api/v1/admin/print-orders?group=to_print" -H "authorization: Bearer $TOKEN"
+curl localhost:3001/api/v1/admin/print-orders/$ORDER/package -H "authorization: Bearer $TOKEN"
+curl -X POST localhost:3001/api/v1/admin/print-orders/$ORDER/progress -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"status":"printing"}'
+```
+
+Orders on `failed` are the dead letters; `group=failed` lists them. `unavailable`: the printer did not answer, and may have the order, so trying again uses the same reference. `rejected`: the printer refused. `invalid`: our own file is missing or damaged. Look at the reason first, then `retry` or `assign`.
+
+In production the company itself needs a tenant of type `platform`, made in the database, with a membership for everyone at the board.
 
 ## Production guidance
 Do not deploy the local compose file unchanged. Use managed PostgreSQL, private S3 storage, managed Redis, secret manager, TLS ingress, separate worker scaling, database backups, object versioning, alerting, and EU-region providers. Use a real print partner only after validating their API, print specification, service-level agreement, data-processing terms and webhook security.

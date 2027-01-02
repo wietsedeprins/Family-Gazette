@@ -52,3 +52,24 @@ export class SmtpEmailProvider implements EmailProvider {
     await this.transport.sendMail({ from: this.options.from, ...message });
   }
 }
+
+/** The variables that `@fgos/config` checks. */
+interface EmailVariables {
+  EMAIL_PROVIDER: string;
+  SMTP_HOST: string;
+  SMTP_PORT: number;
+  SMTP_USER: string;
+  SMTP_PASSWORD: string;
+  SMTP_FROM: string;
+}
+
+export const createEmailProvider = (env: EmailVariables): EmailProvider =>
+  env.EMAIL_PROVIDER === 'mock'
+    ? new MockEmailProvider()
+    : new SmtpEmailProvider({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        user: env.SMTP_USER,
+        password: env.SMTP_PASSWORD,
+        from: env.SMTP_FROM,
+      });

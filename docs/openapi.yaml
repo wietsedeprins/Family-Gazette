@@ -312,7 +312,7 @@ components:
         dpi: { type: [integer, "null"] }
     Edition:
       type: object
-      required: [id, familyId, recipient, publicationType, periodStart, periodEnd, locale, title, grouping, version, status, failure, messageCount, pageCount, coverUrl, composedAt, approvedAt, createdAt, updatedAt, canCompose, canCancel, canApprove, canRender, canReopen]
+      required: [id, familyId, recipient, publicationType, periodStart, periodEnd, locale, title, grouping, version, status, failure, messageCount, pageCount, coverUrl, composedAt, approvedAt, createdAt, updatedAt, canCompose, canCancel, canApprove, canRender, canReopen, canPrint]
       properties:
         id: { type: string, format: uuid }
         familyId: { type: string, format: uuid }
@@ -338,6 +338,7 @@ components:
         canApprove: { type: boolean }
         canRender: { type: boolean }
         canReopen: { type: boolean }
+        canPrint: { type: boolean }
     EditionDetail:
       allOf:
         - { $ref: "#/components/schemas/Edition" }
@@ -356,13 +357,14 @@ components:
         pages: { type: array, items: { type: object, required: [number, url], properties: { number: { type: integer }, url: { type: string, format: uri } } } }
     DigitalEdition:
       type: object
-      required: [url, pageCount, sizeBytes, checksumSha256, pages]
+      required: [url, pageCount, sizeBytes, checksumSha256, pages, articles]
       properties:
         url: { type: string, format: uri }
         pageCount: { type: integer }
         sizeBytes: { type: integer }
         checksumSha256: { type: string }
         pages: { type: array, items: { type: object, required: [number, url], properties: { number: { type: integer }, url: { type: string, format: uri } } } }
+        articles: { type: array, items: { type: object, required: [id, authorName, date, text, locale], properties: { id: { type: string, format: uuid }, authorName: { type: string }, date: { type: string, format: date }, text: { type: string }, locale: { type: string } } } }
     ContentLimits:
       type: object
       required: [imagesPerMessage, maxUploadBytes, mimeTypes]
@@ -929,16 +931,121 @@ components:
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/BlockedChatMember" } }
         nextCursor: { type: [string, "null"], format: uuid }
-    EditionCreate:
+    ShippingAddress:
       type: object
-      required: [recipientId, publicationType, periodStart, periodEnd, locale]
+      required: [name, line1, line2, postalCode, city, region, countryCode]
+      properties:
+        name: { type: string }
+        line1: { type: string }
+        line2: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        region: { type: string }
+        countryCode: { type: string }
+    PrintOrderCreate:
+      type: object
       properties:
         recipientId: { type: string, format: uuid }
+        copies: { type: integer, minimum: 1, maximum: 20, default: 1 }
+        notify: { type: boolean, default: true }
+    PrintOrderUpdate:
+      type: object
+      required: [notify]
+      properties:
+        notify: { type: boolean }
+    PrintOrder:
+      type: object
+      required: [id, number, editionId, recipient, publicationType, periodStart, periodEnd, title, copies, status, address, tracking, createdAt, printedAt, shippedAt, deliveredAt, updatedAt, notify, canCancel]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        editionId: { type: string, format: uuid }
+        recipient: { type: object, required: [id, displayName], properties: { id: { type: string, format: uuid }, displayName: { type: string } } }
         publicationType: { type: string, enum: [gazette, yearbook, special] }
         periodStart: { type: string, format: date }
         periodEnd: { type: string, format: date }
-        locale: { type: string }
-        templateId: { type: string, format: uuid }
+        title: { type: [string, "null"] }
+        copies: { type: integer }
+        status: { type: string, enum: [queued, submitted, printing, printed, shipped, delivered, failed, cancelled] }
+        address: { oneOf: [{ $ref: "#/components/schemas/ShippingAddress" }, { type: "null" }] }
+        tracking: { type: [object, "null"], required: [carrier, code, url], properties: { carrier: { type: [string, "null"] }, code: { type: [string, "null"] }, url: { type: [string, "null"], format: uri } } }
+        createdAt: { type: string, format: date-time }
+        printedAt: { type: [string, "null"], format: date-time }
+        shippedAt: { type: [string, "null"], format: date-time }
+        deliveredAt: { type: [string, "null"], format: date-time }
+        updatedAt: { type: string, format: date-time }
+        notify: { type: [boolean, "null"] }
+        canCancel: { type: boolean }
+    PrintOrderPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/PrintOrder" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    PrintOptions:
+      type: object
+      required: [recipients]
+      properties:
+        recipients: { type: array, items: { type: object, required: [id, displayName, address, openOrderId], properties: { id: { type: string, format: uuid }, displayName: { type: string }, address: { oneOf: [{ $ref: "#/components/schemas/ShippingAddress" }, { type: "null" }] }, openOrderId: { type: [string, "null"], format: uuid } } } }
+    ProductionOrder:
+      type: object
+      required: [id, number, publicationType, periodStart, periodEnd, pageCount, copies, city, countryCode, provider, status, failure, tracking, createdAt, printedAt, shippedAt, deliveredAt, updatedAt, nextSteps, canRetry, canMoveTo, hasPackage]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        publicationType: { type: string, enum: [gazette, yearbook, special] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        pageCount: { type: integer }
+        copies: { type: integer }
+        city: { type: string }
+        countryCode: { type: string }
+        provider: { type: string, enum: [mock, in_house, external] }
+        status: { type: string, enum: [queued, submitted, printing, printed, shipped, delivered, failed, cancelled] }
+        failure: { type: [string, "null"], enum: [unavailable, rejected, invalid, null] }
+        tracking: { type: [object, "null"], required: [carrier, code, url], properties: { carrier: { type: [string, "null"] }, code: { type: [string, "null"] }, url: { type: [string, "null"], format: uri } } }
+        createdAt: { type: string, format: date-time }
+        printedAt: { type: [string, "null"], format: date-time }
+        shippedAt: { type: [string, "null"], format: date-time }
+        deliveredAt: { type: [string, "null"], format: date-time }
+        updatedAt: { type: string, format: date-time }
+        nextSteps: { type: array, items: { type: string, enum: [printing, printed, shipped, delivered] } }
+        canRetry: { type: boolean }
+        canMoveTo: { type: array, items: { type: string, enum: [mock, in_house, external] } }
+        hasPackage: { type: boolean }
+    ProductionPage:
+      type: object
+      required: [items, nextCursor, counts]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ProductionOrder" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+        counts: { type: object, required: [to_print, printing, printed, shipped, delivered, failed], additionalProperties: { type: integer } }
+    ProgressReport:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [printing, printed, shipped, delivered] }
+        carrier: { type: string, maxLength: 60 }
+        trackingCode: { type: string, maxLength: 100 }
+        trackingUrl: { type: string, format: uri, description: Only https }
+    PrinterAssignment:
+      type: object
+      required: [provider]
+      properties:
+        provider: { type: string, enum: [mock, in_house, external] }
+    PrintPackage:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri }
+    PrintEvent:
+      type: object
+      required: [id, reference, status]
+      properties:
+        id: { type: string }
+        reference: { type: string, description: The reference that came with the order }
+        status: { type: string, enum: [submitted, printing, printed, shipped, delivered, failed] }
+        tracking: { type: object, properties: { carrier: { type: string }, code: { type: string }, url: { type: string, format: uri } } }
 paths:
   /health:
     get:
@@ -2615,42 +2722,210 @@ paths:
         "204": { description: Unblocked }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
-  /families/{familyId}/editions:
+  /editions/{editionId}/print-options:
     parameters:
-      - name: familyId
-        in: path
-        required: true
-        schema: { type: string, format: uuid }
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: For whom this edition can be printed
+      responses:
+        "200":
+          description: For whom this edition can be printed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOptions" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /editions/{editionId}/print-orders:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
-      summary: Create publication edition
+      summary: Order a printed copy
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, pattern: "^[\\w-]{16,100}$" } }
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/EditionCreate" }
+            schema: { $ref: "#/components/schemas/PrintOrderCreate" }
       responses:
-        "201": { description: Edition created }
-  /editions/{editionId}/render:
-    post:
-      summary: Queue edition render
+        "201":
+          description: Order a printed copy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOrder" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+  /families/{familyId}/print-orders:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Orders of a family, newest first
       parameters:
-        - name: editionId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - { name: editionId, in: query, schema: { type: string, format: uuid } }
+        - { name: recipientId, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
       responses:
-        "202": { description: Render queued }
-  /editions/{editionId}/print-orders:
+        "200":
+          description: Orders of a family, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOrderPage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /print-orders/{printOrderId}:
+    parameters:
+      - { name: printOrderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One order
+      responses:
+        "200":
+          description: One order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOrder" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+    patch:
+      summary: Turn the mail about an own order off or on
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrintOrderUpdate" }
+      responses:
+        "200":
+          description: Turn the mail about an own order off or on
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOrder" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /print-orders/{printOrderId}/cancel:
+    parameters:
+      - { name: printOrderId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
-      summary: Create idempotent print order
-      parameters:
-        - name: editionId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string }
+      summary: Take an order back
       responses:
-        "201": { description: Print order created }
+        "200":
+          description: Take an order back
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintOrder" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /admin/print-orders:
+    get:
+      summary: The production board
+      parameters:
+        - { name: group, in: query, schema: { type: string, enum: [to_print, printing, printed, shipped, delivered, failed] } }
+        - { name: provider, in: query, schema: { type: string, enum: [mock, in_house, external] } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: The production board
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionPage" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/print-orders/{orderId}:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One order on the board
+      responses:
+        "200":
+          description: One order on the board
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionOrder" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /admin/print-orders/{orderId}/package:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The files to print with
+      responses:
+        "200":
+          description: The files to print with
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrintPackage" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /admin/print-orders/{orderId}/progress:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Report how far an own order is
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProgressReport" }
+      responses:
+        "200":
+          description: Report how far an own order is
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionOrder" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /admin/print-orders/{orderId}/retry:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Try a failed order again
+      responses:
+        "200":
+          description: Try a failed order again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionOrder" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /admin/print-orders/{orderId}/assign:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Give an order to another printer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrinterAssignment" }
+      responses:
+        "200":
+          description: Give an order to another printer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductionOrder" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /webhooks/print/{providerCode}:
+    post:
+      security: []
+      summary: News from a printing house
+      parameters:
+        - { name: providerCode, in: path, required: true, schema: { type: string, enum: [external] } }
+        - { name: x-print-signature, in: header, required: true, schema: { type: string }, description: "t=seconds,v1=HMAC-SHA256 of `seconds.body`" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrintEvent" }
+      responses:
+        "204": { description: Received }
+        "401": { description: "Signature missing, wrong or too old" }
+        "404": { description: "Not found, or not visible to the caller" }

@@ -43,6 +43,13 @@ import { ResidentController } from './organizations/resident.controller.js';
 import { ResidentService } from './organizations/resident.service.js';
 import { StaffController } from './organizations/staff.controller.js';
 import { StaffService } from './organizations/staff.service.js';
+import { PlatformGuard } from './printing/platform.guard.js';
+import { PrintOrderController } from './printing/print-order.controller.js';
+import { PrintOrderService } from './printing/print-order.service.js';
+import { PrintQueue } from './printing/print-queue.js';
+import { PrintWebhookController } from './printing/print-webhook.controller.js';
+import { ProductionController } from './printing/production.controller.js';
+import { ProductionService } from './printing/production.service.js';
 import { EditionComposer } from './publication/edition-composer.js';
 import { EditionController } from './publication/edition.controller.js';
 import { EditionService } from './publication/edition.service.js';
@@ -110,6 +117,13 @@ class AssistanceModule {}
 class PublicationModule {}
 
 @Module({
+  imports: [CommonModule, FamiliesModule],
+  controllers: [PrintOrderController, ProductionController, PrintWebhookController],
+  providers: [PrintOrderService, ProductionService, PrintQueue, PlatformGuard],
+})
+class PrintingModule {}
+
+@Module({
   imports: [CommonModule, FamiliesModule, ContentModule],
   controllers: [ChatController, ChatModerationController],
   providers: [ChatService, ChatModerationService, ChatEvents],
@@ -145,6 +159,7 @@ class OrganizationsModule {}
     ContentModule,
     AssistanceModule,
     PublicationModule,
+    PrintingModule,
     ChatModule,
     OrganizationsModule,
   ],

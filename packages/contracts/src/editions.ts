@@ -107,6 +107,8 @@ export const editionSchema = z.strictObject({
   canApprove: z.boolean(),
   canRender: z.boolean(),
   canReopen: z.boolean(),
+  /** A printed copy can be ordered. */
+  canPrint: z.boolean(),
 });
 export type Edition = z.infer<typeof editionSchema>;
 export const editionPageSchema = page(editionSchema);
@@ -134,5 +136,15 @@ export const digitalEditionSchema = z.strictObject({
   sizeBytes: z.number().int(),
   checksumSha256: z.string(),
   pages: z.array(z.strictObject({ number: z.number().int(), url: z.url() })),
+  /** The words on those pages, for who reads them larger or has them read aloud. Oldest first. */
+  articles: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      authorName: z.string(),
+      date: z.iso.date(),
+      text: z.string(),
+      locale: z.string(),
+    }),
+  ),
 });
 export type DigitalEdition = z.infer<typeof digitalEditionSchema>;

@@ -153,3 +153,17 @@ Chosen out of five designs on 2027-01-02. Gazettes hang on pegs below a striped 
 - Words on the screens live in `packages/contracts/src/edition-forms.ts`, so the website and the app say the same.
 - The app offers whole months and years. Other days are for the website.
 - Everyone in the family sees the kiosk. Who only reads finds approved editions there, because the API leaves out the rest.
+
+## ADR-036: A print order is a parcel that only moves forward
+An order is for one edition and one recipient, and holds a copy of the address. Its steps are the same for every printer. News can come twice, late or out of order, so a step back is ignored and a skipped step is fine. Every change locks the edition first, because the edition shows how far its furthest order is.
+
+Three things stop a double parcel. The `Idempotency-Key` of the client gives the same order for the same wish. An index allows one open order per edition and recipient, for two relatives with the same idea. And each hand-over to a printer has a reference, `<order>-<submission>`: trying again after silence uses the same reference, and only a refusal or another printer gets a new one.
+
+`failed` is the dead letter: nothing happens until a person retries or moves the order. Redis may lose a job; the database is the truth, and the worker finds waiting orders every minute.
+
+## ADR-037: Printers are adapters, and ours is one of them
+`mock`, `in_house` and `external` implement one interface in `packages/integrations`. People report for `in_house` on the production board; `external` is asked every quarter of an hour and sends signed messages. No partner is chosen, so `external` speaks an agreement of our own. A real partner gets a class of its own and keeps the rest.
+
+`quote` of the sprint pack is left out until Sprint 9, when something has a price. Tracking is part of the order, so there is no separate list of shipments.
+
+The board belongs to a tenant of type `platform`, which the API never creates.

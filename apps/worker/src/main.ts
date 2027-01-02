@@ -1,10 +1,17 @@
 import { loadWorkerEnv } from '@fgos/config';
 import { createDatabase } from '@fgos/database';
-import { createAiProviders, createTranslationProviders, S3ObjectStorage } from '@fgos/integrations';
+import {
+  createAiProviders,
+  createEmailProvider,
+  createPrintProviders,
+  createTranslationProviders,
+  S3ObjectStorage,
+} from '@fgos/integrations';
 import type { Worker } from 'bullmq';
 import { createAssistanceWorker, scheduleRelease } from './assistance-queue.js';
 import { createMediaWorker, scheduleCleanUp } from './media-queue.js';
 import { hasBrowser } from './browser.js';
+import { createPrintWorker, schedulePrintRounds } from './printing-queue.js';
 import { createPublicationWorker, scheduleEditionRelease } from './publication-queue.js';
 import { createSystemWorker } from './system-queue.js';
 
@@ -34,6 +41,13 @@ const workers: Worker[] = [
     printProvider: env.PRINT_PROVIDER,
     browserPath: env.PDF_BROWSER_PATH,
   }),
+  createPrintWorker(env.REDIS_URL, {
+    database,
+    storage,
+    providers: createPrintProviders(env, storage),
+    email: createEmailProvider(env),
+    appUrl: env.APP_URL,
+  }),
 ];
 
 for (const worker of workers) {
@@ -44,7 +58,12 @@ for (const worker of workers) {
   );
   worker.on('error', (error) => log('error', 'worker error', { queue, error: error.name }));
 }
-for (const schedule of [scheduleCleanUp, scheduleRelease, scheduleEditionRelease]) {
+for (const schedule of [
+  scheduleCleanUp,
+  scheduleRelease,
+  scheduleEditionRelease,
+  schedulePrintRounds,
+]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {
       error: error instanceof Error ? error.name : 'unknown',

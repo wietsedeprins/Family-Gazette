@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editionRights, editionStatuses, pageImageKey } from './index.js';
+import { editionRights, editionStatuses, pageImageKey, publishedEditionStatuses } from './index.js';
 
 const before = ['draft', 'composing', 'review'];
 const allowed = (role: Parameters<typeof editionRights>[0], right: string) =>
@@ -18,6 +18,8 @@ describe('editionRights', () => {
 
   it('leaves reopening to an admin, and not while it is being printed', () => {
     expect(allowed('editor', 'canReopen')).toEqual([]);
+    expect(allowed('editor', 'canPrint')).toEqual(publishedEditionStatuses);
+    expect(allowed('contributor', 'canPrint')).toEqual([]);
     expect(allowed('family_admin', 'canReopen')).toEqual(['rendered', 'shipped', 'delivered']);
   });
 

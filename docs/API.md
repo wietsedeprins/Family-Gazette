@@ -181,20 +181,29 @@ Everyone in the family reads an edition once it is finished (`editions:read`); b
 - `POST /editions/{editionId}/cancel` -> 200, before approval only
 - `POST /editions/{editionId}/reopen` (family_admin, audited) -> 201, a `draft` of the next version. The old version is withdrawn, unless it was already `shipped` or `delivered`. 409 while it is being printed.
 - `GET /editions/{editionId}/preview` -> `{url,pages[{number,url}]}`, the PDF and a picture of each page, for who makes the edition
-- `GET /editions/{editionId}/digital` -> the same for the finished edition, with its size and SHA-256. 409 until it is ready.
+- `GET /editions/{editionId}/digital` -> the same for the finished edition, with its size and SHA-256, and the words in `articles` to read larger or have read aloud. 409 until it is ready.
 
-Addresses of files are signed and work for 20 minutes at most. `canCompose`, `canCancel`, `canApprove`, `canRender` and `canReopen` say what the caller can do now.
+Addresses of files are signed and work for 20 minutes at most. `canCompose`, `canCancel`, `canApprove`, `canRender`, `canReopen` and `canPrint` say what the caller can do now.
 
-`status` is `draft`, `composing`, `review`, `approved`, `rendered`, `queued_for_print`, `printing`, `shipped`, `delivered`, `failed` or `cancelled`; printing and delivery are Sprint 8. `failure` is `unavailable` (trying again may help) or `invalid` (the pages did not pass the checks).
+`status` is `draft`, `composing`, `review`, `approved`, `rendered`, `queued_for_print`, `printing`, `shipped`, `delivered`, `failed` or `cancelled`; from `queued_for_print` on it says how far the furthest printed copy is. `failure` is `unavailable` (trying again may help) or `invalid` (the pages did not pass the checks).
 
 Issues have a `severity`. An `error` blocks approval: `photo_missing`, `text_outside_safe_area`, `text_overflow`. A `warning` is for a person to judge: `photo_low_resolution` (below 150 dpi on paper, with the `dpi`), `not_translated` and `unsupported_characters`.
 
 ## Print and delivery
-- `POST /editions/{editionId}/print-orders` `{productionMode:"in_house"|"external",providerCode?}`
-- `GET /print-orders/{orderId}`
-- `POST /print-orders/{orderId}/retry` (admin-only, idempotent)
-- `POST /webhooks/print/{providerCode}` (signature verification required)
-- `GET /recipients/{recipientId}/shipments`
+An order is one parcel: one edition, for one recipient, in some copies. See ADR-036.
+
+An editor and an admin order and cancel (`editions:manage`). Everyone in the family sees how far an order is; `address` is null for a contributor and a reader.
+
+- `GET /editions/{editionId}/print-options` -> who can get a copy, with the address it would go to. `address` is null when there is none yet, and `openOrderId` names an order that is still on its way.
+- `POST /editions/{editionId}/print-orders` `{recipientId?,copies?,notify?}` -> 201. Needs an `Idempotency-Key` header of 16 to 100 letters, digits, `-` or `_`: the same key with the same wishes gives the same order, and with other wishes 409. By default one copy for the recipient of the edition. 409 when the edition is not ready, when there is no address, or when a copy for this recipient is already on its way. At most 30 times an hour per person.
+- `GET /families/{familyId}/print-orders?editionId=&recipientId=&cursor=&limit=` -> newest first
+- `GET /print-orders/{printOrderId}`
+- `PATCH /print-orders/{printOrderId}` `{notify}`, by who ordered only
+- `POST /print-orders/{printOrderId}/cancel` -> 200, until someone starts: while it waits or has failed, and with our own printer also before printing starts. Asking again is fine.
+
+`status` goes forward only: `queued`, `submitted`, `printing`, `printed`, `shipped`, `delivered`. An order can also be `failed`, until somebody of the company looks at it, or `cancelled`. `address` is the address at the moment of ordering and never changes. Who ordered gets an e-mail when it is `shipped` and when it is `delivered`, unless `notify` is false.
+
+`POST /webhooks/print/{providerCode}` is for a printing house outside, now only `external`. The body is `{id,reference,status,tracking?}`. The header `x-print-signature` is `t=<seconds>,v1=<HMAC-SHA256 of "<seconds>.<body>">`, made with `PRINT_WEBHOOK_SECRET`. A message that is not signed, or more than five minutes old, gets 401. Each `id` counts once, and everything that is understood gets 204, also when it changes nothing.
 
 ## Subscriptions, payments and gifts
 - `GET /subscription-plans`
@@ -209,10 +218,15 @@ Issues have a `severity`. An `error` blocks approval: `photo_missing`, `text_out
 ## Admin
 - `GET /admin/overview`
 - `GET /admin/editions?status=`
-- `GET /admin/print-orders?status=`
-- `POST /admin/print-orders/{orderId}/assign`
 - `GET /admin/audit-logs`
-All admin routes require explicit platform role and are audited.
+
+The production board is for an owner, admin or editor of the tenant of type `platform`, which only the database can make. To everybody else these routes are 404. Every change, and every opened package, is in the audit log of the family's account.
+- `GET /admin/print-orders?group=&provider=&cursor=&limit=` -> newest first, with `counts` per group: `to_print`, `printing`, `printed`, `shipped`, `delivered`, `failed`. An order shows its number, city and pages, and no names, titles or streets.
+- `GET /admin/print-orders/{orderId}`
+- `GET /admin/print-orders/{orderId}/package` -> `{url}` of a ZIP with the pages and the address, for our own printer
+- `POST /admin/print-orders/{orderId}/progress` `{status,carrier?,trackingCode?,trackingUrl?}`, for our own printer. Saying the same twice is fine, going back is 409.
+- `POST /admin/print-orders/{orderId}/retry` -> 200. Takes a `failed` order up again. Asking twice gives one parcel.
+- `POST /admin/print-orders/{orderId}/assign` `{provider}` -> 200. Another printer takes over, until someone starts.
 
 ## API conventions
 - Pagination: opaque cursor + limit (default 25, max 100).

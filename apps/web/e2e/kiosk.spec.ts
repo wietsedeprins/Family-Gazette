@@ -111,6 +111,8 @@ test('a proof that is out of date has to be made again first', async ({ page }) 
   await page.goto(`${family}/berichten/${messages[0]}/aanpassen`);
   await page.getByRole('textbox', { name: 'Je bericht' }).fill('Oostende gehaald, en terug.');
   await button(page, 'Bewaar dit bericht').click();
+  // The words are in the form as well, so only leaving it says that they were kept.
+  await expect(page).not.toHaveURL(/aanpassen/);
   await expect(page.getByText('Oostende gehaald, en terug.')).toBeVisible();
   await page.goto(proof);
   await expect(page.getByText(/Een bericht veranderde/)).toBeVisible();

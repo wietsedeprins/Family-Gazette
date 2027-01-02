@@ -2,11 +2,12 @@ import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/comm
 import { type ApiEnv, loadApiEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
 import {
+  createEmailProvider,
+  createPrintProviders,
   type EmailProvider,
-  MockEmailProvider,
   type ObjectStorage,
+  type PrintProviders,
   S3ObjectStorage,
-  SmtpEmailProvider,
 } from '@fgos/integrations';
 import { Redis } from 'ioredis';
 
@@ -15,6 +16,7 @@ export const DATABASE = Symbol('DATABASE');
 export const REDIS = Symbol('REDIS');
 export const EMAIL = Symbol('EMAIL');
 export const STORAGE = Symbol('STORAGE');
+export const PRINTERS = Symbol('PRINTERS');
 
 @Global()
 @Module({
@@ -38,24 +40,21 @@ export const STORAGE = Symbol('STORAGE');
     {
       provide: EMAIL,
       inject: [ENV],
-      useFactory: (env: ApiEnv): EmailProvider =>
-        env.EMAIL_PROVIDER === 'mock'
-          ? new MockEmailProvider()
-          : new SmtpEmailProvider({
-              host: env.SMTP_HOST,
-              port: env.SMTP_PORT,
-              user: env.SMTP_USER,
-              password: env.SMTP_PASSWORD,
-              from: env.SMTP_FROM,
-            }),
+      useFactory: (env: ApiEnv): EmailProvider => createEmailProvider(env),
     },
     {
       provide: STORAGE,
       inject: [ENV],
       useFactory: (env: ApiEnv): ObjectStorage => S3ObjectStorage.fromEnv(env),
     },
+    {
+      provide: PRINTERS,
+      inject: [ENV, STORAGE],
+      useFactory: (env: ApiEnv, storage: ObjectStorage): PrintProviders =>
+        createPrintProviders(env, storage),
+    },
   ],
-  exports: [ENV, DATABASE, REDIS, EMAIL, STORAGE],
+  exports: [ENV, DATABASE, REDIS, EMAIL, STORAGE, PRINTERS],
 })
 export class InfrastructureModule implements OnApplicationShutdown {
   constructor(

@@ -67,16 +67,49 @@ const assistanceSchema = z.object({
 });
 
 const publicationSchema = z.object({
-  // Whose sizes and margins the pages follow. mock and in_house both only make files.
-  PRINT_PROVIDER: z.enum(['mock', 'in_house']).default('mock'),
+  // Who gets a new order, and whose sizes and margins the pages follow.
+  PRINT_PROVIDER: z.enum(['mock', 'in_house', 'external']).default('mock'),
   // A Chromium of the system. Without it the one that `pnpm browser:install` downloads is used.
   PDF_BROWSER_PATH: z.string().min(1).optional(),
+});
+
+/** An empty line in `.env` means the same as no line. */
+const filled = <T extends z.ZodType>(value: T) =>
+  z.preprocess((text) => (text === '' ? undefined : text), value.optional());
+
+/** The printing house outside, for as long as there is one. */
+const printApiSchema = z
+  .object({
+    PRINT_API_URL: filled(z.url({ protocol: /^https?$/ })),
+    PRINT_API_KEY: filled(z.string().min(16)),
+    // Signs the messages in which the printer tells how far an order is.
+    PRINT_WEBHOOK_SECRET: filled(z.string().min(32)),
+  })
+  .refine(
+    ({ PRINT_API_URL, PRINT_API_KEY, PRINT_WEBHOOK_SECRET }) =>
+      new Set([!PRINT_API_URL, !PRINT_API_KEY, !PRINT_WEBHOOK_SECRET]).size === 1,
+    {
+      path: ['PRINT_API_URL'],
+      message: 'needs PRINT_API_KEY and PRINT_WEBHOOK_SECRET, and they need it',
+    },
+  );
+
+const emailSchema = z.object({
+  // mock keeps mail in memory; mailpit and smtp both speak SMTP.
+  EMAIL_PROVIDER: z.enum(['mock', 'mailpit', 'smtp']).default('mock'),
+  SMTP_HOST: z.string().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
 });
 
 export type WorkerEnv = Env &
   StorageEnv &
   z.infer<typeof assistanceSchema> &
-  z.infer<typeof publicationSchema>;
+  z.infer<typeof publicationSchema> &
+  z.infer<typeof printApiSchema> &
+  z.infer<typeof emailSchema>;
 
 /** 'default=10,plus=30': photos per message for each plan code. */
 const imageLimits = z
@@ -100,13 +133,6 @@ const apiSchema = z.object({
   REFRESH_TOKEN_TTL: duration.default(30 * 24 * 60 * 60),
   // Number of reverse proxies in front of the API. Rate limits count per client address.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
-  // mock keeps mail in memory; mailpit and smtp both speak SMTP.
-  EMAIL_PROVIDER: z.enum(['mock', 'mailpit', 'smtp']).default('mock'),
-  SMTP_HOST: z.string().min(1).default('localhost'),
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
-  SMTP_USER: z.string().default(''),
-  SMTP_PASSWORD: z.string().default(''),
-  SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
   IMAGES_PER_MESSAGE: imageLimits.default(new Map([['default', 10]])),
 });
 
@@ -119,13 +145,15 @@ export function loadEnv(source: Source = process.env): Env {
   return parse(schema, source);
 }
 
-/** Adds the file storage, the providers of translations and suggestions, and what makes the pages. */
+/** Adds the file storage, mail, the providers of texts, and what makes and prints the pages. */
 export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
   const env = {
     ...loadEnv(source),
     ...parse(storageSchema, source),
     ...parse(assistanceSchema, source),
     ...parse(publicationSchema, source),
+    ...parse(printApiSchema, source),
+    ...parse(emailSchema, source),
   };
   if (env.NODE_ENV === 'production' && env.S3_SECRET_KEY.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('S3_SECRET_KEY: uses the local-only secret in production');
@@ -135,6 +163,18 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
       throw new Error(`${name}: mock makes no real texts; use none until there is a provider`);
     }
   }
+  if (env.PRINT_PROVIDER === 'external' && !env.PRINT_API_URL) {
+    throw new Error('PRINT_API_URL: is needed when PRINT_PROVIDER is external');
+  }
+  if (env.NODE_ENV === 'production' && env.PRINT_PROVIDER === 'mock') {
+    throw new Error('PRINT_PROVIDER: mock prints nothing; use in_house or external');
+  }
+  if (env.NODE_ENV === 'production' && env.PRINT_API_URL?.startsWith('http:')) {
+    throw new Error('PRINT_API_URL: must be https in production, because it receives addresses');
+  }
+  if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER !== 'smtp') {
+    throw new Error('EMAIL_PROVIDER: must be smtp in production, or no mail arrives');
+  }
   return env;
 }
 
@@ -143,9 +183,6 @@ export function loadApiEnv(source: Source = process.env): ApiEnv {
   const env = { ...loadWorkerEnv(source), ...parse(apiSchema, source) };
   if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('JWT_ACCESS_SECRET: uses the local-only secret in production');
-  }
-  if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER !== 'smtp') {
-    throw new Error('EMAIL_PROVIDER: must be smtp in production, or no invitation arrives');
   }
   return env;
 }
