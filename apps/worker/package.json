@@ -16,9 +16,15 @@
     "@fgos/database": "workspace:*",
     "@fgos/domain": "workspace:*",
     "@fgos/integrations": "workspace:*",
+    "@fgos/publication": "workspace:*",
+    "@fontsource/caprasimo": "6.0.0",
+    "@fontsource/noto-emoji": "6.0.0",
+    "@fontsource/nunito-sans": "6.0.2",
     "bullmq": "^6.9.13",
     "heic-decode": "^2.1.0",
     "ioredis": "catalog:",
+    "pdf-lib": "1.17.1",
+    "playwright-core": "1.63.0",
     "sharp": "^0.35.6"
   },
   "devDependencies": {

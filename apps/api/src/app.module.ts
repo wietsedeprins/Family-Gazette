@@ -43,6 +43,10 @@ import { ResidentController } from './organizations/resident.controller.js';
 import { ResidentService } from './organizations/resident.service.js';
 import { StaffController } from './organizations/staff.controller.js';
 import { StaffService } from './organizations/staff.service.js';
+import { EditionComposer } from './publication/edition-composer.js';
+import { EditionController } from './publication/edition.controller.js';
+import { EditionService } from './publication/edition.service.js';
+import { PublicationQueue } from './publication/publication-queue.js';
 import { InvitationService } from './tenancy/invitation.service.js';
 import { MembershipService } from './tenancy/membership.service.js';
 import { TenancyController } from './tenancy/tenancy.controller.js';
@@ -94,8 +98,16 @@ class ContentModule {}
   imports: [CommonModule, FamiliesModule, ContentModule],
   controllers: [TranslationController, LayoutController],
   providers: [TranslationService, LayoutService, AssistanceQueue],
+  exports: [LayoutService],
 })
 class AssistanceModule {}
+
+@Module({
+  imports: [CommonModule, FamiliesModule, AssistanceModule],
+  controllers: [EditionController],
+  providers: [EditionService, EditionComposer, PublicationQueue],
+})
+class PublicationModule {}
 
 @Module({
   imports: [CommonModule, FamiliesModule, ContentModule],
@@ -132,6 +144,7 @@ class OrganizationsModule {}
     FamiliesModule,
     ContentModule,
     AssistanceModule,
+    PublicationModule,
     ChatModule,
     OrganizationsModule,
   ],

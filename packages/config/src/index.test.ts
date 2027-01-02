@@ -76,6 +76,13 @@ describe('providers of translations and suggestions', () => {
   });
 });
 
+it('takes the print sizes of a known provider only', () => {
+  const env = { ...valid, ...storage };
+  expect(loadWorkerEnv(env).PRINT_PROVIDER).toBe('mock');
+  expect(loadWorkerEnv({ ...env, PRINT_PROVIDER: 'in_house' }).PRINT_PROVIDER).toBe('in_house');
+  expect(() => loadWorkerEnv({ ...env, PRINT_PROVIDER: 'onbekend' })).toThrow(/PRINT_PROVIDER/);
+});
+
 describe('loadApiEnv', () => {
   const noMocks = { TRANSLATION_PROVIDER: 'none', AI_PROVIDER: 'none' };
 

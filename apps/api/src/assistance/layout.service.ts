@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   type LatestLayoutRun,
+  type LayoutProposal,
   layoutProposalSchema,
   type LayoutRun,
   type RequestLayout,
@@ -9,7 +10,9 @@ import type { Prisma, PrismaClient } from '@fgos/database';
 import { isQuote, sameLanguage } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
 import { RateLimiter } from '../common/rate-limiter.js';
+import { messagesInPeriod } from '../content/messages-in-period.js';
 import { assertOpen, type FamilyAccess } from '../families/family-member.service.js';
+import { findGazetteRecipient } from '../families/gazette-recipient.js';
 import { DATABASE } from '../infrastructure.js';
 import { AssistanceQueue } from './assistance-queue.js';
 
@@ -20,6 +23,14 @@ const withSuggestions = {
   suggestions: { orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.LayoutRunInclude;
 type RunRow = Prisma.LayoutRunGetPayload<{ include: typeof withSuggestions }>;
+
+interface GazetteKey {
+  familyId: string;
+  recipientId: string;
+  locale: string;
+  periodStart: Date;
+  periodEnd: Date;
+}
 
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -38,9 +49,9 @@ export class LayoutService {
     assertOpen(actor);
     await this.limiter.consume(requestLimit, actor.userId);
     const { familyId, tenantId, userId } = actor;
-    const recipient = await this.findRecipient(actor, recipientId);
+    const recipient = await findGazetteRecipient(this.database, actor, recipientId);
     const period = { periodStart: new Date(periodStart), periodEnd: new Date(periodEnd) };
-    const messages = await this.messagesIn(this.database, familyId, period);
+    const messages = await messagesInPeriod(this.database, familyId, period, maxMessages + 1);
     if (messages.length === 0) throw new ConflictException('There are no messages in this period.');
     if (messages.length > maxMessages) {
       throw new ConflictException(`A period holds at most ${maxMessages} messages.`);
@@ -73,13 +84,29 @@ export class LayoutService {
   }
 
   async latest(actor: FamilyAccess, recipientId: string): Promise<LatestLayoutRun> {
-    await this.findRecipient(actor, recipientId);
+    await findGazetteRecipient(this.database, actor, recipientId);
     const run = await this.database.layoutRun.findFirst({
       where: { recipientId, familyId: actor.familyId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: withSuggestions,
     });
     return { run: run && (await this.toRun(this.database, run)) };
+  }
+
+  /** What someone accepted for these messages. Nothing when they changed since. */
+  async acceptedFor(
+    tx: Prisma.TransactionClient,
+    { familyId, recipientId, locale, periodStart, periodEnd }: GazetteKey,
+  ): Promise<LayoutProposal[]> {
+    const run = await tx.layoutRun.findFirst({
+      where: { familyId, recipientId, periodStart, periodEnd, locale, status: 'ready' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: withSuggestions,
+    });
+    if (!run || (await this.isOutdated(tx, run))) return [];
+    return run.suggestions
+      .filter(({ status }) => status === 'accepted')
+      .map(({ proposal }) => layoutProposalSchema.parse(proposal));
   }
 
   /** Only a person decides, one suggestion at a time. Nothing in a message ever changes. */
@@ -149,38 +176,8 @@ export class LayoutService {
     }
   }
 
-  /** A recipient of the family itself, or a resident the family agreed to write to. */
-  private async findRecipient({ familyId }: FamilyAccess, id: string) {
-    const recipient = await this.database.recipient.findFirst({
-      where: {
-        id,
-        status: { not: 'archived' },
-        OR: [{ familyId }, { residentFamilyLinks: { some: { familyId, status: 'active' } } }],
-      },
-      select: { preferredLocale: true },
-    });
-    if (!recipient) throw new NotFoundException('Not found.');
-    return recipient;
-  }
-
-  /** Oldest first. A day starts when it starts for the family. */
-  private messagesIn(
-    database: Prisma.TransactionClient,
-    familyId: string,
-    { periodStart, periodEnd }: { periodStart: Date; periodEnd: Date },
-  ): Promise<{ id: string; updated_at: Date }[]> {
-    return database.$queryRaw`
-      SELECT m.id, m.updated_at
-      FROM messages m JOIN families f ON f.id = m.family_id
-      WHERE m.family_id = ${familyId}::uuid AND m.status = 'submitted'
-        AND m.submitted_at >= (${toDay(periodStart)}::date::timestamp AT TIME ZONE f.timezone)
-        AND m.submitted_at < ((${toDay(periodEnd)}::date + 1)::timestamp AT TIME ZONE f.timezone)
-      ORDER BY m.submitted_at, m.id
-      LIMIT ${maxMessages + 1}`;
-  }
-
   private async isOutdated(database: Prisma.TransactionClient, run: RunRow): Promise<boolean> {
-    const current = await this.messagesIn(database, run.familyId, run);
+    const current = await messagesInPeriod(database, run.familyId, run, maxMessages + 1);
     return (
       current.length !== run.messageIds.length ||
       current.some(

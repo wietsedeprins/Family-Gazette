@@ -126,3 +126,22 @@ Every text is an enamel street sign on a wall. Blue with four screws is what som
 Two ways lead to the signs. "Krant klaarmaken" at a house is for whoever composes the gazette and adds the layout. "Vertalingen" at the washing line is for everyone who reads along, because an author may translate and approve their own message without seeing any address.
 
 The preview shows photos and the headline, and lines instead of words, so nobody takes it for the final page. A page that waits for the worker asks again after one second and then ever more slowly, up to fifteen seconds.
+
+## ADR-032: Every version of an edition is a row
+Composing copies everything an edition says into `content_snapshot`: the texts, the approved translations, the names, the sizes of the photos and the accepted layout suggestions. The worker adds `layout_snapshot`, with the place of every line and photo. A trigger refuses any later change to either. Composing again, or reopening after approval, therefore makes a new row with the next `version` in the same `series_id`, and `cancelled` marks the one it replaces. What was delivered stays `delivered`.
+
+One recipient has at most one open edition of a type for the same days; an index guarantees it. Each recipient gets an edition of their own, because language, name and translations differ.
+
+A message is frozen while an approved edition holds it. Before approval a change is allowed, and then the edition has to be composed again before anybody can approve it. Photos of an edition are in `edition_media`, so the hourly clean-up leaves them alone.
+
+## ADR-033: Our own engine decides the layout, the browser only draws
+`packages/publication` measures text with the widths from the font files and puts every line on a place in millimetres. The same content, template and print specification always give the same pages, on every computer. A browser that breaks lines itself would give other pages after an update. Templates are code with a name and a version, which an edition remembers; changing a measure means a new version. The table `publication_templates` stays empty until accounts can have templates of their own.
+
+The worker draws the pages in Chromium through Playwright: one browser per edition, no scripts of the page, no network. It gets only our fonts and the photos of that edition. Text is always escaped. pdf-lib then writes the trim and bleed boxes and checks the number of pages, their size and the fonts.
+
+The digital edition is the approved preview, byte for byte. The print file shows the same pages with bleed and photos at 300 dpi. Each file is stored once, with its SHA-256 and a report, under a key of its own per attempt. The colours are sRGB and no file is checked against PDF/X, so the report says `pdfStandard: null`.
+
+Sizes and margins come from `printSpecFor(provider, type)`, chosen with `PRINT_PROVIDER`. They are placeholders until a print partner supplies its own.
+
+## ADR-034: The worker has an image of its own
+It needs Chromium in the version that belongs to `playwright-core`, so it starts from the Playwright image of Microsoft. That image is large, and the API stays small without it. Outside Docker, `pnpm browser:install` downloads the same browser. Publication has a queue of its own that makes one edition at a time, so a large yearbook does not hold up photos or translations.

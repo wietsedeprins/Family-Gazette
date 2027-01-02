@@ -38,6 +38,13 @@
 - A translation sends the text of one message. Layout help sends texts and the sizes of photos, without names, and never a photo.
 - `provider_calls` and the audit log hold ids, costs and outcomes, never words.
 
+## Editions
+- Files are private and only reachable through a signed address, given after the membership is checked. No address goes into a log.
+- What a family wrote is untrusted in the worker too: it is escaped, and the browser that draws it runs no scripts and has no network. It starts without the sandbox of Chromium, so the worker container is the boundary: do not give it more access than it needs.
+- The audit log records creating, composing, approving, cancelling and reopening, with ids only.
+- A snapshot holds names and texts. Deleting a family deletes its editions; the files in the storage still need the deletion workflow of a later sprint.
+- A care organization does not see the editions that a family makes for a resident.
+
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.
 

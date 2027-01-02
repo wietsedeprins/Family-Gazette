@@ -17,6 +17,7 @@
     "test:e2e": "turbo run test:e2e",
     "db:migrate": "turbo run db:migrate --filter=@fgos/database",
     "db:seed": "turbo run db:seed --filter=@fgos/database",
+    "browser:install": "pnpm --filter @fgos/worker exec playwright-core install chromium",
     "infra:up": "docker compose up -d --wait postgres redis storage mailpit",
     "infra:down": "docker compose down"
   },

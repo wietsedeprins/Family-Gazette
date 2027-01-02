@@ -7,6 +7,7 @@ export * from './chat-feed.js';
 export * from './chat-forms.js';
 export * from './content.js';
 export * from './content-forms.js';
+export * from './editions.js';
 export * from './families.js';
 export * from './forms.js';
 export * from './identity.js';

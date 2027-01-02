@@ -1,10 +1,9 @@
-# Shared by the API and the worker; docker-compose.yml overrides the command for the worker.
 FROM node:22-alpine
 WORKDIR /workspace
 RUN corepack enable
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@fgos/api..." --filter "@fgos/worker..." --filter family-gazette-os
-RUN pnpm turbo run build --filter=@fgos/api --filter=@fgos/worker
+RUN pnpm install --frozen-lockfile --filter "@fgos/api..." --filter family-gazette-os
+RUN pnpm turbo run build --filter=@fgos/api
 USER node
 EXPOSE 3001
 CMD ["node", "apps/api/dist/main.js"]

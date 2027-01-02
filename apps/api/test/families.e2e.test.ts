@@ -428,7 +428,12 @@ describe('recipients', () => {
         periodStart: new Date('2026-12-01'),
         periodEnd: new Date('2026-12-31'),
         status: 'delivered',
+        createdBy: admin.user.id,
+        composedAt: new Date(),
+        approvedAt: new Date(),
+        approvedBy: admin.user.id,
         contentSnapshot: { title: 'De tulpen zijn er weer' },
+        layoutSnapshot: { pages: [] },
       },
     });
     const token = admin.accessToken;

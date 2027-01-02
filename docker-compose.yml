@@ -92,10 +92,11 @@ services:
   worker:
     build:
       context: .
-      dockerfile: infra/Dockerfile.api
+      dockerfile: infra/Dockerfile.worker
     container_name: fgos-worker
     profiles: ['app']
-    command: ['pnpm', '--filter', '@fgos/worker', 'start:prod']
+    # What Chromium shares between its processes does not fit in the 64 MB that Docker gives.
+    shm_size: 1gb
     env_file: .env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-familygazette}:${POSTGRES_PASSWORD:-local_only_change_me}@postgres:5432/${POSTGRES_DB:-familygazette}

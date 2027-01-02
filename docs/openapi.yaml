@@ -279,6 +279,90 @@ components:
       required: [run]
       properties:
         run: { oneOf: [{ $ref: "#/components/schemas/LayoutRun" }, { type: "null" }] }
+    CreateEdition:
+      type: object
+      required: [recipientId, publicationType, periodStart, periodEnd]
+      properties:
+        recipientId: { type: string, format: uuid }
+        publicationType: { type: string, enum: [gazette, yearbook, special] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        locale: { type: string }
+        title: { type: string, minLength: 1, maxLength: 60 }
+        grouping: { type: string, enum: [month, topic], default: month }
+    ComposeEdition:
+      type: object
+      properties:
+        title: { type: [string, "null"], minLength: 1, maxLength: 60 }
+        grouping: { type: string, enum: [month, topic] }
+    ApproveEdition:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt: { type: string, format: date-time }
+    EditionIssue:
+      type: object
+      required: [code, severity, page, messageId, mediaId, dpi]
+      properties:
+        code: { type: string, enum: [photo_missing, photo_low_resolution, text_outside_safe_area, text_overflow, not_translated, unsupported_characters] }
+        severity: { type: string, enum: [warning, error] }
+        page: { type: integer }
+        messageId: { type: [string, "null"], format: uuid }
+        mediaId: { type: [string, "null"], format: uuid }
+        dpi: { type: [integer, "null"] }
+    Edition:
+      type: object
+      required: [id, familyId, recipient, publicationType, periodStart, periodEnd, locale, title, grouping, version, status, failure, messageCount, pageCount, coverUrl, composedAt, approvedAt, createdAt, updatedAt, canCompose, canCancel, canApprove, canRender, canReopen]
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: string, format: uuid }
+        recipient: { type: object, required: [id, displayName], properties: { id: { type: string, format: uuid }, displayName: { type: string } } }
+        publicationType: { type: string, enum: [gazette, yearbook, special] }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        locale: { type: string }
+        title: { type: [string, "null"] }
+        grouping: { type: string, enum: [month, topic] }
+        version: { type: integer }
+        status: { type: string, enum: [draft, composing, review, approved, rendered, queued_for_print, printing, shipped, delivered, failed, cancelled] }
+        failure: { type: [string, "null"], enum: [unavailable, invalid, null] }
+        messageCount: { type: integer }
+        pageCount: { type: [integer, "null"] }
+        coverUrl: { type: [string, "null"], format: uri }
+        composedAt: { type: [string, "null"], format: date-time }
+        approvedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        canCompose: { type: boolean }
+        canCancel: { type: boolean }
+        canApprove: { type: boolean }
+        canRender: { type: boolean }
+        canReopen: { type: boolean }
+    EditionDetail:
+      allOf:
+        - { $ref: "#/components/schemas/Edition" }
+        - { type: object, required: [issues, outdated, newMessageCount], properties: { issues: { type: array, items: { $ref: "#/components/schemas/EditionIssue" } }, outdated: { type: boolean }, newMessageCount: { type: integer } } }
+    EditionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Edition" } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    EditionPreview:
+      type: object
+      required: [url, pages]
+      properties:
+        url: { type: string, format: uri }
+        pages: { type: array, items: { type: object, required: [number, url], properties: { number: { type: integer }, url: { type: string, format: uri } } } }
+    DigitalEdition:
+      type: object
+      required: [url, pageCount, sizeBytes, checksumSha256, pages]
+      properties:
+        url: { type: string, format: uri }
+        pageCount: { type: integer }
+        sizeBytes: { type: integer }
+        checksumSha256: { type: string }
+        pages: { type: array, items: { type: object, required: [number, url], properties: { number: { type: integer }, url: { type: string, format: uri } } } }
     ContentLimits:
       type: object
       required: [imagesPerMessage, maxUploadBytes, mimeTypes]
@@ -2171,6 +2255,165 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LayoutRun" }
         "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /families/{familyId}/editions:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The latest version of each edition
+      parameters:
+        - { name: recipientId, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: The latest version of each edition
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionPage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Start an edition for one recipient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateEdition" }
+      responses:
+        "201":
+          description: Start an edition for one recipient
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One edition with what was found in it
+      responses:
+        "200":
+          description: One edition with what was found in it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /editions/{editionId}/compose:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Copy the messages and make the pages
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComposeEdition" }
+      responses:
+        "202":
+          description: Copy the messages and make the pages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+  /editions/{editionId}/approve:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Approve the pages and make the files
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApproveEdition" }
+      responses:
+        "202":
+          description: Approve the pages and make the files
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/render:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Try again to make the files
+      responses:
+        "202":
+          description: Try again to make the files
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+  /editions/{editionId}/cancel:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Stop an edition that is not approved
+      responses:
+        "200":
+          description: Stop an edition that is not approved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/reopen:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Start a correction as a new version
+      responses:
+        "201":
+          description: Start a correction as a new version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/preview:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Short-lived addresses of the pages
+      responses:
+        "200":
+          description: Short-lived addresses of the pages
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionPreview" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/digital:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Short-lived addresses of the finished edition
+      responses:
+        "200":
+          description: Short-lived addresses of the finished edition
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DigitalEdition" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
   /families/{familyId}/chat/rooms:

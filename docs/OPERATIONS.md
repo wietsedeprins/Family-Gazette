@@ -38,5 +38,24 @@ The worker has to run, or the work stays on `queued`. The mock translates by put
 
 What it costs, by account: `SELECT tenant_id, purpose, outcome, count(*), sum(cost_micros) / 1e6 AS euro FROM provider_calls WHERE started_at >= date_trunc('month', now()) GROUP BY 1, 2, 3;`
 
+## Gazettes and yearbooks
+The worker has to run, and needs Chromium once: `pnpm browser:install`. Without it the worker warns when it starts, and an edition ends on `failed`.
+
+To make one by hand, with a token, a family id and the id of a recipient:
+
+```sh
+curl -X POST localhost:3001/api/v1/families/$FAMILY/editions -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"recipientId":"'$RECIPIENT'","publicationType":"gazette","periodStart":"2027-01-01","periodEnd":"2027-01-31"}'
+curl -X POST localhost:3001/api/v1/editions/$EDITION/compose -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{}'
+curl localhost:3001/api/v1/editions/$EDITION/preview -H "authorization: Bearer $TOKEN"
+```
+
+`node scripts/smoke-edition.mjs` does all of it with the demo family, up to the finished PDF.
+
+- `PRINT_PROVIDER`: whose page sizes, bleed and margins are used, `mock` or `in_house`. Both only make files.
+- `PDF_BROWSER_PATH`: another Chromium than the downloaded one.
+- A gazette takes a second or two, a yearbook of 300 messages about twenty seconds. One worker makes one edition at a time; start more workers for more.
+- Work that takes too long or gets lost ends on `failed` and can be asked again. The worker looks for it every hour.
+
 ## Production guidance
 Do not deploy the local compose file unchanged. Use managed PostgreSQL, private S3 storage, managed Redis, secret manager, TLS ingress, separate worker scaling, database backups, object versioning, alerting, and EU-region providers. Use a real print partner only after validating their API, print specification, service-level agreement, data-processing terms and webhook security.

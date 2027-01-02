@@ -14,12 +14,7 @@ import type {
   UpdateMessageRequest,
 } from '@fgos/contracts';
 import { isUniqueViolation, type Prisma, type PrismaClient } from '@fgos/database';
-import {
-  editableEditionStatuses,
-  messageRights,
-  type MessageStatus,
-  type MessageType,
-} from '@fgos/domain';
+import { messageRights, type MessageStatus, type MessageType } from '@fgos/domain';
 import { recordAudit } from '../common/audit.js';
 import { assertOpen, type FamilyAccess } from '../families/family-member.service.js';
 import { assertCurrent } from '../families/family.service.js';
@@ -43,9 +38,9 @@ const fields = {
     orderBy: { sortOrder: 'asc' },
     select: { mediaAssets: { select: mediaFields } },
   },
-  /** At most one row: whether an edition that can no longer change holds this message. */
+  /** At most one row: whether an edition that was approved, and not reopened, holds this message. */
   editionMessages: {
-    where: { editions: { status: { notIn: [...editableEditionStatuses] } } },
+    where: { editions: { approvedAt: { not: null }, status: { not: 'cancelled' } } },
     select: { editionId: true },
     take: 1,
   },

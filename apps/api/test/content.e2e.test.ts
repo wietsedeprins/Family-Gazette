@@ -85,6 +85,7 @@ async function publish(message: Message, tenantId: string, status: string) {
     data: { tenantId, familyId, displayName: 'Oma', deliveryMode: 'digital' },
   });
   const day = new Date('2027-01-01');
+  const { createdBy } = await api.database.family.findUniqueOrThrow({ where: { id: familyId } });
   return api.database.edition.create({
     data: {
       tenantId,
@@ -94,7 +95,11 @@ async function publish(message: Message, tenantId: string, status: string) {
       periodStart: day,
       periodEnd: day,
       status,
+      createdBy,
+      composedAt: new Date(),
       contentSnapshot: { messages: [{ body: message.body }] },
+      layoutSnapshot: { pages: [] },
+      ...(status !== 'review' && { approvedAt: new Date(), approvedBy: createdBy }),
       editionMessages: { create: { messageId: message.id } },
     },
   });
@@ -387,6 +392,13 @@ describe('messages', () => {
     expect(await api.database.edition.findUnique({ where: { id: edition.id } })).toMatchObject({
       contentSnapshot: { messages: [{ body: 'Gedrukt' }] },
     });
+
+    // Withdrawn for a correction, so the words are open again.
+    await api.database.edition.update({
+      where: { id: edition.id },
+      data: { status: 'cancelled' },
+    });
+    expect((await call(lotte, 'GET', `/messages/${id}`)).json<Message>().canEdit).toBe(true);
   });
 
   it('cannot be written in an archived family', async () => {

@@ -122,7 +122,7 @@ Only members of the family reach these; everyone else gets 404. A reader (`reade
 - `POST /messages/{messageId}/archive` and `/restore`, by the author, an editor or an admin
 - `DELETE /messages/{messageId}`, by the author or an admin. A soft delete.
 
-Once an edition with the message is being made, editing and deleting answer 409. Archiving still works and changes nothing in that edition.
+Once an edition with the message is approved, editing and deleting answer 409, until an admin reopens that edition. Archiving still works and changes nothing in that edition.
 
 ## Translation and AI
 Nothing here ever changes a message, and nothing counts as approved before a person says so. See ADR-028 and ADR-029.
@@ -145,7 +145,7 @@ Layout suggestions, for an editor and an admin:
 - `GET /families/{familyId}/layout-suggestions?recipientId=` -> `{run}`, the latest for that recipient, or null. Each suggestion is a `template`, `grouping`, `crop` or `headline`.
 - `POST /layout-suggestions/{suggestionId}/accept` and `/reject` -> the run. 409 when the run is `outdated`, or when a headline no longer stands in the message or its approved translation.
 
-Accepting records a choice. Composing an edition with it is Sprint 7.
+Accepting records a choice. Composing an edition for the same recipient and the same days follows it, unless the run is `outdated` by then.
 
 ## Chat
 Every family has one room. Whoever is an active member of the family reaches it, and nobody else; a reader (`reader`) reads along. Membership is checked on every request, so someone who is removed is out at once. Care staff have no access, see ADR-025.
@@ -168,15 +168,26 @@ Moderation:
 - `PUT` and `DELETE /families/{familyId}/chat/blocked-members/{memberId}` -> 204 (family_admin). Someone who is blocked reads along but writes nothing. An admin cannot be blocked.
 
 ## Editions and digital gazette
-- `POST /families/{familyId}/editions` `{recipientId,publicationType,periodStart,periodEnd,locale,templateId?}`
-- `GET /families/{familyId}/editions`
-- `GET /editions/{editionId}`
-- `POST /editions/{editionId}/compose`
-- `POST /editions/{editionId}/render`
-- `POST /editions/{editionId}/approve`
-- `GET /editions/{editionId}/preview` -> signed URL
-- `GET /editions/{editionId}/digital` -> authenticated document access
-- `POST /editions/{editionId}/reopen` (admin-only, audited; create new version/snapshot)
+An edition is for one recipient, in one language, about a number of days. See ADR-032 for versions and ADR-033 for the files.
+
+Everyone in the family reads an edition once it is finished (`editions:read`); before that it answers 404 to a contributor or a reader. An editor and an admin make and approve editions (`editions:manage`). A resident of a care organization can be the recipient while the link with the family is active. The organization itself does not see the edition.
+
+- `POST /families/{familyId}/editions` `{recipientId,publicationType,periodStart,periodEnd,locale?,title?,grouping?}` -> 201, a `draft`. `publicationType` is `gazette`, `yearbook` or `special`. Both days included and at most a year. `grouping` (`month` or `topic`) makes the chapters of a yearbook. 409 when somebody is already making this one.
+- `GET /families/{familyId}/editions?recipientId=&cursor=&limit=` -> the latest version of each, last period first, with the front page in `coverUrl`
+- `GET /editions/{editionId}` -> also `issues`, `outdated` and `newMessageCount`
+- `POST /editions/{editionId}/compose` `{title?,grouping?}` -> 202. Copies the messages and lets the worker make the pages: `composing`, then `review`. When there are pages already, it makes the next version: **the answer has another `id`**, and the old version is `cancelled`. 409 when there are no messages. At most 60 times an hour per person.
+- `POST /editions/{editionId}/approve` `{updatedAt}` -> 202, `approved`, then `rendered` when the files are ready. 409 when the edition changed since it was read, when a message in it changed since (`outdated`), or when an issue is an `error`.
+- `POST /editions/{editionId}/render` -> 202. Tries again to make the files of an approved edition that is `failed`.
+- `POST /editions/{editionId}/cancel` -> 200, before approval only
+- `POST /editions/{editionId}/reopen` (family_admin, audited) -> 201, a `draft` of the next version. The old version is withdrawn, unless it was already `shipped` or `delivered`. 409 while it is being printed.
+- `GET /editions/{editionId}/preview` -> `{url,pages[{number,url}]}`, the PDF and a picture of each page, for who makes the edition
+- `GET /editions/{editionId}/digital` -> the same for the finished edition, with its size and SHA-256. 409 until it is ready.
+
+Addresses of files are signed and work for 20 minutes at most. `canCompose`, `canCancel`, `canApprove`, `canRender` and `canReopen` say what the caller can do now.
+
+`status` is `draft`, `composing`, `review`, `approved`, `rendered`, `queued_for_print`, `printing`, `shipped`, `delivered`, `failed` or `cancelled`; printing and delivery are Sprint 8. `failure` is `unavailable` (trying again may help) or `invalid` (the pages did not pass the checks).
+
+Issues have a `severity`. An `error` blocks approval: `photo_missing`, `text_outside_safe_area`, `text_overflow`. A `warning` is for a person to judge: `photo_low_resolution` (below 150 dpi on paper, with the `dpi`), `not_translated` and `unsupported_characters`.
 
 ## Print and delivery
 - `POST /editions/{editionId}/print-orders` `{productionMode:"in_house"|"external",providerCode?}`
