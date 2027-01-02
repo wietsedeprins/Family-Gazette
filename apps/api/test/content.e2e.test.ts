@@ -298,20 +298,21 @@ describe('messages', () => {
   });
 
   it('hold as many photos as the plan of the family allows', async () => {
-    const { lotte, familyId, tenantId } = await setUp();
+    const { lotte, familyId } = await setUp();
     const limits = async () =>
       (await call(lotte, 'GET', `/families/${familyId}/content-limits`)).json<ContentLimits>();
     expect((await limits()).imagesPerMessage).toBe(10);
     const photos = await Promise.all(Array.from({ length: 11 }, () => readyPhoto(lotte, familyId)));
     const body = { body: 'Veel zee', mediaIds: photos };
     const refused = await send(lotte, 'POST', `/families/${familyId}/messages`, body);
-    expect(refused.status).toBe(400);
+    expect(refused.status).toBe(402);
     expect(refused.text).toContain('at most 10 photos');
 
-    await api.database.subscription.create({
-      data: { tenantId, familyId, planCode: 'plus', status: 'active', billingInterval: 'month' },
+    await api.database.subscription.updateMany({
+      where: { familyId },
+      data: { planCode: 'hele-familie' },
     });
-    expect((await limits()).imagesPerMessage).toBe(12);
+    expect((await limits()).imagesPerMessage).toBe(20);
     expect((await write(lotte, familyId, body)).media).toHaveLength(11);
   });
 

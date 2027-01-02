@@ -25,7 +25,7 @@ The worker has to run, or a photo stays on `processing`. To follow one photo by 
 
 The local storage is SeaweedFS (ADR-008), and its bucket is made when it starts. Port 9000 is open to the local network, so that a phone can upload; the files still need a signed address. A photo that keeps failing ends on `failed` after the last retry, and `complete` tries it again. Every hour the worker removes uploads that were never finished or attached to a message within 24 hours.
 
-`IMAGES_PER_MESSAGE` sets the photos per message for each plan, for example `default=10,plus=20`.
+How many photos a message holds depends on the plan of the family; see `BILLING.md`.
 
 In production the bucket needs: no public access, CORS that allows `PUT` from the website with the `content-type` header, a lifecycle rule that deletes `uploads/` after 2 days as a safety net, and `S3_PUBLIC_ENDPOINT` only if browsers reach it at another address than the servers.
 
@@ -78,6 +78,22 @@ curl -X POST localhost:3001/api/v1/admin/print-orders/$ORDER/progress -H "author
 Orders on `failed` are the dead letters; `group=failed` lists them. `unavailable`: the printer did not answer, and may have the order, so trying again uses the same reference. `rejected`: the printer refused. `invalid`: our own file is missing or damaged. Look at the reason first, then `retry` or `assign`.
 
 In production the company itself needs a tenant of type `platform`, made in the database, with a membership for everyone at the board.
+
+## Plans, payments and presents
+See `BILLING.md` for the rules and for trying a payment. The worker has to run, or nothing renews, ends or is mailed. Every minute it asks about open payments, charges what is due, ends what is over, and sends the mail about it.
+
+- `PAYMENT_PROVIDER`: `mock` or `mollie`. Production refuses `mock`.
+- `MOLLIE_API_KEY`: keep it for as long as a Mollie payment is open or a subscription renews there, also after changing to another company.
+- `API_URL`: where Mollie sends its messages. https in production.
+- `GIFT_CODE_SECRET`: the same for the API and the worker. Changing it makes every code that is still out useless.
+- `PLANS_FILE`: other plans, prices and limits. The same for the API and the worker. In a container the file has to be mounted.
+- `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_VAT_NUMBER`: on every receipt.
+
+Look at these: `SELECT status, count(*) FROM subscriptions GROUP BY 1;` and payments that stay open, `SELECT id, provider, purpose, created_at FROM payments WHERE status = 'pending' AND created_at < now() - interval '14 days';`. The log names a payment by its id when the company could not be asked (`could not be checked`), or reports another amount (`PaymentMismatch`), which a person has to look at.
+
+A worker that was away for a month charges the periods that it missed one after the other, a minute apart. Move `current_period_end` first when that is not wanted.
+
+A family whose payment arrives after the family was deleted gets nothing: the payment is there without a family, and has to be given back at the payment company.
 
 ## Production guidance
 Do not deploy the local compose file unchanged. Use managed PostgreSQL, private S3 storage, managed Redis, secret manager, TLS ingress, separate worker scaling, database backups, object versioning, alerting, and EU-region providers. Use a real print partner only after validating their API, print specification, service-level agreement, data-processing terms and webhook security.

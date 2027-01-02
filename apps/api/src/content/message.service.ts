@@ -15,6 +15,7 @@ import type {
 } from '@fgos/contracts';
 import { isUniqueViolation, type Prisma, type PrismaClient } from '@fgos/database';
 import { messageRights, type MessageStatus, type MessageType } from '@fgos/domain';
+import { EntitlementService, planLimit } from '../billing/entitlement.service.js';
 import { recordAudit } from '../common/audit.js';
 import { assertOpen, type FamilyAccess } from '../families/family-member.service.js';
 import { assertCurrent } from '../families/family.service.js';
@@ -63,6 +64,7 @@ export class MessageService {
   constructor(
     @Inject(DATABASE) private readonly database: PrismaClient,
     @Inject(MediaService) private readonly media: MediaService,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {}
 
   /** Newest first. Submitting is what puts a message in the feed, so that moment counts. */
@@ -148,6 +150,7 @@ export class MessageService {
       this.assertEditable(actor, stored);
       if (stored.status !== 'draft') throw new ConflictException('This message is archived.');
       this.assertPhotosReady(stored);
+      await this.entitlements.assertMessage(tx, actor.familyId);
       const now = new Date();
       await tx.message.update({
         where: { id },
@@ -235,7 +238,7 @@ export class MessageService {
     const { imagesPerMessage } = await this.media.limits(actor);
     // A family that moved to a smaller plan can still take photos out of an older message.
     if (mediaIds.length > Math.max(imagesPerMessage, current)) {
-      throw new BadRequestException(`A message holds at most ${imagesPerMessage} photos.`);
+      throw planLimit(`A message holds at most ${imagesPerMessage} photos.`);
     }
     const usable = await tx.mediaAsset.count({
       where: {

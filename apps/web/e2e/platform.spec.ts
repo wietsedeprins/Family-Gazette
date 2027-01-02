@@ -117,6 +117,8 @@ test('an order that is taken back, and a stranger who finds nothing', async ({ p
   await fits(page);
   await page.getByLabel('Hoeveel exemplaren?').fill('99');
   await expect(page.getByLabel('Hoeveel exemplaren?')).toHaveValue('20');
+  // More than the plan of the family prints in a month.
+  await page.getByLabel('Hoeveel exemplaren?').fill('3');
   await button(page, 'Bestel de afdruk').click();
   await expect(now(page)).toContainText('Besteld');
   await page.getByText('Bestelling annuleren').click();

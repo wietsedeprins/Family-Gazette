@@ -1,7 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { password, register } from './visitor';
 
 const api = 'http://localhost:3001/api/v1';
+
+type Send = (path: string, data?: object) => Promise<object>;
+
+/** Pays for the largest plan, at the pretended payment company. */
+async function subscribe(send: Send, family: string) {
+  const wish = { planCode: 'hele-familie', interval: 'month' };
+  const { paymentId } = (await send(`${family}/subscription`, wish)) as { paymentId: string };
+  await send(`/mock-payments/mock_${paymentId}`, { outcome: 'paid' });
+}
 
 /** A family with a grandmother, and what Lotte hung on the line today. */
 export async function setUp(page: Page, bodies: string[], address?: object) {
@@ -13,12 +23,16 @@ export async function setUp(page: Page, bodies: string[], address?: object) {
   const family = new URL(page.url()).pathname;
   const login = await page.request.post(`${api}/auth/login`, { data: { email, password } });
   const { accessToken } = (await login.json()) as { accessToken: string };
-  const headers = { authorization: `Bearer ${accessToken}` };
   const send = async (path: string, data?: object) => {
+    const headers = {
+      authorization: `Bearer ${accessToken}`,
+      'idempotency-key': randomUUID(),
+    };
     const response = await page.request.post(`${api}${path}`, { headers, ...(data && { data }) });
     expect(response.ok(), path).toBe(true);
     return (await response.json()) as { id: string };
   };
+  await subscribe(send, family);
   const recipient = await send(`${family}/recipients`, {
     displayName: 'Oma Jeanne',
     locale: 'nl-BE',

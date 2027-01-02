@@ -5,6 +5,17 @@ import { LayoutController } from './assistance/layout.controller.js';
 import { LayoutService } from './assistance/layout.service.js';
 import { TranslationController } from './assistance/translation.controller.js';
 import { TranslationService } from './assistance/translation.service.js';
+import { BillingAccessService } from './billing/billing-access.service.js';
+import { EntitlementService } from './billing/entitlement.service.js';
+import { GiftController } from './billing/gift.controller.js';
+import { GiftService } from './billing/gift.service.js';
+import {
+  MockPaymentController,
+  PaymentWebhookController,
+} from './billing/payment-webhook.controller.js';
+import { PaymentService } from './billing/payment.service.js';
+import { SubscriptionController } from './billing/subscription.controller.js';
+import { SubscriptionService } from './billing/subscription.service.js';
 import { ChatController } from './chat/chat.controller.js';
 import { ChatEvents } from './chat/chat-events.js';
 import { ChatModerationController } from './chat/chat-moderation.controller.js';
@@ -60,8 +71,8 @@ import { TenancyController } from './tenancy/tenancy.controller.js';
 import { TenantService } from './tenancy/tenant.service.js';
 
 @Module({
-  providers: [RateLimiter, InvitationMailer],
-  exports: [RateLimiter, InvitationMailer],
+  providers: [RateLimiter, InvitationMailer, EntitlementService],
+  exports: [RateLimiter, InvitationMailer, EntitlementService],
 })
 class CommonModule {}
 
@@ -124,6 +135,18 @@ class PublicationModule {}
 class PrintingModule {}
 
 @Module({
+  imports: [CommonModule],
+  controllers: [
+    SubscriptionController,
+    GiftController,
+    PaymentWebhookController,
+    MockPaymentController,
+  ],
+  providers: [BillingAccessService, PaymentService, SubscriptionService, GiftService],
+})
+class BillingModule {}
+
+@Module({
   imports: [CommonModule, FamiliesModule, ContentModule],
   controllers: [ChatController, ChatModerationController],
   providers: [ChatService, ChatModerationService, ChatEvents],
@@ -160,6 +183,7 @@ class OrganizationsModule {}
     AssistanceModule,
     PublicationModule,
     PrintingModule,
+    BillingModule,
     ChatModule,
     OrganizationsModule,
   ],

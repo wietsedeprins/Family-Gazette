@@ -29,6 +29,7 @@ import {
 } from '@fgos/domain';
 import type { ObjectStorage } from '@fgos/integrations';
 import { contentSnapshotSchema, documentReportSchema } from '@fgos/publication';
+import { EntitlementService } from '../billing/entitlement.service.js';
 import { recordAudit } from '../common/audit.js';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { messagesInPeriod } from '../content/messages-in-period.js';
@@ -101,6 +102,7 @@ export class EditionService {
     @Inject(EditionComposer) private readonly composer: EditionComposer,
     @Inject(PublicationQueue) private readonly queue: PublicationQueue,
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {}
 
   /** The latest version of each edition, with the most recent period first. */
@@ -155,6 +157,7 @@ export class EditionService {
     const { recipientId, periodStart, periodEnd, locale, title, ...choices } = edition;
     const recipient = await findGazetteRecipient(this.database, actor, recipientId);
     const id = await this.changing(async (tx) => {
+      await this.entitlements.assertEdition(tx, familyId, edition);
       const row = await tx.edition.create({
         data: {
           ...choices,

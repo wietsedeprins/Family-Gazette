@@ -13,8 +13,8 @@
 - [ ] PostgreSQL RLS policies enabled and tested.
 - [x] Signed object URLs expire quickly; buckets remain private. (Private bucket in production: see `OPERATIONS.md`.)
 - [ ] Upload validation and malware scanning. (Size, type, checksum and decoding are checked and every photo is remade, see ADR-022; malware scanning open.)
-- [ ] Webhook signatures, timestamp tolerance and replay protection.
-- [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads and chat done; bot protection open.)
+- [x] Webhook signatures, timestamp tolerance and replay protection. (Printers sign. A message about a payment is never believed, see ADR-039.)
+- [ ] Rate limiting and bot protection. (Rate limits on sign-in, registration, invitations, uploads, chat, payments and codes of presents done; bot protection open.)
 - [ ] E-mail address verification. (Done for people who accept a family invitation.) Until then, registration reveals whether an address has an account.
 - [ ] Audit logs for admin access, exports, deletion and role changes.
 - [ ] Data export, correction and deletion workflows.
@@ -53,6 +53,14 @@
   - [ ] Its real sizes, its API and its signature checked against the adapter.
 - Messages of a printer are believed only with a fresh signature over the exact bytes. They name a hand-over, so a printer cannot touch an order of another one.
 - The mail about an order has the name of the recipient and no address. Someone who left the family gets none.
+
+## Payments and presents
+- Card and bank numbers are typed on the page of the payment company and never reach us. A test checks that the database has no column for them.
+- The payment company gets a name, an e-mail address, an amount and the name of the plan. Before the first real one: see the list in `BILLING.md`.
+- Only the owner and admins of an account see its payments. Who bought a present sees that payment, and nobody in the family that got it does.
+- Errors of the payment company are logged by kind, never by text, because the text can hold a name.
+- The code of a present is in no row, no log and no address of a page. See ADR-042.
+- The page of the pretended payment company asks for no account, as a real one does. It does not exist in production.
 
 ## Care organization boundary
 Care staff only see residents assigned to their organization/site. A family link is explicit and revocable. Do not expose clinical records or medical details; the product is a family communication/publishing tool, not an electronic health record.

@@ -32,6 +32,7 @@ import {
   printReference,
   productionModeOf,
 } from '@fgos/domain';
+import { EntitlementService } from '../billing/entitlement.service.js';
 import { recordAudit } from '../common/audit.js';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { assertOpen, type FamilyAccess } from '../families/family-member.service.js';
@@ -88,6 +89,7 @@ export class PrintOrderService {
     @Inject(ENV) private readonly env: Pick<ApiEnv, 'PRINT_PROVIDER'>,
     @Inject(PrintQueue) private readonly queue: PrintQueue,
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {}
 
   async options(actor: FamilyAccess, editionId: string): Promise<PrintOptions> {
@@ -155,6 +157,7 @@ export class PrintOrderService {
         where: { editionId, recipientId, status: { notIn: ['delivered', 'cancelled'] } },
       });
       if (open > 0) throw new ConflictException('A copy for this recipient is already on its way.');
+      await this.entitlements.assertPrint(tx, actor.familyId, copies);
       const provider = this.env.PRINT_PROVIDER;
       const order = await tx.printOrder.create({
         data: {

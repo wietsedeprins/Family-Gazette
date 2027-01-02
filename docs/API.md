@@ -1,6 +1,6 @@
 # REST API Specification (v1)
 
-Base URL: `/api/v1`. JSON requests and responses. Bearer access token except registration/login and explicitly public gift redemption. All timestamps ISO-8601 UTC. UUID identifiers. Errors use `{ "error": { "code": "...", "message": "...", "correlationId": "..." } }`.
+Base URL: `/api/v1`. JSON requests and responses. Bearer access token except registration/login and explicitly public routes. All timestamps ISO-8601 UTC. UUID identifiers. Errors use `{ "error": { "code": "...", "message": "...", "correlationId": "..." } }`.
 
 ## Health
 - `GET /health` (public) -> 200 `{status:"ok"|"degraded",dependencies:{database,redis}}`
@@ -206,14 +206,30 @@ An editor and an admin order and cancel (`editions:manage`). Everyone in the fam
 `POST /webhooks/print/{providerCode}` is for a printing house outside, now only `external`. The body is `{id,reference,status,tracking?}`. The header `x-print-signature` is `t=<seconds>,v1=<HMAC-SHA256 of "<seconds>.<body>">`, made with `PRINT_WEBHOOK_SECRET`. A message that is not signed, or more than five minutes old, gets 401. Each `id` counts once, and everything that is understood gets 204, also when it changes nothing.
 
 ## Subscriptions, payments and gifts
-- `GET /subscription-plans`
-- `POST /families/{familyId}/subscriptions` `{planCode,billingInterval}`
-- `GET /families/{familyId}/subscription`
-- `POST /subscriptions/{subscriptionId}/cancel`
-- `POST /payments/checkout` `{subscriptionId,returnUrl}`
-- `POST /webhooks/payments/{providerCode}` (signature verification and replay protection)
-- `POST /gift-subscriptions` `{planCode,durationMonths,recipientEmail,giftMessage?}`
-- `POST /gift-subscriptions/redeem` `{token,accountDetails}`
+What the plans hold and how money moves is in [`BILLING.md`](BILLING.md). Amounts are whole cents, VAT included.
+
+Everybody in the family reads the plan. Choosing, paying, cancelling and seeing payments is for the owner and admins of the account (`canManage`), also when they are not in the family; a family member gets 403 there, and anyone else 404.
+
+- `GET /plans` (public) -> the plans from small to large, what each allows, and what it costs as a present
+- `GET /families/{familyId}/subscription` -> `{subscription,entitlements,usage,canManage,canRedeem}`. `subscription` is null on the free plan. `renewal` is what is charged at the end of the period, or null when it ends then. `graceEndsAt` is there while it is `past_due`.
+- `GET /families/{familyId}/subscription/quote?planCode=&interval=` -> what choosing would do: `effect` `none`, `keep`, `pay_now` with `amountMinor`, `later` with `startsAt`, or `refused`
+- `POST /families/{familyId}/subscription` `{planCode,interval}` with an `Idempotency-Key` -> `{effect,paymentId,checkoutUrl}`. With `pay_now`, send the person to `checkoutUrl`; the plan starts when it is paid. Choosing what the family has already takes back a cancellation (`keep`). 409 when the key was used for something else or its payment has ended. 503 when the payment company does not answer; try again with the same key.
+- `POST /families/{familyId}/subscription/cancel` -> the overview. It runs until the last day that was paid.
+- `GET /families/{familyId}/payments?cursor=&limit=` -> newest first
+- `GET /payments/{paymentId}` for who paid, and for who manages the account. Asks the payment company while it is open, so use it on the page that people come back to, `/betaling/{paymentId}`.
+- `GET /payments/{paymentId}/receipt` -> 409 until it is paid
+
+Presents. Anyone with an account can buy one.
+- `POST /gifts` `{planCode,months,senderName,recipientName,message?,delivery,recipientEmail?}` with an `Idempotency-Key` -> 201 `{giftId,paymentId,checkoutUrl}`. `delivery` is `print` or `email`; with `email` the worker mails the code after the payment.
+- `GET /gifts?cursor=&limit=` and `GET /gifts/{giftId}` -> only what the caller bought. `code` is there while it can be used.
+- `POST /gifts/preview` `{code}` (public) -> who gives what. 404 for a code that does not exist, 409 when it was used, 410 when it has expired.
+- `POST /gifts/redeem` `{code,familyId}` -> the overview of that family, for its family_admin or who manages the account (`canRedeem`). 409 also when the family has another plan.
+
+`POST /webhooks/payments/{providerCode}` is for the payment company. Only the `id` in it is used, to ask the company how that payment is, so it needs no signature and repeating it changes nothing. 200 also for an id that we do not know; 503 asks to send it again.
+
+`GET` and `POST /mock-payments/{mockPaymentId}` are the page of the pretended payment company. They are 404 in production.
+
+**402** means that the plan of the family does not have this: one more recipient, photo, message, gazette or copy, or another kind of publication. A larger plan takes it away.
 
 ## Admin
 - `GET /admin/overview`
@@ -230,7 +246,7 @@ The production board is for an owner, admin or editor of the tenant of type `pla
 
 ## API conventions
 - Pagination: opaque cursor + limit (default 25, max 100).
-- Idempotency-Key required for payment checkout, print order creation and provider webhook processing.
+- Idempotency-Key required for choosing a plan, buying a present and ordering a print. Messages of a provider are idempotent by themselves.
 - Use optimistic concurrency (`updatedAt` or version) for edits.
 - Uploads use signed URLs; API never proxies large binary files.
 - Return 404 rather than disclose resources outside caller's authorization scope.

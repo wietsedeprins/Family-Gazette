@@ -178,6 +178,7 @@ model Family {
   mediaAssets         MediaAsset[]
   recipients          Recipient[]
   residentFamilyLinks ResidentFamilyLink[]
+  payments            Payment[]
   subscriptions       Subscription[]
 
   @@unique([tenantId, slug])
@@ -233,19 +234,33 @@ model GeneratedDocument {
 }
 
 model GiftSubscription {
-  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  subscriptionId  String       @map("subscription_id") @db.Uuid
-  purchaserUserId String?      @map("purchaser_user_id") @db.Uuid
-  recipientEmail  String       @map("recipient_email")
-  giftMessage     String?      @map("gift_message")
-  redeemTokenHash String       @unique @map("redeem_token_hash")
-  redeemedAt      DateTime?    @map("redeemed_at") @db.Timestamptz(6)
-  startsAt        DateTime?    @map("starts_at") @db.Timestamptz(6)
-  expiresAt       DateTime?    @map("expires_at") @db.Timestamptz(6)
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  users           User?        @relation(fields: [purchaserUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  subscriptions   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subscriptionId  String?       @map("subscription_id") @db.Uuid
+  purchaserUserId String?       @map("purchaser_user_id") @db.Uuid
+  recipientEmail  String?       @map("recipient_email")
+  giftMessage     String?       @map("gift_message")
+  redeemTokenHash String        @unique @map("redeem_token_hash")
+  redeemedAt      DateTime?     @map("redeemed_at") @db.Timestamptz(6)
+  startsAt        DateTime?     @map("starts_at") @db.Timestamptz(6)
+  expiresAt       DateTime?     @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  status          String        @default("pending")
+  planCode        String        @map("plan_code")
+  months          Int
+  amountMinor     Int           @map("amount_minor")
+  currency        String        @db.Char(3)
+  senderName      String        @map("sender_name")
+  recipientName   String        @map("recipient_name")
+  delivery        String
+  redeemedBy      String?       @map("redeemed_by") @db.Uuid
+  mailedAt        DateTime?     @map("mailed_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  payments        Payment[]
+  users           User?         @relation(fields: [purchaserUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  redeemer        User?         @relation("GiftRedeemer", fields: [redeemedBy], references: [id], onUpdate: NoAction)
+  subscriptions   Subscription? @relation(fields: [subscriptionId], references: [id], onUpdate: NoAction)
 
+  @@index([purchaserUserId], map: "idx_gift_subscriptions_purchaser")
   @@map("gift_subscriptions")
 }
 
@@ -457,21 +472,53 @@ model Organization {
 model Payment {
   id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   subscriptionId      String?              @map("subscription_id") @db.Uuid
-  tenantId            String               @map("tenant_id") @db.Uuid
+  tenantId            String?              @map("tenant_id") @db.Uuid
   provider            String
   providerPaymentId   String?              @map("provider_payment_id")
-  amountMinor         BigInt               @map("amount_minor")
+  amountMinor         Int                  @map("amount_minor")
   currency            String               @default("EUR") @db.Char(3)
   status              String
   idempotencyKey      String               @unique @map("idempotency_key")
   paidAt              DateTime?            @map("paid_at") @db.Timestamptz(6)
   createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  familyId            String?              @map("family_id") @db.Uuid
+  giftId              String?              @map("gift_id") @db.Uuid
+  payerUserId         String?              @map("payer_user_id") @db.Uuid
+  purpose             String
+  planCode            String               @map("plan_code")
+  planName            String               @map("plan_name")
+  billingInterval     String               @map("billing_interval")
+  months              Int
+  creditMinor         Int                  @default(0) @map("credit_minor")
+  renewsFrom          DateTime?            @map("renews_from") @db.Timestamptz(6)
+  vatCountry          String               @map("vat_country") @db.Char(2)
+  vatRateBasisPoints  Int                  @map("vat_rate_basis_points")
+  vatMinor            Int                  @map("vat_minor")
+  providerCustomerId  String?              @map("provider_customer_id")
+  checkoutUrl         String?              @map("checkout_url")
+  receiptNumber       String?              @unique @map("receipt_number")
+  refundedAt          DateTime?            @map("refunded_at") @db.Timestamptz(6)
+  checkedAt           DateTime?            @map("checked_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
   familyContributions FamilyContribution[]
-  subscriptions       Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  tenants             Tenant               @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  families            Family?              @relation(fields: [familyId], references: [id], onUpdate: NoAction)
+  giftSubscriptions   GiftSubscription?    @relation(fields: [giftId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payer               User?                @relation(fields: [payerUserId], references: [id], onUpdate: NoAction)
+  subscriptions       Subscription?        @relation(fields: [subscriptionId], references: [id], onUpdate: NoAction)
+  tenants             Tenant?              @relation(fields: [tenantId], references: [id], onUpdate: NoAction)
 
+  @@unique([provider, providerPaymentId], map: "uq_payments_provider")
   @@index([subscriptionId], map: "idx_payments_subscription")
+  @@index([familyId], map: "idx_payments_family")
+  @@index([giftId], map: "idx_payments_gift")
   @@map("payments")
+}
+
+model ReceiptCounter {
+  year       Int @id
+  lastNumber Int @map("last_number")
+
+  @@map("receipt_counters")
 }
 
 model PrintOrder {
@@ -684,9 +731,23 @@ model Subscription {
   provider               String             @default("mock")
   providerCustomerId     String?            @map("provider_customer_id")
   providerSubscriptionId String?            @map("provider_subscription_id")
-  currentPeriodStart     DateTime?          @map("current_period_start") @db.Timestamptz(6)
-  currentPeriodEnd       DateTime?          @map("current_period_end") @db.Timestamptz(6)
+  currentPeriodStart     DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd       DateTime           @map("current_period_end") @db.Timestamptz(6)
   createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  currency               String             @default("EUR") @db.Char(3)
+  periodAmountMinor      Int                @default(0) @map("period_amount_minor")
+  anchorDay              Int                @default(1) @map("anchor_day")
+  cancelAtPeriodEnd      Boolean            @default(false) @map("cancel_at_period_end")
+  nextPlanCode           String?            @map("next_plan_code")
+  nextInterval           String?            @map("next_interval")
+  paidBy                 String?            @map("paid_by") @db.Uuid
+  pastDueSince           DateTime?          @map("past_due_since") @db.Timestamptz(6)
+  failedAttempts         Int                @default(0) @map("failed_attempts")
+  nextAttemptAt          DateTime?          @map("next_attempt_at") @db.Timestamptz(6)
+  pastDueMailedAt        DateTime?          @map("past_due_mailed_at") @db.Timestamptz(6)
+  endedAt                DateTime?          @map("ended_at") @db.Timestamptz(6)
+  updatedAt              DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  payer                  User?              @relation(fields: [paidBy], references: [id], onUpdate: NoAction)
   giftSubscriptions      GiftSubscription[]
   payments               Payment[]
   families               Family?            @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -765,6 +826,9 @@ model User {
   familyContributions     FamilyContribution[]
   familyMembers           FamilyMember[]
   giftSubscriptions       GiftSubscription[]
+  redeemedGifts           GiftSubscription[]       @relation("GiftRedeemer")
+  payments                Payment[]
+  subscriptions           Subscription[]
   invitations             Invitation[]
   mediaAssets             MediaAsset[]
   messages                Message[]
@@ -775,8 +839,8 @@ model User {
   linkConsents            ResidentFamilyLink[]     @relation("LinkConsenter")
   linkRevocations         ResidentFamilyLink[]     @relation("LinkRevoker")
 
-  createdEditions  Edition[] @relation("EditionCreator")
-  approvedEditions Edition[] @relation("EditionApprover")
+  createdEditions  Edition[]    @relation("EditionCreator")
+  approvedEditions Edition[]    @relation("EditionApprover")
   printOrders      PrintOrder[]
 
   @@map("users")

@@ -176,3 +176,23 @@ Chosen out of five designs on 2027-01-02. A gazette on paper is a passenger: you
 - The production board `/drukkerij` is on the website only. Anyone else gets a 404, as the API gives.
 - "Grote letters" shows the words of the edition without its pages. They come from the immutable snapshot, so they say what was printed.
 - An order form makes its key once and keeps it until there is an order. Sending it again after a lost answer therefore gives the same order.
+
+## ADR-039: We keep the calendar of a subscription, the payment company takes the money
+Mollie has subscriptions of its own. We do not use them: plan, period, grace and proration are our rules, and two calendars would sooner or later disagree. A first payment gives a mandate, and the worker charges it at the end of each period. Another payment company then only has to take a payment, charge a customer again, and say how a payment is. That is the whole `PaymentProvider`.
+
+Everything that we hear goes through `settlePayment` in `packages/database`, from the API and the worker alike. It locks the family, then the payment, and only lets a payment move forward. A subscription exists from the first payment that succeeded; there is no row for somebody who looked and left.
+
+A message of Mollie has no signature, and its documentation says to fetch the payment. So no message is believed, whoever sent it, and a signature is not asked. The worker asks about open payments every minute, so a lost message is no problem either.
+
+## ADR-040: More is for now, less is for later
+A larger plan starts at once and is paid without the unused part of the old one. A smaller plan starts when the period ends. So nobody ever has money with us that has to go back, and there is no wallet. `docs/BILLING.md` has the details and the list of what a lawyer and an accountant have to look at.
+
+## ADR-041: Limits belong to a list in code, and are checked where something is made
+`packages/config/src/plans.ts` is the list, and `PLANS_FILE` replaces it. A table with plans would need screens, rights and a history before it is safer than a file in review. `EntitlementService` is the only place that compares; each check locks the family first, so two requests cannot both take the last place. It answers 402, which nothing else uses, so a screen can offer a larger plan instead of an error. `IMAGES_PER_MESSAGE` is gone.
+
+A family without a subscription has the free limits. That includes every family that existed before this sprint.
+
+## ADR-042: The code of a present can be made again, and is stored nowhere
+People lose paper, so the buyer has to be able to print a voucher twice. A random code would then have to be stored. Instead the code is an HMAC of the id of the present with `GIFT_CODE_SECRET`, and the database has its SHA-256 to find it by. Who steals the database has no codes, and who steals the secret has no ids. The price is that the secret cannot change while codes are out.
+
+The code is typed over from paper: 16 signs without I, L, O and U, in groups of four, and small letters, spaces and an O for a 0 are forgiven. That is 80 bits, with a limit on attempts. In a mail it stands behind the `#` of a link, which browsers do not send to a server.

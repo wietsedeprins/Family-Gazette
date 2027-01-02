@@ -158,6 +158,24 @@ const auditOf = async (resourceId: string) =>
     await api.database.auditLog.findMany({ where: { resourceId }, orderBy: { createdAt: 'asc' } })
   ).map(({ action }) => action);
 
+it('prints as many copies in a month as the plan of the family has', async () => {
+  const { karim, familyId, editionId, opa } = await setUp();
+  const change = (planCode: string) =>
+    api.database.subscription.updateMany({ where: { familyId }, data: { planCode } });
+  await change('digitaal');
+  const none = await order(karim, editionId);
+  expect(none.status).toBe(402);
+  expect(none.text).toContain('without gazettes on paper');
+  await change('op-papier');
+  expect((await order(karim, editionId, { copies: 2 })).status).toBe(402);
+  const first = await order(karim, editionId);
+  expect(first.status).toBe(201);
+  expect((await order(karim, editionId, { recipientId: opa.id })).status).toBe(402);
+  // An order that was called off did not use any paper.
+  await send(karim, 'POST', `/print-orders/${first.json<PrintOrder>().id}/cancel`);
+  expect((await order(karim, editionId, { recipientId: opa.id })).status).toBe(201);
+});
+
 describe('reading the digital edition', () => {
   it('gives the words of the pages to the family and to nobody else', async () => {
     const { karim, sofie, editionId } = await setUp('reader');

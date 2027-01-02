@@ -87,6 +87,11 @@ minutes, and its e-mails are in Mailpit. With `PRINT_PROVIDER=in_house` in `.env
 log in on the website as `drukker@demo.local` and open "De drukkerij" for the board, the package with
 the PDF and the address sheet, and the next step of every order. The board is on the website only.
 
+What a family can do depends on its plan: recipients, photos, messages, yearbooks and copies on paper.
+Familie Peeters has the largest one; a family that you make yourself starts with the free limits.
+Plans, payments and presents are in the API only for now, with a pretended payment company that takes
+no money. [`docs/BILLING.md`](docs/BILLING.md) has the plans, the rules and how to try it.
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing

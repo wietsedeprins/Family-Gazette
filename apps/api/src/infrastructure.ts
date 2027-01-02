@@ -3,9 +3,11 @@ import { type ApiEnv, loadApiEnv } from '@fgos/config';
 import { createDatabase, type PrismaClient } from '@fgos/database';
 import {
   createEmailProvider,
+  createPaymentProviders,
   createPrintProviders,
   type EmailProvider,
   type ObjectStorage,
+  type PaymentProviders,
   type PrintProviders,
   S3ObjectStorage,
 } from '@fgos/integrations';
@@ -17,6 +19,7 @@ export const REDIS = Symbol('REDIS');
 export const EMAIL = Symbol('EMAIL');
 export const STORAGE = Symbol('STORAGE');
 export const PRINTERS = Symbol('PRINTERS');
+export const PAYMENTS = Symbol('PAYMENTS');
 
 @Global()
 @Module({
@@ -53,8 +56,14 @@ export const PRINTERS = Symbol('PRINTERS');
       useFactory: (env: ApiEnv, storage: ObjectStorage): PrintProviders =>
         createPrintProviders(env, storage),
     },
+    {
+      provide: PAYMENTS,
+      inject: [ENV, REDIS],
+      useFactory: (env: ApiEnv, redis: Redis): PaymentProviders =>
+        createPaymentProviders(env, redis),
+    },
   ],
-  exports: [ENV, DATABASE, REDIS, EMAIL, STORAGE, PRINTERS],
+  exports: [ENV, DATABASE, REDIS, EMAIL, STORAGE, PRINTERS, PAYMENTS],
 })
 export class InfrastructureModule implements OnApplicationShutdown {
   constructor(
