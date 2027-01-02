@@ -172,7 +172,7 @@ describe('the darkroom', () => {
       title: 'Vers ontwikkeld',
       from: 'Uit de donkere kamer van Familie Peeters',
     });
-    expect(layout.template).toEqual({ name: 'kiosk', version: 2 });
+    expect(layout.template).toEqual({ name: 'kiosk', version: 3 });
     for (const { y } of layout.pages[1]?.cards ?? []) expect(y).toBeGreaterThanOrEqual(53);
     expectTidy(layout);
   });
@@ -191,6 +191,71 @@ describe('the darkroom', () => {
     const onPages = (layout: LayoutSnapshot) =>
       layout.pages.map(({ cards }) => cards.map(({ messageId }) => messageId));
     expect(onPages(composeLayout(input, a4))).toEqual(onPages(before));
+  });
+});
+
+describe('the birthdays', () => {
+  const noor = { name: 'Noor', date: '2027-02-11', age: 6 };
+  const lotte = { name: 'Lotte', date: '2027-01-05', age: 34 };
+  const jeanne = { name: 'oma jeanne', date: '2027-02-19', age: null };
+  const pagesOf = (layout: LayoutSnapshot) =>
+    layout.pages.filter(({ kind }) => kind === 'birthdays');
+
+  it('end the gazette, with the large cake for who comes next', () => {
+    const layout = compose({ birthdays: [lotte, noor, jeanne] });
+    expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
+    expect(layout.pages.at(-1)?.kind).toBe('birthdays');
+    expect(layout.words.birthdays).toEqual({
+      title: 'Taart in januari en februari',
+      from: '3 keer feest bij Familie Peeters',
+    });
+    expect(pagesOf(layout)[0]?.birthdays).toEqual({
+      first: { title: 'Noor wordt 6', when: 'Donderdag 11 februari', candles: 6 },
+      others: [
+        { title: 'Lotte werd 34', when: 'Dinsdag 5 januari', candles: 8 },
+        {
+          title: 'oma jeanne is jarig',
+          when: 'Vrijdag 19 februari. Dat ben jij!',
+          candles: 6,
+        },
+      ],
+    });
+  });
+
+  it('speak the language of the edition', () => {
+    const title = (locale: string) => {
+      const layout = compose({ locale, birthdays: [noor] });
+      return [layout.words.birthdays?.title, pagesOf(layout)[0]?.birthdays?.first?.title];
+    };
+    expect(title('fr-BE')).toEqual(['Du gâteau en février', 'Noor aura 6 ans']);
+    expect(title('de-BE')).toEqual(['Kuchen im Februar', 'Noor wird 6']);
+    expect(title('en-GB')).toEqual(['Cake in February', 'Noor turns 6']);
+  });
+
+  it('all find a place, on more pages when a family is large', () => {
+    const birthdays = Array.from({ length: 40 }, (_, at) => ({ ...noor, name: `Neef ${at}` }));
+    const pages = pagesOf(compose({ birthdays }));
+    const placed = pages.flatMap(({ birthdays: page }) => [
+      ...(page?.first ? [page.first] : []),
+      ...(page?.others ?? []),
+    ]);
+    expect(pages).toHaveLength(3);
+    expect(new Set(placed.map(({ title }) => title)).size).toBe(40);
+  });
+
+  it('have no page without birthdays, in an edition of before or in a yearbook', () => {
+    expect(pagesOf(compose())).toEqual([]);
+    const input = content({ birthdays: [noor] });
+    expect(pagesOf(composeLayout(input, a4, templateFor('gazette', 'kiosk', 2)))).toEqual([]);
+    const yearbook = content({ birthdays: [noor], publicationType: 'yearbook' });
+    expect(pagesOf(composeLayout(yearbook, square))).toEqual([]);
+  });
+
+  it('warn about a name that no font can print', () => {
+    const input = content({ birthdays: [{ ...noor, name: '诺尔' }] });
+    expect(inspectLayout(composeLayout(input, a4), input)).toContainEqual(
+      expect.objectContaining({ code: 'unsupported_characters', messageId: null }),
+    );
   });
 });
 

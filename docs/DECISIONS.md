@@ -281,4 +281,12 @@ A gazette had no moment on which it closes: somebody makes it over a period. A r
 The worker writes down who it reminds before it sends the mail, and takes that back when the mail is refused. When it stops in between, somebody misses a mail. Twice the same mail is worse.
 
 ## ADR-054: Birthdays are copied into the edition
-A calendar of a family, apart from members and recipients, because most birthdays are of people who are neither, such as a baby. The year is optional. An edition copies them with the messages (ADR-003), so a correction later changes no gazette that exists. A stored snapshot without birthdays reads as one with none. The page that shows them comes with the design that Wietse chooses.
+A calendar of a family, apart from members and recipients, because most birthdays are of people who are neither, such as a baby. The year is optional. An edition copies them with the messages (ADR-003), so a correction later changes no gazette that exists. A stored snapshot without birthdays reads as one with none. ADR-055 has the page that shows them.
+
+## ADR-055: De bakkerij is the design of numbers and birthdays
+Wietse chose it out of five. A loaf per week is the number of visitors, the question about the cookie is a tin, and every birthday is a cake with a candle per year, up to eight. The forgotten password and the confirmed address keep De briefkaart, because they stand next to logging in.
+- In the gazette it is a page of its own, the last one before the letterbox. It is version 3 of the template, so a proof made before it stays as it was. A yearbook has no such page: its birthdays are over.
+- The month report is a page of the website that the browser prints on one A4. What falls off that sheet is gone without a warning, so a test measures it.
+- Yes and no to the cookie are two buttons of the same size and colour. Our own pages, De sleutelkast and De drukkerij, are not counted.
+- The app asks for no cookie and counts no visit. Choosing a new password is on the website, because that is where the link in the mail leads.
+- Photos change places with two arrows and not by dragging, which also works with a keyboard and a screen reader.

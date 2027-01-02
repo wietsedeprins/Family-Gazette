@@ -4,10 +4,12 @@ import {
   familyPageSchema,
   organizationPageSchema,
   ownFamilyRoleDescriptions,
+  userSchema,
 } from '@fgos/contracts';
 import { colors } from '@fgos/design';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { z } from 'zod';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Action } from '../../components/action';
 import { PostScreen } from '../../components/post-screen';
@@ -42,12 +44,17 @@ export default function FamiliesScreen() {
   const { client } = useSession();
   const [boxes, setBoxes] = useState<Letterbox[]>();
   const [problem, setProblem] = useState<string>();
+  /** The address that nobody confirmed yet. */
+  const [address, setAddress] = useState<string>();
+  const [mailed, setMailed] = useState<string>();
 
   const load = useCallback(async () => {
-    const [families, organizations] = await Promise.all([
+    const [families, organizations, user] = await Promise.all([
       client.request('/families?limit=100', { schema: familyPageSchema }),
       client.request('/organizations?limit=100', { schema: organizationPageSchema }),
+      client.request('/me', { schema: userSchema }),
     ]);
+    setAddress(user.ok && !user.data.emailConfirmed ? user.data.email : undefined);
     // A failed reload keeps the letterboxes that were already there.
     if (!families.ok) return setProblem(describeProblem(families.status));
     if (!organizations.ok) return setProblem(describeProblem(organizations.status));
@@ -78,6 +85,14 @@ export default function FamiliesScreen() {
     }, [load]),
   );
 
+  const confirm = async () => {
+    const result = await client.request('/me/email-confirmation', {
+      method: 'POST',
+      schema: z.unknown(),
+    });
+    setMailed(result.ok ? 'De mail is onderweg.' : describeProblem(result.status));
+  };
+
   return (
     <PostScreen background="dawn">
       <Text accessibilityRole="header" style={styles.title}>
@@ -90,6 +105,24 @@ export default function FamiliesScreen() {
           </Text>
           <Action label="Opnieuw proberen" tone="secondary" onPress={() => void load()} />
         </>
+      )}
+      {address && (
+        <View style={styles.address}>
+          <Text accessibilityRole="header" style={styles.name}>
+            Klopt je e-mailadres?
+          </Text>
+          <Text style={styles.text}>
+            We stuurden een mail naar {address}. Open de link erin, dan kunnen we je helpen als je
+            ooit je wachtwoord vergeet.
+          </Text>
+          {mailed ? (
+            <Text accessibilityLiveRegion="polite" style={styles.name}>
+              {mailed}
+            </Text>
+          ) : (
+            <Action label="Stuur de mail opnieuw" tone="secondary" onPress={() => void confirm()} />
+          )}
+        </View>
       )}
       {!boxes && !problem && <ActivityIndicator color={colors.night} size="large" />}
       {boxes && (
@@ -137,6 +170,13 @@ const styles = StyleSheet.create({
     fontFamily: 'NunitoSans_500Medium',
     fontSize: 18,
     lineHeight: 26,
+  },
+  address: {
+    gap: 8,
+    padding: 16,
+    borderLeftWidth: 12,
+    borderLeftColor: colors.mailbox,
+    backgroundColor: colors.paper,
   },
   box: { alignItems: 'flex-start', gap: 8, borderRadius: 14, padding: 20 },
   slot: {

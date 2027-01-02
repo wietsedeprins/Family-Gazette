@@ -32,6 +32,7 @@ function setUp(refreshAnswer: 200 | 401 | 'offline') {
     const { authorization } = init.headers as Record<string, string>;
     if (authorization !== 'Bearer access-2') return new Response('{}', { status: 401 });
     if (init.method === 'DELETE') return new Response(null, { status: 204 });
+    if (url.endsWith('/auth/password-reset')) return new Response(null, { status: 202 });
     return Response.json(emptyPage);
   });
   const onSignedOut = vi.fn();
@@ -95,4 +96,10 @@ it('accepts an answer without content', async () => {
   const { client } = setUp(200);
   const result = await client.request('/recipients/1', { method: 'DELETE', schema: z.undefined() });
   expect(result).toEqual({ ok: true, data: undefined });
+  const later = await client.request('/auth/password-reset', {
+    method: 'POST',
+    body: {},
+    schema: z.unknown(),
+  });
+  expect(later).toEqual({ ok: true, data: undefined });
 });

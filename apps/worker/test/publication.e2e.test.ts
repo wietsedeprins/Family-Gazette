@@ -102,7 +102,11 @@ const message = (change: Partial<ContentMessage> = {}): ContentMessage => ({
 });
 
 /** An edition as it is after the API composed it. */
-async function composing(messages: ContentMessage[], publicationType: PublicationType = 'gazette') {
+async function composing(
+  messages: ContentMessage[],
+  publicationType: PublicationType = 'gazette',
+  birthdays: { name: string; date: string; age: number | null }[] = [],
+) {
   const moment = new Date(Date.UTC(2027, 0, (day += 1)));
   const contentSnapshot = contentSnapshotSchema.parse({
     schema: 1,
@@ -115,6 +119,7 @@ async function composing(messages: ContentMessage[], publicationType: Publicatio
     recipientName: 'Oma',
     grouping: 'month',
     messages,
+    birthdays,
     choices: { template: 'even', pages: null, headline: null, crops: [] },
   });
   const { id } = await database.edition.create({
@@ -181,6 +186,26 @@ describe('composing', () => {
     expect(preview.report.checks).toMatchObject({ bleedMm: 0, pdfStandard: null });
     const picture = await storage.read(pageImageKey(preview.storageKey, 1));
     expect(await sharp(picture).metadata()).toMatchObject({ format: 'webp', width: 1_191 });
+  });
+
+  it('has a page with the birthdays in the gazette, and none in the yearbook', async () => {
+    const birthdays = [
+      { name: 'Noor', date: '2027-01-11', age: 6 },
+      { name: 'Oma Jeanne', date: '2027-01-19', age: null },
+    ];
+    const gazette = await composing([message()], 'gazette', birthdays);
+    const yearbook = await composing([message()], 'yearbook', birthdays);
+    await composeEdition(services, gazette);
+    await composeEdition(services, yearbook);
+    const pages = async (id: string) =>
+      layoutSnapshotSchema.parse((await stored(id)).layoutSnapshot).pages;
+    const drawn = (await pages(gazette)).filter(({ kind }) => kind === 'birthdays');
+    expect(drawn).toHaveLength(1);
+    expect(JSON.stringify(drawn)).toContain('Noor');
+    expect(JSON.stringify(drawn)).toContain('Oma Jeanne');
+    expect((await pages(yearbook)).some(({ kind }) => kind === 'birthdays')).toBe(false);
+    const { file } = await documentOf(gazette, 'preview');
+    expect((await PDFDocument.load(file)).getPageCount()).toBe((await pages(gazette)).length);
   });
 
   it('points out a photo that is gone, and still shows the rest', async () => {

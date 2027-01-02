@@ -1,6 +1,10 @@
 import {
   awningHeight,
   awningSvg,
+  bakeryColors,
+  cakeAspectRatio,
+  cakeIcings,
+  cakeSvg,
   darkroomColors,
   dryingLineSvg,
   kioskAspectRatio,
@@ -9,11 +13,19 @@ import {
   pegSvg,
 } from '@fgos/design';
 import type { ContentSnapshot } from './content.js';
-import type { Card, LayoutSnapshot, Page, PlacedLine, PlacedPhoto, Rect } from './layout.js';
+import type {
+  Card,
+  LayoutSnapshot,
+  Page,
+  PlacedBirthday,
+  PlacedLine,
+  PlacedPhoto,
+  Rect,
+} from './layout.js';
 import { pageSizeWithBleed } from './spec.js';
 import { coverKiosk, type Template, templateFor } from './template.js';
 import { box, escape, families, fontLinks, inFace, picture, shape, words } from './markup.js';
-import { fitSize, points, typeset, wrap } from './text.js';
+import { fitSize, measure, points, typeset, wrap } from './text.js';
 
 const INK = '#17355F';
 const WHITE = '#FFFFFF';
@@ -22,6 +34,7 @@ const RED = '#C4262A';
 const GREEN = '#2F7D6B';
 const YELLOW = '#F2B544';
 const APRICOT = '#F7B38D';
+const DAWN = '#FBD08F';
 /** Of a message without a photo, which hangs there as a poster. */
 const POSTERS = ['#FFD36B', '#BFD9E8', '#F9C9B0', '#FFFFFF', '#F6C6CD'] as const;
 /** Of the chapters, on the contents page and above the chapter itself. */
@@ -32,6 +45,8 @@ const TILTS = [-0.7, 0.6, -0.4, 0.7] as const;
 const RAIL = { above: 2.6, h: 2.1 };
 /** The papers on the contents page, three across. */
 const RACK = { top: 39, h: 33, gap: 4.8 };
+/** The counter with the other birthdays, two across. */
+const COUNTER = { row: 25, padding: 8, edge: 4 };
 const rackBottom = (papers: number) => RACK.top + Math.ceil(papers / 3) * (RACK.h + RACK.gap);
 
 export interface HtmlOptions {
@@ -77,14 +92,14 @@ const pegs = ({ x, y, w }: Rect) =>
     .join('');
 
 /** A quote in large letters, on two lines at most. */
-function twoLines(text: string, width: number): string[] {
-  const lines = wrap(text, 'display', points(14.5), width);
+function twoLines(text: string, width: number, size = 14.5): string[] {
+  const lines = wrap(text, 'display', points(size), width);
   const [first, second] = lines;
   if (!first || !second || lines.length === 2) return lines;
   const shorter = second.split(' ');
   const room = (words: string[]) =>
-    fitSize(`${words.join(' ')}…`, 'display', 14.5, width / points(1));
-  while (shorter.length > 1 && room(shorter) < 14.5) shorter.pop();
+    fitSize(`${words.join(' ')}…`, 'display', size, width / points(1));
+  while (shorter.length > 1 && room(shorter) < size) shorter.pop();
   return [first, `${shorter.join(' ')}…`];
 }
 
@@ -158,6 +173,7 @@ ${styles.join('')}
   private ground({ kind, number }: Page): string {
     if (kind === 'front') return GREEN;
     if (kind === 'darkroom') return darkroomColors.wall;
+    if (kind === 'birthdays') return DAWN;
     if (kind === 'cover') return APRICOT;
     return this.isGazette && number % 2 === 1 ? APRICOT : CREAM;
   }
@@ -227,6 +243,13 @@ ${styles.join('')}
           words('h2', text.darkroom?.title ?? '', { ...row, y: 11 }, 'display', 46) +
           `${words('p', oneLine(text.darkroom?.from ?? '', locale), { ...row, y: 31 }, 'strong', 14)}</div>`
         );
+      case 'birthdays':
+        return (
+          this.awning(edge, 10, RED) +
+          words('h2', text.birthdays?.title ?? '', { ...row, y: 25 }, 'display', 50) +
+          words('p', oneLine(text.birthdays?.from ?? '', locale), { ...row, y: 46 }, 'strong', 15) +
+          this.birthdays(page, row)
+        );
       case 'stories': {
         const odd = page.number % 2 === 1;
         if (!page.chapter) {
@@ -241,6 +264,69 @@ ${styles.join('')}
         );
       }
     }
+  }
+
+  /** A large cake for who comes next. The others stand on the counter, which grows with them. */
+  private birthdays({ birthdays }: Page, row: { x: number; w: number }): string {
+    if (!birthdays) return '';
+    const { first, others } = birthdays;
+    const { trimHeightMm, bleedMm } = this.layout.spec;
+    const { bottom, gutter } = this.template;
+    const rows = Math.ceil(others.length / 2);
+    const top = first ? trimHeightMm - bottom - COUNTER.padding - rows * COUNTER.row : 58;
+    const counter =
+      this.band(top, trimHeightMm + bleedMm - top, bakeryColors.counter) +
+      this.band(top, COUNTER.edge, bakeryColors.crust);
+    const w = (row.w - gutter) / 2;
+    const small = { h: 19, w: 19 * cakeAspectRatio };
+    const beside = w - small.w - 4;
+    const line = (x: number, y: number, at: number, item: PlacedBirthday) => {
+      // A long name takes two lines, or nobody can read it.
+      const long = measure(item.title, 'display', points(14)) > beside;
+      const lines = long ? twoLines(item.title, beside, 13) : [item.title];
+      const place = { x: x + small.w + 4, w: beside };
+      return (
+        picture(
+          { x, y, ...small },
+          cakeSvg(item.candles, cakeIcings[(at + 1) % cakeIcings.length]),
+        ) +
+        lines
+          .map((part, n) =>
+            words(
+              'p',
+              part,
+              { ...place, y: y + (long ? 1 : 3) + n * 5.4 },
+              'display',
+              long ? 13 : 18,
+            ),
+          )
+          .join('') +
+        words('p', item.when, { ...place, y: y + (long ? 12.4 : 11) }, 'strong', 12.5)
+      );
+    };
+    const shelf = others
+      .map((item, at) =>
+        line(
+          row.x + (at % 2) * (w + gutter),
+          top + COUNTER.edge + 4 + Math.floor(at / 2) * COUNTER.row,
+          at,
+          item,
+        ),
+      )
+      .join('');
+    const below = `${counter}<div style="color:${WHITE}">${shelf}</div>`;
+    if (!first) return below;
+    // The cake stands on the counter, and its words between the cake and the title.
+    const from = 62;
+    const h = Math.min(top - from - 34, 160);
+    const cake = { w: h * cakeAspectRatio, h };
+    const start = from + (top - from - 34 - h) / 2;
+    return (
+      below +
+      words('p', first.title, { ...row, y: start }, 'display', 44, 'center') +
+      words('p', first.when, { ...row, y: start + 19 }, 'strong', 18, 'center') +
+      picture({ x: row.x + (row.w - cake.w) / 2, y: top - h, ...cake }, cakeSvg(first.candles))
+    );
   }
 
   /** The papers in the rack: every chapter with words quoted from it. */
@@ -324,7 +410,7 @@ ${styles.join('')}
     const w = (spec.trimWidthMm - 2 * margin) / 4;
     const y = spec.trimHeightMm - bottom + 6;
     return (
-      `<div style="color:${kind === 'front' || kind === 'darkroom' ? WHITE : INK}">` +
+      `<div style="color:${kind === 'front' || kind === 'darkroom' || kind === 'birthdays' ? WHITE : INK}">` +
       words('p', 'Family Gazette', { x: margin, y, w }, 'strong', 12) +
       words('p', text.period, { x: margin + w, y, w: 2 * w }, 'strong', 12, 'center') +
       `${words('p', String(number), { x: margin + 3 * w, y, w }, 'strong', 12, 'right')}</div>`

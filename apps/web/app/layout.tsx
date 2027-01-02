@@ -2,6 +2,7 @@ import { colors } from '@fgos/design';
 import type { Metadata, Viewport } from 'next';
 import { Caprasimo, Nunito_Sans } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
+import { CookieQuestion } from './cookie-question';
 import './globals.css';
 
 const display = Caprasimo({ weight: '400', subsets: ['latin'], variable: '--font-display' });
@@ -22,7 +23,10 @@ const palette = Object.fromEntries(
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="nl-BE" className={`${display.variable} ${body.variable}`} style={palette}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <CookieQuestion />
+      </body>
     </html>
   );
 }

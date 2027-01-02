@@ -5,6 +5,7 @@ import {
   describeMessageDay,
   editPhoto,
   messageTitle,
+  movePhoto,
   type PhotoSteps,
   uploadPhoto,
 } from './content-forms.js';
@@ -135,4 +136,14 @@ it('shows the year only when it is another one', () => {
     describeMessageDay({ submittedAt, createdAt: submittedAt }, now);
   expect(day('2027-03-14T12:00:00Z')).toBe('14 maart');
   expect(day('2026-12-24T12:00:00Z')).toBe('24 december 2026');
+});
+
+it('moves a photo one place, and never off the line', () => {
+  const photos = ['a', 'b', 'c'].map((key) => ({ key }));
+  const order = (key: string, by: -1 | 1) => movePhoto(photos, key, by).map((photo) => photo.key);
+  expect(order('c', -1)).toEqual(['a', 'c', 'b']);
+  expect(order('a', 1)).toEqual(['b', 'a', 'c']);
+  expect(order('a', -1)).toEqual(['a', 'b', 'c']);
+  expect(order('c', 1)).toEqual(['a', 'b', 'c']);
+  expect(order('gone', 1)).toEqual(['a', 'b', 'c']);
 });

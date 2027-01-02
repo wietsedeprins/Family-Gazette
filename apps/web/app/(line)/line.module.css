@@ -492,10 +492,12 @@
   cursor: pointer;
 }
 
+.place,
 .developed {
   font-weight: 800;
 }
 
+.place:empty,
 .developed:empty {
   display: none;
 }
@@ -664,4 +666,31 @@
 
 .hold:empty {
   display: none;
+}
+
+/* Under a photo: one place to the left or to the right. */
+.moves {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: -10px;
+}
+
+.moves button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.moves button:hover {
+  background: var(--noon);
+}
+
+.moves svg {
+  width: 22px;
 }

@@ -33,6 +33,7 @@ function Screens() {
           <Stack.Screen name="index" />
           <Stack.Screen name="inloggen" />
           <Stack.Screen name="account-maken" />
+          <Stack.Screen name="wachtwoord" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="families/index" />
@@ -45,6 +46,8 @@ function Screens() {
           <Stack.Screen name="families/[familyId]/uitnodigen" />
           <Stack.Screen name="families/[familyId]/bewoner" />
           <Stack.Screen name="families/[familyId]/waslijn" />
+          <Stack.Screen name="families/[familyId]/verjaardagen" />
+          <Stack.Screen name="families/[familyId]/verjaardag" />
           <Stack.Screen name="families/[familyId]/bericht" />
           <Stack.Screen name="families/[familyId]/schrijven" />
           <Stack.Screen name="families/[familyId]/vertalingen" />

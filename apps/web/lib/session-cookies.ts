@@ -39,3 +39,23 @@ export const wishCookie = (wish: { kind: 'geven' } | { kind: 'uitpakken'; code: 
   value: wish.kind === 'geven' ? wish.kind : `${wish.kind}/${wish.code}`,
   maxAge: 60 * 60,
 });
+
+/** What somebody answered to the question about counting, for the page to read. */
+export const ANSWER_COOKIE = 'fg_cookies';
+/** A random number, only after a yes. Scripts in the page cannot read it. */
+export const VISITOR_COOKIE = 'fg_visitor';
+/** After half a year we ask again. */
+const ANSWER_MAX_AGE = 180 * 24 * 60 * 60;
+export const answerCookie = (answer: 'yes' | 'no') => ({
+  ...options,
+  httpOnly: false,
+  name: ANSWER_COOKIE,
+  value: answer,
+  maxAge: ANSWER_MAX_AGE,
+});
+export const visitorCookie = (visitorId: string) => ({
+  ...options,
+  name: VISITOR_COOKIE,
+  value: visitorId,
+  maxAge: ANSWER_MAX_AGE,
+});

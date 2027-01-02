@@ -159,6 +159,21 @@ async function untilReady(
   return { ok: false, problem: again };
 }
 
+/** Puts one photo a place earlier or later. The order of the photos is the order in the gazette. */
+export function movePhoto<T extends { key: string }>(
+  photos: readonly T[],
+  key: string,
+  by: -1 | 1,
+): T[] {
+  const at = photos.findIndex((photo) => photo.key === key);
+  const photo = photos[at];
+  if (!photo || at + by < 0 || at + by >= photos.length) return [...photos];
+  const others = photos.filter((other) => other !== photo);
+  return [...others.slice(0, at + by), photo, ...others.slice(at + by)];
+}
+export const movedText = (place: number, count: number) =>
+  `De foto hangt nu op plaats ${place} van ${count}.`;
+
 export const darkroomText =
   'Knip weg wat stoort en zet het licht goed. De foto zoals ze was, blijft bewaard.';
 export const cropShapeLabels: Record<CropShape, string> = {

@@ -76,6 +76,9 @@ export default async function FamilyPage(props: {
             <Link href={`${base}/kiosk`} className={styles.across}>
               Naar de kiosk
             </Link>
+            <Link href={`${base}/verjaardagen`} className={styles.across}>
+              Wie is er jarig?
+            </Link>
             <Link href={`${base}/over-de-straat`} className={styles.across}>
               Praat over de straat
               {room.unreadCount > 0 && <span>{describeUnread(room.unreadCount)}</span>}
