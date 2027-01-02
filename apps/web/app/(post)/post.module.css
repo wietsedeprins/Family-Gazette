@@ -412,3 +412,19 @@
 .boxes form {
   margin-top: 28px;
 }
+
+.boxes > .gifts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  max-width: none;
+  margin: 28px 0 0;
+}
+
+.gifts a {
+  padding: 8px 0;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}

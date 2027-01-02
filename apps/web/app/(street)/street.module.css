@@ -391,6 +391,7 @@
 
 .settings a {
   display: inline-block;
+  margin-right: 28px;
   padding: 8px 0;
   text-underline-offset: 3px;
 }

@@ -5,6 +5,8 @@ import {
   printOptionsSchema,
   type PrintOrder,
   printOrderPageSchema,
+  type SubscriptionOverview,
+  subscriptionOverviewSchema,
 } from '@fgos/contracts';
 import type { ApiClient, ApiResult } from './api-client';
 
@@ -16,6 +18,8 @@ export interface PlatformOfEdition {
   orders: PrintOrder[];
   /** For whom it can be printed. Empty for who may not order. */
   recipients: PrintOptions['recipients'];
+  /** How much paper there is this month. Undefined for who may not order. */
+  plan: Pick<SubscriptionOverview, 'entitlements' | 'usage'> | undefined;
 }
 
 /** Everything about one edition on paper: what was ordered, and who can get one. */
@@ -34,16 +38,23 @@ export async function readPlatform(
   ]);
   if (!edition.ok) return edition;
   if (!orders.ok) return orders;
-  const options = edition.data.canPrint
-    ? await api.request(`${path}/print-options`, { schema: printOptionsSchema })
-    : undefined;
+  const [options, plan] = edition.data.canPrint
+    ? await Promise.all([
+        api.request(`${path}/print-options`, { schema: printOptionsSchema }),
+        api.request(`/families/${part(familyId)}/subscription`, {
+          schema: subscriptionOverviewSchema,
+        }),
+      ])
+    : [];
   if (options && !options.ok) return options;
+  if (plan && !plan.ok) return plan;
   return {
     ok: true,
     data: {
       edition: edition.data,
       orders: orders.data.items,
       recipients: options?.data.recipients ?? [],
+      plan: plan?.data,
     },
   };
 }

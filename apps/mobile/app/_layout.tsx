@@ -37,6 +37,8 @@ function Screens() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="families/index" />
           <Stack.Screen name="families/nieuw" />
+          {/* After signing in the router opens the screen with the shortest path: the letterboxes. */}
+          <Stack.Screen name="families/cadeau" />
           <Stack.Screen name="families/[familyId]/index" />
           <Stack.Screen name="families/[familyId]/adres" />
           <Stack.Screen name="families/[familyId]/uitnodigen" />
@@ -54,6 +56,7 @@ function Screens() {
           <Stack.Screen name="families/[familyId]/perron" />
           <Stack.Screen name="families/[familyId]/over-de-straat" />
           <Stack.Screen name="families/[familyId]/meldingen" />
+          <Stack.Screen name="families/[familyId]/abonnement" />
           <Stack.Screen name="organisaties/[organizationId]/index" />
           <Stack.Screen name="organisaties/[organizationId]/bewoner" />
           <Stack.Screen name="organisaties/[organizationId]/gegevens" />

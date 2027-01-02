@@ -4,8 +4,19 @@ import { callApi } from './lib/api';
 import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-cookies';
 
 export const config = {
-  matcher: ['/drukkerij/:path*', '/families/:path*', '/organisaties/:path*', '/uitnodiging/:path*'],
+  matcher: [
+    '/betaling/:path*',
+    '/cadeau/:path*',
+    '/cadeaus/:path*',
+    '/drukkerij/:path*',
+    '/families/:path*',
+    '/organisaties/:path*',
+    '/uitnodiging/:path*',
+  ],
 };
+
+/** Whoever opens an invitation or a present may still have to make an account. */
+const isOpen = (path: string) => /^\/(uitnodiging|cadeau)(\/|$)/.test(path);
 
 /** Renews an expired session before the page renders; a page itself cannot set cookies. */
 export async function proxy(request: NextRequest) {
@@ -31,8 +42,7 @@ export async function proxy(request: NextRequest) {
 }
 
 function toLogin(request: NextRequest) {
-  // Whoever opens an invitation may still have to make an account.
-  const response = request.nextUrl.pathname.startsWith('/uitnodiging/')
+  const response = isOpen(request.nextUrl.pathname)
     ? NextResponse.next()
     : NextResponse.redirect(new URL('/inloggen', request.url), 303);
   response.cookies.delete(REFRESH_COOKIE);

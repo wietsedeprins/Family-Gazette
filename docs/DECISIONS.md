@@ -197,6 +197,16 @@ People lose paper, so the buyer has to be able to print a voucher twice. A rando
 
 The code is typed over from paper: 16 signs without I, L, O and U, in groups of four, and small letters, spaces and an O for a 0 are forgiven. That is 80 bits, with a limit on attempts. In a mail it stands behind the `#` of a link, which browsers do not send to a server.
 
+## ADR-043: De moestuin is the design of plans and presents
+Chosen out of five designs on 2027-01-02. A plan is a plant: a radish, a tomato plant, a sunflower, and a sprout for a family without one. A present is a packet of seeds.
+- The drawings are in `packages/design/src/garden.ts`, for the website, the app and the voucher on paper. `plantOf` picks the plant by the place of a plan in the list, so other plans need no new drawing.
+- What a card says about a plan is made from its entitlements. Nobody has to keep a text about limits next to the limits themselves.
+- Each plan shows what it costs this family now, from the API's quote, before the button. The payment company shows the amount again.
+- The voucher and the receipt are pages with a print style, one sheet of A4. Nobody has to wait for a file, and the code of a present stays out of the storage.
+- Somebody without an account can look at a present and start to give one. What they wanted waits for an hour in a cookie that scripts cannot read, as an invitation does, and they go on with it after signing in. The code in a mail stands behind the `#`; the page takes it out of the address and posts it.
+- The app shows the plan, stops it, and unpacks a present. Choosing and paying opens the website, because the app stores have rules of their own about that. Receipts open there too.
+- The key of a payment belongs to the button. It changes only after the API refused, so a lost answer never gives a second payment.
+
 ## ADR-044: Running the platform is a job of its own, and looking at a family is an exception
 An owner or admin of the `platform` tenant sees lists: who, how many, in which state. An editor there is the printing house and sees orders only, as before. The lists show no word that a family wrote, and hide most of an e-mail address. Searching works with the whole address, because with a part of it the rest could be guessed letter by letter.
 

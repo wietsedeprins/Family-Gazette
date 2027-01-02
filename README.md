@@ -54,7 +54,7 @@ To try the API: `curl -X POST localhost:3001/api/v1/auth/login -H 'content-type:
 
 The mobile app starts separately: `pnpm dev:mobile`. Scan the QR code with Expo Go for SDK 58 on a phone
 in the same Wi-Fi network. The app calls the API on that same computer at port 3001, so keep `pnpm dev`
-running. `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` points the app to another API.
+running. `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` points the app to another API, and `EXPO_PUBLIC_WEB_URL` to another website.
 
 Screens, in both website and app: create an account, sign in, your families, the street of a family
 with everyone who gets the gazette, adding and changing an address, inviting someone, and answering
@@ -91,8 +91,11 @@ the PDF and the address sheet, and the next step of every order. The board is on
 
 What a family can do depends on its plan: recipients, photos, messages, yearbooks and copies on paper.
 Familie Peeters has the largest one; a family that you make yourself starts with the free limits.
-Plans, payments and presents are in the API only for now, with a pretended payment company that takes
-no money. [`docs/BILLING.md`](docs/BILLING.md) has the plans, the rules and how to try it.
+Plans, payments and presents: `/abonnementen` has the prices, "Jullie abonnement" on the street of a
+family has its plan, and "Geef iemand een zakje nieuws" below the letterboxes gives a present, with a
+voucher on A4 to print. Payments go to a pretended payment company that takes no money: press "Betaal"
+there. The app shows the plan and unpacks a present; choosing and paying is on the website.
+[`docs/BILLING.md`](docs/BILLING.md) has the plans, the rules and how to try a failed payment or a renewal.
 
 Running the platform, looking along with a family, getting a copy of your data and deleting your account
 are in the API only for now. [`docs/OPERATIONS.md`](docs/OPERATIONS.md#running-the-platform) shows how

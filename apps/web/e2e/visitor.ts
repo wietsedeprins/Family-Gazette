@@ -43,14 +43,18 @@ export async function fits(page: Page) {
   expect(violations, path).toEqual([]);
 }
 
-/** The newest link that was mailed to this address, as a path on the website. */
-export async function mailedLink(page: Page, email: string): Promise<string> {
+/** The newest mail to this address, or nothing when there is none yet. */
+export async function mailedText(page: Page, email: string): Promise<string> {
   const search = await page.request.get(`${mailpit}/api/v1/search?query=to:${email}`);
   const { messages } = (await search.json()) as { messages: { ID: string }[] };
-  const message = await page.request.get(`${mailpit}/api/v1/message/${messages[0]?.ID}`);
-  const { Text } = (await message.json()) as { Text: string };
-  return Text.match(/\/uitnodiging\/\S+/)?.[0] ?? '';
+  if (!messages[0]) return '';
+  const message = await page.request.get(`${mailpit}/api/v1/message/${messages[0].ID}`);
+  return ((await message.json()) as { Text: string }).Text;
 }
+
+/** The newest link that was mailed to this address, as a path on the website. */
+export const mailedLink = async (page: Page, email: string): Promise<string> =>
+  (await mailedText(page, email)).match(/\/uitnodiging\/\S+/)?.[0] ?? '';
 
 /** Someone else, with a role in the family, in a browser of their own. */
 export async function join(

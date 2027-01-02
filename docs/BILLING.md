@@ -61,6 +61,7 @@ Somebody pays 3, 6 or 12 months of a plan once. Twelve months cost the price of 
 - It works once, until a year after it was paid. Two people who use it at the same moment: one gets it.
 - An admin of the family can unpack it, and so can who manages the account.
 - A family without a plan gets this one, and it ends by itself. A family with the same plan gets the months added. A family with another plan has to wait until that ends.
+- On the website `/cadeau/geven` gives one, `/cadeau` opens one, and `/cadeaus` shows what somebody gave, with the voucher.
 - Money back makes a code that was not used invalid. A present that was unpacked stays.
 
 ## Payments
@@ -71,7 +72,7 @@ Somebody pays 3, 6 or 12 months of a plan once. Twelve months cost the price of 
 - Receipts are numbered without gaps, one series a year. They keep the plan, the rate and the country of that day. A payment stays when the family is gone.
 
 ### Trying it
-`PAYMENT_PROVIDER=mock` is the default. Its page is `/proefbetaling/{id}` on the website, and by hand:
+`PAYMENT_PROVIDER=mock` is the default. Its page is `/proefbetaling/{id}` on the website, and also lets a payment fail, or only the ones after it. That page is at `APP_URL`; with `localhost` there, a phone cannot open it, so pay on the computer or put the address of the computer in `APP_URL`. By hand:
 
 ```sh
 curl -X POST localhost:3001/api/v1/families/$FAMILY/subscription -H "authorization: Bearer $TOKEN" -H "idempotency-key: $(uuidgen)" \

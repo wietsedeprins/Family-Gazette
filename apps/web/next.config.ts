@@ -20,6 +20,14 @@ const config: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex' },
         ],
       },
+      {
+        // Who has the address of a payment can go on with it.
+        source: '/:page(betaling|cadeau|cadeaus|proefbetaling)/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
     ];
   },
 };
