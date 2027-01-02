@@ -33,6 +33,8 @@ import { ChatService } from './chat/chat.service.js';
 import { InvitationMailer } from './common/invitation-mailer.js';
 import { PlatformGuard } from './common/platform.guard.js';
 import { RateLimiter } from './common/rate-limiter.js';
+import { ContactController } from './contact/contact.controller.js';
+import { ContactService } from './contact/contact.service.js';
 import { MediaController } from './content/media.controller.js';
 import { MediaQueue } from './content/media-queue.js';
 import { MediaService } from './content/media.service.js';
@@ -223,6 +225,13 @@ class CalendarModule {}
 class StatisticsModule {}
 
 @Module({
+  imports: [CommonModule],
+  controllers: [ContactController],
+  providers: [ContactService],
+})
+class ContactModule {}
+
+@Module({
   imports: [
     InfrastructureModule,
     IdentityModule,
@@ -239,6 +248,7 @@ class StatisticsModule {}
     PrivacyModule,
     CalendarModule,
     StatisticsModule,
+    ContactModule,
   ],
   controllers: [HealthController, MetricsController],
   providers: [HealthService, Metrics],

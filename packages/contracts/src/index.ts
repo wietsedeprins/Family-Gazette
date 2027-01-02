@@ -12,6 +12,7 @@ export * from './billing-forms.js';
 export * from './chat.js';
 export * from './chat-feed.js';
 export * from './chat-forms.js';
+export * from './contact.js';
 export * from './content.js';
 export * from './content-forms.js';
 export * from './editions.js';

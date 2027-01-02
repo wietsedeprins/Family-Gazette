@@ -14,6 +14,7 @@ What we keep, for how long, and what people can do about it. This describes what
 | Payments and receipts | Accounting law | Who manages the account; our own people during support |
 | Audit log: who did what, with ids | To find out what happened | Our own people |
 | Sessions | To stay signed in | Nobody |
+| A question from the contact page: name, e-mail address, message | To answer it | Our own people, in the mailbox of `CONTACT_EMAIL`. The software keeps no copy |
 | Birthdays: a name, a day and a month, and a year only when the family wants to tell the age | To congratulate somebody in the gazette | The family |
 | Visits, only of who said yes: a random number, the kind of page, how it came in, how fast the page was | To see what works on the website | Our own people, as totals |
 | How many people said yes and no to that, per day | To know how much the totals leave out | Our own people |
@@ -87,7 +88,8 @@ Backups still hold the person until they are overwritten. See "Backup and restor
 People change their own name, messages and chat, and admins change recipients, on the pages themselves. An approved gazette is corrected with a new version. An e-mail address cannot be changed yet.
 
 ## Before the first customer
-- [ ] Privacy notice and terms, by a lawyer.
+- [ ] Privacy notice and terms, read by a lawyer. The drafts are in `apps/web/lib/legal-texts.ts`.
+- [ ] How long questions stay in the mailbox of `CONTACT_EMAIL`. Nothing empties it.
 - [ ] Records of processing, and processor agreements with hosting, mail, printing, payments, translation and AI.
 - [ ] DPIA screening for care homes.
 - [ ] How long payments have to be kept, and a way to remove them after that.
