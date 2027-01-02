@@ -147,15 +147,24 @@ describe('the photo that is kept', () => {
     return storage.read(originalKey(id));
   };
 
-  it('is the JPEG that was sent, in full size, without the place and the second picture', async () => {
-    for (const progressive of [false, true]) {
+  it.each([
+    ['plain', false],
+    ['progressive', true],
+  ])(
+    'is the %s JPEG that was sent, in full size, without the place and the second picture',
+    async (_kind, progressive) => {
+      // Noise fills the file with every kind of byte. One small piece of it, again and again, is quick.
+      const noise = await sharp({
+        create: {
+          ...{ width: 200, height: 240, channels: 3, background: '#888' },
+          noise: { type: 'gaussian', mean: 128, sigma: 40 },
+        },
+      })
+        .png()
+        .toBuffer();
       const sent = await sharp(
-        await sharp({
-          create: {
-            ...{ width: 5_200, height: 240, channels: 3, background: '#888' },
-            noise: { type: 'gaussian', mean: 128, sigma: 40 },
-          },
-        })
+        await picture(5_200, 240)
+          .composite([{ input: noise, tile: true }])
           .jpeg({ quality: 93, progressive })
           .toBuffer(),
       )
@@ -176,8 +185,8 @@ describe('the photo that is kept', () => {
       expect(exif?.length).toBeLessThan(40);
       expect(Buffer.from(original).includes('Lotte')).toBe(false);
       expect((await pixelsOf(original)).equals(await pixelsOf(sent))).toBe(true);
-    }
-  });
+    },
+  );
 
   it('is a PNG without loss for everything else', async () => {
     const png = await picture(6_000, 300).composite([
