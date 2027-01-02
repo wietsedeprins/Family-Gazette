@@ -120,6 +120,8 @@ const billingSchema = z.object({
   SELLER_NAME: z.string().min(1).default('Family Gazette'),
   SELLER_ADDRESS: z.string().default(''),
   SELLER_VAT_NUMBER: z.string().default(''),
+  // Where questions from the contact page go, and withdrawals that a person has to look at.
+  CONTACT_EMAIL: filled(z.email()),
 });
 
 const days = (fallback: number, min = 1) =>
@@ -165,8 +167,7 @@ const apiSchema = z.object({
   REFRESH_TOKEN_TTL: duration.default(30 * 24 * 60 * 60),
   // Number of reverse proxies in front of the API. Rate limits count per client address.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
-  // Where questions from the contact page go. That page shows both, with the SELLER_ values.
-  CONTACT_EMAIL: filled(z.email()),
+  // On the contact page, with CONTACT_EMAIL and the SELLER_ values.
   CONTACT_PHONE: filled(z.string().max(40)),
 });
 
@@ -233,6 +234,9 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
     if (!env.SELLER_ADDRESS || !env.SELLER_VAT_NUMBER) {
       throw new Error('SELLER_ADDRESS: receipts need it in production, with SELLER_VAT_NUMBER');
     }
+    if (!env.CONTACT_EMAIL) {
+      throw new Error('CONTACT_EMAIL: is needed in production, or nobody reads the questions');
+    }
   }
   return env;
 }
@@ -242,9 +246,6 @@ export function loadApiEnv(source: Source = process.env): ApiEnv {
   const env = { ...loadWorkerEnv(source), ...parse(apiSchema, source) };
   if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('JWT_ACCESS_SECRET: uses the local-only secret in production');
-  }
-  if (env.NODE_ENV === 'production' && !env.CONTACT_EMAIL) {
-    throw new Error('CONTACT_EMAIL: is needed in production, or nobody reads the questions');
   }
   return env;
 }

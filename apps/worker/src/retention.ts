@@ -86,6 +86,7 @@ export async function applyRetention(
       }),
     () => database.invitation.deleteMany({ where: invitations }),
     () => database.residentLinkInvitation.deleteMany({ where: invitations }),
+    () => database.withdrawal.deleteMany({ where: { receivedAt: { lt: logs } } }),
     () => database.auditLog.deleteMany({ where: { createdAt: { lt: logs } } }),
     () => database.supportAccess.deleteMany({ where: { createdAt: { lt: logs } } }),
     () => database.providerCall.deleteMany({ where: { startedAt: { lt: logs } } }),

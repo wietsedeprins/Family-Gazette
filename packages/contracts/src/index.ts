@@ -30,6 +30,7 @@ export * from './privacy-forms.js';
 export * from './statistics.js';
 export * from './statistics-forms.js';
 export * from './tenancy.js';
+export * from './withdrawals.js';
 
 export const dependencyStatusSchema = z.enum(['up', 'down']);
 export type DependencyStatus = z.infer<typeof dependencyStatusSchema>;

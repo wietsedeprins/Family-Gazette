@@ -8,6 +8,7 @@ export * from './billing.js';
 export * from './closing.js';
 export * from './print-orders.js';
 export * from './scope.js';
+export * from './withdrawal.js';
 
 export function createDatabase(connectionString: string): PrismaClient {
   return new PrismaClient({

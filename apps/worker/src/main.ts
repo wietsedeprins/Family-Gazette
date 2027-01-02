@@ -65,6 +65,7 @@ const workers: Worker[] = [
     email: createEmailProvider(env),
     appUrl: env.APP_URL,
     giftCodeSecret: env.GIFT_CODE_SECRET,
+    office: env.CONTACT_EMAIL ?? env.SMTP_FROM,
   }),
   createDataWorker(env.REDIS_URL, {
     database,

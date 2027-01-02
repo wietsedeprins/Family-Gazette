@@ -65,6 +65,18 @@ describe('The pretended payment company', () => {
     }
   });
 
+  it('gives back what was paid, once', async () => {
+    const mock = new MockPaymentProvider(memory(), 'http://localhost:3000');
+    const { providerPaymentId } = await mock.createCheckout(request);
+    const refund = { ...request, reference: 'refund', providerPaymentId };
+    await expect(mock.refund(refund)).rejects.toThrow(PaymentRejected);
+    await mock.complete(providerPaymentId, 'paid');
+    await expect(mock.refund({ ...refund, amountMinor: 1 })).rejects.toThrow(PaymentRejected);
+    await mock.refund(refund);
+    await mock.refund(refund);
+    expect((await mock.getPayment(providerPaymentId))?.status).toBe('refunded');
+  });
+
   it('closes a page after an hour, and holds no name or address', async () => {
     let now = 0;
     const store = memory();
@@ -127,6 +139,25 @@ describe('Mollie', () => {
     metadata: { reference },
     _links: { checkout: { href: 'https://www.mollie.com/checkout/select/7UhSN1zuXS' } },
   };
+
+  it('gives the whole amount back, and hears when that is refused', async () => {
+    const path = `/payments/${payment.id}/refunds`;
+    const { provider, seen } = await mollie({ [`POST ${path}`]: { status: 201, body: {} } });
+    const refund = {
+      reference: 'refund-1',
+      providerPaymentId: payment.id,
+      amountMinor: 1_295,
+      currency: 'EUR',
+      description: 'Herroeping 2027-000018',
+    };
+    await provider.refund(refund);
+    expect(seen).toMatchObject([
+      { path, key: 'refund-1', body: { amount: { currency: 'EUR', value: '12.95' } } },
+    ]);
+    server.close();
+    const second = await mollie({ [`POST ${path}`]: { status: 422 } });
+    await expect(second.provider.refund(refund)).rejects.toThrow(PaymentRejected);
+  });
 
   it('opens a page for a new customer', async () => {
     const { provider, seen } = await mollie({

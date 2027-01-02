@@ -297,6 +297,7 @@ model GiftSubscription {
   redeemedBy      String?       @map("redeemed_by") @db.Uuid
   mailedAt        DateTime?     @map("mailed_at") @db.Timestamptz(6)
   updatedAt       DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  replaced        Json?
   payments        Payment[]
   users           User?         @relation(fields: [purchaserUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   redeemer        User?         @relation("GiftRedeemer", fields: [redeemedBy], references: [id], onUpdate: NoAction)
@@ -547,6 +548,8 @@ model Payment {
   refundedAt          DateTime?            @map("refunded_at") @db.Timestamptz(6)
   checkedAt           DateTime?            @map("checked_at") @db.Timestamptz(6)
   updatedAt           DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  replaced            Json?
+  withdrawal          Withdrawal?
   familyContributions FamilyContribution[]
   families            Family?              @relation(fields: [familyId], references: [id], onUpdate: NoAction)
   giftSubscriptions   GiftSubscription?    @relation(fields: [giftId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -968,4 +971,22 @@ model DailyCount {
 
   @@id([day, name])
   @@map("daily_counts")
+}
+
+model Withdrawal {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  receivedAt     DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  name           String
+  email          String    @db.Citext
+  purchase       String
+  paymentId      String?   @unique @map("payment_id") @db.Uuid
+  byHand         Boolean   @map("by_hand")
+  acknowledgedAt DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  refundAskedAt  DateTime? @map("refund_asked_at") @db.Timestamptz(6)
+  reviewMailedAt DateTime? @map("review_mailed_at") @db.Timestamptz(6)
+  payment        Payment?  @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([receivedAt], map: "idx_withdrawals_received")
+  @@index([email], map: "idx_withdrawals_email")
+  @@map("withdrawals")
 }

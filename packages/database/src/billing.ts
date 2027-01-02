@@ -10,6 +10,7 @@ import {
   type PaymentStatus,
   type Plan,
   type PlanCatalogue,
+  renews,
   type SubscriptionInterval,
   unusedCredit,
   vatInside,
@@ -192,6 +193,8 @@ export async function settlePayment(
   } else if (report.status === 'failed' || report.status === 'cancelled') {
     if (payment.purpose === 'renewal') await missPayment(tx, payment, now);
   } else if (report.status === 'refunded' && payment.subscriptionId) {
+    // Whoever withdrew has the subscription of before, and that one goes on.
+    if (await tx.withdrawal.count({ where: { paymentId, byHand: false } })) return true;
     // What a person gave back is not charged again a month later.
     await tx.subscription.updateMany({
       where: { id: payment.subscriptionId, status: { in: [...liveSubscriptionStatuses] } },
@@ -250,9 +253,25 @@ interface PaidPeriod {
 
 /** Gives the family the time that was paid for. */
 async function startPeriod(tx: Transaction, payment: PaymentRow, now: Date): Promise<void> {
-  const subscriptionId = await addPeriod(tx, payment, now);
-  if (!subscriptionId) return;
-  await tx.payment.update({ where: { id: payment.id }, data: { subscriptionId } });
+  const added = await addPeriod(tx, payment, now);
+  if (!added) return;
+  const { subscriptionId, replaced } = added;
+  await tx.payment.update({
+    where: { id: payment.id },
+    data: { subscriptionId, ...(replaced && { replaced }) },
+  });
+}
+
+/** A subscription as it was before a payment. Kept with the payment, for when it is undone. */
+export interface ReplacedPeriod {
+  planCode: string;
+  billingInterval: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  anchorDay: number;
+  periodAmountMinor: number;
+  /** Whether it would have been charged again, to the same person. */
+  renews: boolean;
 }
 
 /** Also used for a present, which is a period that somebody else paid. */
@@ -260,7 +279,7 @@ export async function addPeriod(
   tx: Transaction,
   paid: PaidPeriod,
   now: Date,
-): Promise<string | undefined> {
+): Promise<{ subscriptionId: string; replaced?: Prisma.InputJsonObject } | undefined> {
   const { familyId, tenantId, planCode, billingInterval, months, currency } = paid;
   // The family is gone. The payment stays, and a person has to give the money back.
   if (!familyId || !tenantId) return undefined;
@@ -293,14 +312,24 @@ export async function addPeriod(
         ...payer,
         familyId,
         tenantId,
+        createdAt: now,
         periodAmountMinor: paid.amountMinor + paid.creditMinor,
       },
       select: { id: true },
     });
-    return row.id;
+    return { subscriptionId: row.id };
   }
 
   const { id } = current;
+  const replaced = {
+    planCode: current.planCode,
+    billingInterval: current.billingInterval,
+    currentPeriodStart: current.currentPeriodStart.toISOString(),
+    currentPeriodEnd: current.currentPeriodEnd.toISOString(),
+    anchorDay: current.anchorDay,
+    periodAmountMinor: current.periodAmountMinor,
+    renews: renews(current) && (!paid.payerUserId || paid.payerUserId === current.paidBy),
+  } satisfies ReplacedPeriod;
   const renewal = paid.purpose === 'renewal';
   // Two open pages can both be paid. The second change is then more of the same plan.
   const changed = paid.purpose !== 'change' || current.billingInterval === billingInterval;
@@ -312,7 +341,7 @@ export async function addPeriod(
       where: { id },
       data: { ...fresh, ...payer, periodAmountMinor: paid.amountMinor + credit },
     });
-    return id;
+    return { subscriptionId: id, replaced };
   }
 
   const currentPeriodEnd = addMonths(current.currentPeriodEnd, months, current.anchorDay);
@@ -338,7 +367,7 @@ export async function addPeriod(
       updatedAt: now,
     },
   });
-  return id;
+  return { subscriptionId: id, replaced };
 }
 
 /** The family keeps everything for a while, and we try again. */

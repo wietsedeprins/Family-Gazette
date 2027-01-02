@@ -24,6 +24,7 @@ const paid = {
   API_URL: 'https://api.voorbeeld.be',
   SELLER_ADDRESS: 'Lindestraat 1, 9000 Gent',
   SELLER_VAT_NUMBER: 'BE0000000000',
+  CONTACT_EMAIL: 'vragen@voorbeeld.be',
 };
 
 describe('loadEnv', () => {
@@ -194,9 +195,7 @@ describe('loadApiEnv', () => {
   it('refuses a mail provider that delivers nothing in production', () => {
     const production = { ...api, ...noMocks, NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
-    const sent = { ...production, EMAIL_PROVIDER: 'smtp', CONTACT_EMAIL: 'vragen@voorbeeld.be' };
-    expect(loadApiEnv(sent).EMAIL_PROVIDER).toBe('smtp');
-    expect(() => loadApiEnv({ ...sent, CONTACT_EMAIL: '' })).toThrow(/CONTACT_EMAIL/);
+    expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
   });
 });
 
@@ -224,6 +223,7 @@ describe('payments', () => {
     ['GIFT_CODE_SECRET', 'local_dev_gift_secret_change_me_32_chars'],
     ['API_URL', 'http://api.voorbeeld.be'],
     ['SELLER_ADDRESS', ''],
+    ['CONTACT_EMAIL', ''],
   ])('need a real %s in production', (name, value) => {
     expect(loadWorkerEnv(production).PAYMENT_PROVIDER).toBe('mollie');
     expect(() => loadWorkerEnv({ ...production, [name]: value })).toThrow(new RegExp(name));
