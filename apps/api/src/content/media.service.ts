@@ -6,7 +6,6 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import type { ApiEnv } from '@fgos/config';
 import type { ContentLimits, CreateUploadRequest, Media, UploadIntent } from '@fgos/contracts';
 import type { Prisma, PrismaClient } from '@fgos/database';
 import {
@@ -22,9 +21,10 @@ import {
   variantKey,
 } from '@fgos/domain';
 import type { ObjectStorage } from '@fgos/integrations';
+import { EntitlementService } from '../billing/entitlement.service.js';
 import { RateLimiter } from '../common/rate-limiter.js';
 import { assertOpen, type FamilyAccess } from '../families/family-member.service.js';
-import { DATABASE, ENV, STORAGE } from '../infrastructure.js';
+import { DATABASE, STORAGE } from '../infrastructure.js';
 import { MediaQueue } from './media-queue.js';
 
 const UPLOAD_SECONDS = 15 * 60;
@@ -43,7 +43,7 @@ type MediaRow = Prisma.MediaAssetGetPayload<{ select: typeof mediaFields }>;
 @Injectable()
 export class MediaService {
   constructor(
-    @Inject(ENV) private readonly env: ApiEnv,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(DATABASE) private readonly database: PrismaClient,
     @Inject(STORAGE) private readonly storage: ObjectStorage,
     @Inject(MediaQueue) private readonly queue: MediaQueue,
@@ -51,15 +51,9 @@ export class MediaService {
   ) {}
 
   async limits({ familyId }: FamilyAccess): Promise<ContentLimits> {
-    const subscription = await this.database.subscription.findFirst({
-      where: { familyId, status: { in: ['trialing', 'active', 'past_due'] } },
-      orderBy: { createdAt: 'desc' },
-      select: { planCode: true },
-    });
-    const perPlan = this.env.IMAGES_PER_MESSAGE;
+    const { imagesPerMessage } = await this.entitlements.of(this.database, familyId);
     return {
-      imagesPerMessage:
-        perPlan.get(subscription?.planCode ?? 'default') ?? perPlan.get('default') ?? 0,
+      imagesPerMessage,
       maxUploadBytes,
       mimeTypes: Object.keys(imageTypes) as ImageType[],
     };

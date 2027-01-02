@@ -3,11 +3,14 @@ import { createDatabase } from '@fgos/database';
 import {
   createAiProviders,
   createEmailProvider,
+  createPaymentProviders,
   createPrintProviders,
   createTranslationProviders,
   S3ObjectStorage,
 } from '@fgos/integrations';
 import type { Worker } from 'bullmq';
+import { Redis } from 'ioredis';
+import { createBillingWorker, scheduleBillingRounds } from './billing-queue.js';
 import { createAssistanceWorker, scheduleRelease } from './assistance-queue.js';
 import { createMediaWorker, scheduleCleanUp } from './media-queue.js';
 import { hasBrowser } from './browser.js';
@@ -21,6 +24,9 @@ const log = (level: string, message: string, extra: object = {}) =>
 const env = loadWorkerEnv();
 const database = createDatabase(env.DATABASE_URL);
 const storage = S3ObjectStorage.fromEnv(env);
+const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
+// Without a listener an outage would crash the process; the next round tries again.
+redis.on('error', () => undefined);
 const workers: Worker[] = [
   createSystemWorker(env.REDIS_URL),
   createMediaWorker(env.REDIS_URL, { database, storage }),
@@ -49,6 +55,14 @@ const workers: Worker[] = [
     appUrl: env.APP_URL,
     browserPath: env.PDF_BROWSER_PATH,
   }),
+  createBillingWorker(env.REDIS_URL, {
+    database,
+    providers: createPaymentProviders(env, redis),
+    catalogue: env.catalogue,
+    email: createEmailProvider(env),
+    appUrl: env.APP_URL,
+    giftCodeSecret: env.GIFT_CODE_SECRET,
+  }),
 ];
 
 for (const worker of workers) {
@@ -64,6 +78,7 @@ for (const schedule of [
   scheduleRelease,
   scheduleEditionRelease,
   schedulePrintRounds,
+  scheduleBillingRounds,
 ]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {
@@ -78,6 +93,7 @@ if (!hasBrowser(env.PDF_BROWSER_PATH)) {
 
 async function stop(): Promise<void> {
   await Promise.all(workers.map((worker) => worker.close()));
+  redis.disconnect();
   await database.$disconnect();
   process.exit(0);
 }

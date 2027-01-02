@@ -3,6 +3,7 @@ import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
+export * from './billing.js';
 export * from './print-orders.js';
 
 export function createDatabase(connectionString: string): PrismaClient {

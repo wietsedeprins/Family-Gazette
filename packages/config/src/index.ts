@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { type Catalogue, readCatalogue } from './plans.js';
+
+export { type Catalogue, defaultCatalogue } from './plans.js';
 
 const LOCAL_SECRET_MARKER = 'change_me';
 
@@ -104,28 +107,28 @@ const emailSchema = z.object({
   SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
 });
 
+const billingSchema = z.object({
+  PAYMENT_PROVIDER: z.enum(['mock', 'mollie']).default('mock'),
+  MOLLIE_API_KEY: filled(z.string().regex(/^(test|live)_\w{20,}$/)),
+  // Where Mollie tells that a payment changed. An address on this computer is not used for that.
+  API_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3001'),
+  // Codes of presents follow from it, so a new secret makes every code that is still out invalid.
+  GIFT_CODE_SECRET: z.string().min(32).default('local_dev_gift_secret_change_me_32_chars'),
+  // JSON with plans, prices and limits, instead of the ones in packages/config/src/plans.ts.
+  PLANS_FILE: filled(z.string().min(1)),
+  // Who sells. It is on every receipt.
+  SELLER_NAME: z.string().min(1).default('Family Gazette'),
+  SELLER_ADDRESS: z.string().default(''),
+  SELLER_VAT_NUMBER: z.string().default(''),
+});
+
 export type WorkerEnv = Env &
   StorageEnv &
   z.infer<typeof assistanceSchema> &
   z.infer<typeof publicationSchema> &
   z.infer<typeof printApiSchema> &
-  z.infer<typeof emailSchema>;
-
-/** 'default=10,plus=30': photos per message for each plan code. */
-const imageLimits = z
-  .string()
-  .regex(/^[\w-]+=\d{1,3}(,[\w-]+=\d{1,3})*$/)
-  .transform(
-    (text) =>
-      new Map(
-        text.split(',').map((pair): [string, number] => {
-          const [plan = '', limit] = pair.split('=');
-          return [plan, Number(limit)];
-        }),
-      ),
-  )
-  .refine((limits) => limits.has('default'), 'needs a value for default')
-  .refine((limits) => [...limits.values()].every((limit) => limit <= 100), 'allows at most 100');
+  z.infer<typeof emailSchema> &
+  z.infer<typeof billingSchema> & { catalogue: Catalogue };
 
 const apiSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
@@ -133,7 +136,6 @@ const apiSchema = z.object({
   REFRESH_TOKEN_TTL: duration.default(30 * 24 * 60 * 60),
   // Number of reverse proxies in front of the API. Rate limits count per client address.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
-  IMAGES_PER_MESSAGE: imageLimits.default(new Map([['default', 10]])),
 });
 
 export type ApiEnv = WorkerEnv & z.infer<typeof apiSchema>;
@@ -145,8 +147,9 @@ export function loadEnv(source: Source = process.env): Env {
   return parse(schema, source);
 }
 
-/** Adds the file storage, mail, the providers of texts, and what makes and prints the pages. */
+/** Adds the storage, mail, payments, the providers of texts, and what makes and prints pages. */
 export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
+  const billing = parse(billingSchema, source);
   const env = {
     ...loadEnv(source),
     ...parse(storageSchema, source),
@@ -154,6 +157,8 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
     ...parse(publicationSchema, source),
     ...parse(printApiSchema, source),
     ...parse(emailSchema, source),
+    ...billing,
+    catalogue: readCatalogue(billing.PLANS_FILE),
   };
   if (env.NODE_ENV === 'production' && env.S3_SECRET_KEY.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('S3_SECRET_KEY: uses the local-only secret in production');
@@ -174,6 +179,23 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
   }
   if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER !== 'smtp') {
     throw new Error('EMAIL_PROVIDER: must be smtp in production, or no mail arrives');
+  }
+  if (env.PAYMENT_PROVIDER === 'mollie' && !env.MOLLIE_API_KEY) {
+    throw new Error('MOLLIE_API_KEY: is needed when PAYMENT_PROVIDER is mollie');
+  }
+  if (env.NODE_ENV === 'production') {
+    if (env.PAYMENT_PROVIDER === 'mock') {
+      throw new Error('PAYMENT_PROVIDER: mock takes no money; use mollie');
+    }
+    if (env.GIFT_CODE_SECRET.includes(LOCAL_SECRET_MARKER)) {
+      throw new Error('GIFT_CODE_SECRET: uses the local-only secret in production');
+    }
+    if (!env.API_URL.startsWith('https:')) {
+      throw new Error('API_URL: must be https in production, because Mollie calls it');
+    }
+    if (!env.SELLER_ADDRESS || !env.SELLER_VAT_NUMBER) {
+      throw new Error('SELLER_ADDRESS: receipts need it in production, with SELLER_VAT_NUMBER');
+    }
   }
   return env;
 }

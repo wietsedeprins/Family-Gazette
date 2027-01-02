@@ -9,6 +9,7 @@ import type {
 } from '@fgos/contracts';
 import type { Prisma, PrismaClient } from '@fgos/database';
 import { type DeliveryMode, needsPostalAddress, type RecipientStatus } from '@fgos/domain';
+import { EntitlementService } from '../billing/entitlement.service.js';
 import { recordAudit } from '../common/audit.js';
 import { DATABASE } from '../infrastructure.js';
 import { toPage } from '../tenancy/page.js';
@@ -70,7 +71,10 @@ const addressColumns = (address: Address | null) => ({
 
 @Injectable()
 export class RecipientService {
-  constructor(@Inject(DATABASE) private readonly database: PrismaClient) {}
+  constructor(
+    @Inject(DATABASE) private readonly database: PrismaClient,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
+  ) {}
 
   async list(
     { familyId }: FamilyAccess,
@@ -93,6 +97,7 @@ export class RecipientService {
     assertOpen(actor);
     const { familyId, tenantId } = actor;
     return this.database.$transaction(async (tx) => {
+      await this.entitlements.assertRecipient(tx, familyId);
       const row = await tx.recipient.create({
         data: {
           tenantId,
@@ -136,6 +141,9 @@ export class RecipientService {
       const mode = changes.deliveryMode ?? (stored.deliveryMode as DeliveryMode);
       if (needsPostalAddress(mode) && !address) {
         throw new BadRequestException('Invalid value for: address');
+      }
+      if (stored.status === 'archived' && changes.status && changes.status !== 'archived') {
+        await this.entitlements.assertRecipient(tx, actor.familyId);
       }
       const row = await tx.recipient.update({
         where: { id },

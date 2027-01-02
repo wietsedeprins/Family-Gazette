@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { loadApiEnv } from '@fgos/config';
+import { defaultCatalogue, loadApiEnv } from '@fgos/config';
 import { authResponseSchema, type AuthResponse } from '@fgos/contracts';
 import type { PrismaClient } from '@fgos/database';
 import type { MockEmailProvider, ObjectStorage } from '@fgos/integrations';
@@ -24,7 +26,28 @@ Object.assign(process.env, {
   PRINT_API_KEY: 'een-sleutel-voor-de-drukker',
   PRINT_WEBHOOK_SECRET: printSecret,
 });
-process.env.IMAGES_PER_MESSAGE = 'default=10,plus=12';
+// Tests that are not about limits use a plan with room for all they do.
+const roomy = {
+  ...defaultCatalogue.plans[2],
+  code: 'ruim',
+  name: 'Ruim',
+  giftable: false,
+  entitlements: {
+    recipients: 200,
+    imagesPerMessage: 10,
+    messagesPerMonth: null,
+    gazettesPerMonth: 31,
+    publicationTypes: ['gazette', 'yearbook', 'special'],
+    printsPerMonth: 1_000,
+  },
+};
+const plansFile = join(tmpdir(), `fgos-plans-${process.pid}-${randomUUID()}.json`);
+writeFileSync(
+  plansFile,
+  JSON.stringify({ ...defaultCatalogue, plans: [...defaultCatalogue.plans, roomy] }),
+);
+process.env.PLANS_FILE = plansFile;
+process.env.PAYMENT_PROVIDER = 'mock';
 // A Redis database of their own, or a worker that happens to run would take the photos.
 process.env.REDIS_URL = new URL('/1', process.env.REDIS_URL).href;
 
@@ -138,12 +161,33 @@ export class TestApi {
     return (await this.database.tenantMembership.create({ data })).id;
   }
 
-  /** The family that comes with a new family account. */
-  async createFamily(token: string): Promise<{ id: string; tenantId: string }> {
+  /** The family that comes with a new family account. Without a plan it has the free limits. */
+  async createFamily(
+    token: string,
+    planCode: string | null = 'ruim',
+  ): Promise<{ id: string; tenantId: string }> {
     const tenantId = await this.createTenant(token);
-    return this.database.family.findFirstOrThrow({
+    const family = await this.database.family.findFirstOrThrow({
       where: { tenantId },
       select: { id: true, tenantId: true },
+    });
+    if (planCode) await this.subscribe(family, planCode);
+    return family;
+  }
+
+  /** As if somebody had paid for it. */
+  async subscribe({ id, tenantId }: { id: string; tenantId: string }, planCode: string) {
+    const start = new Date();
+    return this.database.subscription.create({
+      data: {
+        familyId: id,
+        tenantId,
+        planCode,
+        status: 'active',
+        billingInterval: 'month',
+        currentPeriodStart: start,
+        currentPeriodEnd: new Date(start.getTime() + 30 * 24 * 60 * 60 * 1_000),
+      },
     });
   }
 

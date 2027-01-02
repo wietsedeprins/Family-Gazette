@@ -34,6 +34,7 @@ docs/
   API.md
   SECURITY.md
   OPERATIONS.md
+  BILLING.md
 
 ## 3. Domain modules
 
@@ -83,7 +84,9 @@ PrintProvider interface:
 - cancel(order)
 - readEvent(body, signature), for a printer that sends news by itself
 
-InHousePrintProvider uses the production board and a downloadable package. ExternalPrintProvider uses a provider API. Both use one reference per hand-over as idempotency key, and the same words for how far an order is. MockPrintProvider is default in local mode. Prices (`quote`) come with payment in Sprint 9. See ADR-036 and ADR-037.
+InHousePrintProvider uses the production board and a downloadable package. ExternalPrintProvider uses a provider API. Both use one reference per hand-over as idempotency key, and the same words for how far an order is. MockPrintProvider is default in local mode. A plan holds a number of copies, so an order has no price of its own. See ADR-036 and ADR-037.
+
+`PaymentProvider` in the same package has `createCheckout`, `charge`, `getPayment` and `readWebhook`, with `mock` and `mollie`. See ADR-039 and `BILLING.md`.
 
 ## 7. AI and translation
 

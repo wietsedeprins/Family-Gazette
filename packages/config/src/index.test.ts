@@ -1,5 +1,8 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadApiEnv, loadEnv, loadWorkerEnv } from './index.js';
+import { defaultCatalogue, loadApiEnv, loadEnv, loadWorkerEnv } from './index.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:s3cret@localhost:5432/db',
@@ -12,6 +15,15 @@ const storage = {
   S3_BUCKET: 'krant',
   S3_ACCESS_KEY: 'sleutel',
   S3_SECRET_KEY: 'geheim',
+};
+
+const paid = {
+  PAYMENT_PROVIDER: 'mollie',
+  MOLLIE_API_KEY: `live_${'k'.repeat(30)}`,
+  GIFT_CODE_SECRET: 'g'.repeat(32),
+  API_URL: 'https://api.voorbeeld.be',
+  SELLER_ADDRESS: 'Lindestraat 1, 9000 Gent',
+  SELLER_VAT_NUMBER: 'BE0000000000',
 };
 
 describe('loadEnv', () => {
@@ -72,6 +84,7 @@ describe('providers of translations and suggestions', () => {
   it('are never mocks in production', () => {
     const production = {
       ...env,
+      ...paid,
       NODE_ENV: 'production',
       TRANSLATION_PROVIDER: 'none',
       PRINT_PROVIDER: 'in_house',
@@ -106,6 +119,7 @@ describe('printers', () => {
   it('are real in production, and get addresses over https only', () => {
     const production = {
       ...env,
+      ...paid,
       NODE_ENV: 'production',
       TRANSLATION_PROVIDER: 'none',
       AI_PROVIDER: 'none',
@@ -128,18 +142,11 @@ it('takes a known printer only', () => {
 
 describe('loadApiEnv', () => {
   const noMocks = {
+    ...paid,
     TRANSLATION_PROVIDER: 'none',
     AI_PROVIDER: 'none',
     PRINT_PROVIDER: 'in_house',
   };
-
-  it('reads the number of photos per plan', () => {
-    const IMAGES_PER_MESSAGE = 'default=10,plus=30';
-    expect(loadApiEnv({ ...api, IMAGES_PER_MESSAGE }).IMAGES_PER_MESSAGE.get('plus')).toBe(30);
-    for (const wrong of ['plus=30', 'default=101', 'default']) {
-      expect(() => loadApiEnv({ ...api, IMAGES_PER_MESSAGE: wrong })).toThrow(/IMAGES_PER_MESSAGE/);
-    }
-  });
 
   const api = { ...valid, ...storage, JWT_ACCESS_SECRET: 'x'.repeat(32) };
 
@@ -173,5 +180,49 @@ describe('loadApiEnv', () => {
     const production = { ...api, ...noMocks, NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
     expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
+  });
+});
+
+describe('payments', () => {
+  const env = { ...valid, ...storage };
+  const production = {
+    ...env,
+    ...paid,
+    NODE_ENV: 'production',
+    TRANSLATION_PROVIDER: 'none',
+    AI_PROVIDER: 'none',
+    PRINT_PROVIDER: 'in_house',
+    EMAIL_PROVIDER: 'smtp',
+  };
+
+  it('are pretended on a computer of our own, with the plans of this repository', () => {
+    const { PAYMENT_PROVIDER, catalogue } = loadWorkerEnv({ ...env, MOLLIE_API_KEY: '' });
+    expect(PAYMENT_PROVIDER).toBe('mock');
+    expect(catalogue).toEqual(defaultCatalogue);
+    expect(() => loadWorkerEnv({ ...env, PAYMENT_PROVIDER: 'mollie' })).toThrow(/MOLLIE_API_KEY/);
+  });
+
+  it.each([
+    ['PAYMENT_PROVIDER', 'mock'],
+    ['GIFT_CODE_SECRET', 'local_dev_gift_secret_change_me_32_chars'],
+    ['API_URL', 'http://api.voorbeeld.be'],
+    ['SELLER_ADDRESS', ''],
+  ])('need a real %s in production', (name, value) => {
+    expect(loadWorkerEnv(production).PAYMENT_PROVIDER).toBe('mollie');
+    expect(() => loadWorkerEnv({ ...production, [name]: value })).toThrow(new RegExp(name));
+  });
+
+  it('take other plans from a file, and refuse a wrong one', () => {
+    const PLANS_FILE = join(mkdtempSync(join(tmpdir(), 'plans-')), 'plans.json');
+    const [plan] = defaultCatalogue.plans;
+    const write = (plans: unknown[]) =>
+      writeFileSync(PLANS_FILE, JSON.stringify({ ...defaultCatalogue, plans }));
+    write([{ ...plan, monthMinor: 595 }]);
+    expect(loadWorkerEnv({ ...env, PLANS_FILE }).catalogue.plans[0]?.monthMinor).toBe(595);
+    write([{ ...plan, monthMinor: 5.95 }]);
+    expect(() => loadWorkerEnv({ ...env, PLANS_FILE })).toThrow(/plans\.0\.monthMinor/);
+    write([plan, plan]);
+    expect(() => loadWorkerEnv({ ...env, PLANS_FILE })).toThrow(/twice/);
+    expect(() => loadWorkerEnv({ ...env, PLANS_FILE: '/weg.json' })).toThrow(/PLANS_FILE/);
   });
 });

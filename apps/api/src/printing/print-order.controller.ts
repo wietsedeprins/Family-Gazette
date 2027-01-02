@@ -1,21 +1,7 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  createParamDecorator,
-  type ExecutionContext,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   type CreatePrintOrder,
   createPrintOrderRequestSchema,
-  idempotencyKeySchema,
   type PrintOptions,
   type PrintOrder,
   type PrintOrderPage,
@@ -24,18 +10,11 @@ import {
   type UpdatePrintOrderRequest,
   updatePrintOrderRequestSchema,
 } from '@fgos/contracts';
-import type { FastifyRequest } from 'fastify';
+import { IdempotencyKey } from '../common/idempotency-key.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentFamily, RequireFamily } from '../families/family.guard.js';
 import type { FamilyAccess } from '../families/family-member.service.js';
 import { PrintOrderService } from './print-order.service.js';
-
-const IdempotencyKey = createParamDecorator((_data: unknown, context: ExecutionContext): string => {
-  const { headers } = context.switchToHttp().getRequest<FastifyRequest>();
-  const key = idempotencyKeySchema.safeParse(headers['idempotency-key']);
-  if (!key.success) throw new BadRequestException('Invalid value for: Idempotency-Key');
-  return key.data;
-});
 
 @Controller()
 export class PrintOrderController {

@@ -1046,6 +1046,172 @@ components:
         reference: { type: string, description: The reference that came with the order }
         status: { type: string, enum: [submitted, printing, printed, shipped, delivered, failed] }
         tracking: { type: object, properties: { carrier: { type: string }, code: { type: string }, url: { type: string, format: uri } } }
+    PlanList:
+      type: object
+      required: [currency, free, plans]
+      properties:
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        free: { type: object, properties: { recipients: { type: integer }, imagesPerMessage: { type: integer }, messagesPerMonth: { type: [integer, "null"] }, gazettesPerMonth: { type: integer }, publicationTypes: { type: array, items: { type: string, enum: [gazette, yearbook, special] } }, printsPerMonth: { type: integer } }, required: [recipients, imagesPerMessage, messagesPerMonth, gazettesPerMonth, publicationTypes, printsPerMonth] }
+        plans: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string }, description: { type: string }, monthMinor: { type: integer, minimum: 0 }, yearMinor: { type: integer, minimum: 0 }, entitlements: { type: object, properties: { recipients: { type: integer }, imagesPerMessage: { type: integer }, messagesPerMonth: { type: [integer, "null"] }, gazettesPerMonth: { type: integer }, publicationTypes: { type: array, items: { type: string, enum: [gazette, yearbook, special] } }, printsPerMonth: { type: integer } }, required: [recipients, imagesPerMessage, messagesPerMonth, gazettesPerMonth, publicationTypes, printsPerMonth] }, giftPrices: { type: array, items: { type: object, properties: { months: { type: integer }, amountMinor: { type: integer, minimum: 0 } }, required: [months, amountMinor] } } }, required: [code, name, description, monthMinor, yearMinor, entitlements, giftPrices] } }
+    SubscriptionOverview:
+      type: object
+      required: [familyId, subscription, entitlements, usage, canManage, canRedeem]
+      properties:
+        familyId: { type: string, format: uuid }
+        subscription: { anyOf: [{ type: object, properties: { planCode: { type: string }, planName: { type: string }, interval: { type: string, enum: [month, year, once] }, status: { type: string, enum: [trialing, active, past_due] }, currentPeriodStart: { type: string, format: date-time }, currentPeriodEnd: { type: string, format: date-time }, renewal: { anyOf: [{ type: object, properties: { planCode: { type: string }, planName: { type: string }, interval: { type: string, enum: [month, year] }, amountMinor: { type: integer, minimum: 0 } }, required: [planCode, planName, interval, amountMinor] }, { type: "null" }] }, currency: { type: string, minLength: 3, maxLength: 3 }, graceEndsAt: { type: [string, "null"], format: date-time } }, required: [planCode, planName, interval, status, currentPeriodStart, currentPeriodEnd, renewal, currency, graceEndsAt] }, { type: "null" }] }
+        entitlements: { type: object, properties: { recipients: { type: integer }, imagesPerMessage: { type: integer }, messagesPerMonth: { type: [integer, "null"] }, gazettesPerMonth: { type: integer }, publicationTypes: { type: array, items: { type: string, enum: [gazette, yearbook, special] } }, printsPerMonth: { type: integer } }, required: [recipients, imagesPerMessage, messagesPerMonth, gazettesPerMonth, publicationTypes, printsPerMonth] }
+        usage: { type: object, properties: { recipients: { type: integer }, messages: { type: integer }, prints: { type: integer } }, required: [recipients, messages, prints] }
+        canManage: { type: boolean }
+        canRedeem: { type: boolean }
+    PlanChoose:
+      type: object
+      required: [planCode, interval]
+      properties:
+        planCode: { type: string, minLength: 1, maxLength: 31 }
+        interval: { type: string, enum: [month, year] }
+    PlanQuote:
+      type: object
+      required: [effect, amountMinor, creditMinor, currency, startsAt]
+      properties:
+        effect: { type: string, enum: [none, keep, pay_now, later, refused] }
+        amountMinor: { type: integer, minimum: 0 }
+        creditMinor: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        startsAt: { type: [string, "null"], format: date-time }
+    PlanChoice:
+      type: object
+      required: [effect, paymentId, checkoutUrl]
+      properties:
+        effect: { type: string, enum: [none, keep, pay_now, later] }
+        paymentId: { type: [string, "null"], format: uuid }
+        checkoutUrl: { type: [string, "null"], format: uri }
+    Payment:
+      type: object
+      required: [id, familyId, giftId, purpose, planName, interval, months, amountMinor, creditMinor, currency, status, createdAt, paidAt, receiptNumber, checkoutUrl]
+      properties:
+        id: { type: string, format: uuid }
+        familyId: { type: [string, "null"], format: uuid }
+        giftId: { type: [string, "null"], format: uuid }
+        purpose: { type: string, enum: [start, renewal, change, gift] }
+        planName: { type: string }
+        interval: { type: string, enum: [month, year, once] }
+        months: { type: integer }
+        amountMinor: { type: integer, minimum: 0 }
+        creditMinor: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [pending, authorized, paid, failed, refunded, cancelled] }
+        createdAt: { type: string, format: date-time }
+        paidAt: { type: [string, "null"], format: date-time }
+        receiptNumber: { type: [string, "null"] }
+        checkoutUrl: { type: [string, "null"], format: uri }
+    PaymentPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, familyId: { type: [string, "null"], format: uuid }, giftId: { type: [string, "null"], format: uuid }, purpose: { type: string, enum: [start, renewal, change, gift] }, planName: { type: string }, interval: { type: string, enum: [month, year, once] }, months: { type: integer }, amountMinor: { type: integer, minimum: 0 }, creditMinor: { type: integer, minimum: 0 }, currency: { type: string, minLength: 3, maxLength: 3 }, status: { type: string, enum: [pending, authorized, paid, failed, refunded, cancelled] }, createdAt: { type: string, format: date-time }, paidAt: { type: [string, "null"], format: date-time }, receiptNumber: { type: [string, "null"] }, checkoutUrl: { type: [string, "null"], format: uri } }, required: [id, familyId, giftId, purpose, planName, interval, months, amountMinor, creditMinor, currency, status, createdAt, paidAt, receiptNumber, checkoutUrl] } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    Receipt:
+      type: object
+      required: [number, paidAt, refundedAt, seller, buyer, purpose, planName, interval, months, creditMinor, netMinor, vatMinor, vatRateBasisPoints, vatCountry, amountMinor, currency]
+      properties:
+        number: { type: string }
+        paidAt: { type: string, format: date-time }
+        refundedAt: { type: [string, "null"], format: date-time }
+        seller: { type: object, properties: { name: { type: string }, address: { type: string }, vatNumber: { type: string } }, required: [name, address, vatNumber] }
+        buyer: { anyOf: [{ type: object, properties: { name: { type: string }, email: { type: string } }, required: [name, email] }, { type: "null" }] }
+        purpose: { type: string, enum: [start, renewal, change, gift] }
+        planName: { type: string }
+        interval: { type: string, enum: [month, year, once] }
+        months: { type: integer }
+        creditMinor: { type: integer, minimum: 0 }
+        netMinor: { type: integer, minimum: 0 }
+        vatMinor: { type: integer, minimum: 0 }
+        vatRateBasisPoints: { type: integer }
+        vatCountry: { type: string }
+        amountMinor: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+    GiftCreate:
+      type: object
+      required: [planCode, months, senderName, recipientName, delivery]
+      properties:
+        planCode: { type: string, minLength: 1, maxLength: 31 }
+        months: { type: integer, minimum: 1, maximum: 36 }
+        senderName: { type: string, minLength: 1, maxLength: 80 }
+        recipientName: { type: string, minLength: 1, maxLength: 80 }
+        message: { default: "", type: string, maxLength: 400 }
+        delivery: { type: string, enum: [print, email] }
+        recipientEmail: { type: [string, "null"], maxLength: 254 }
+    GiftCheckout:
+      type: object
+      required: [giftId, paymentId, checkoutUrl]
+      properties:
+        giftId: { type: string, format: uuid }
+        paymentId: { type: string, format: uuid }
+        checkoutUrl: { type: string, format: uri }
+    GiftPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, paymentId: { type: [string, "null"], format: uuid }, planCode: { type: string }, planName: { type: string }, months: { type: integer }, amountMinor: { type: integer, minimum: 0 }, currency: { type: string, minLength: 3, maxLength: 3 }, senderName: { type: string }, recipientName: { type: string }, message: { type: string }, delivery: { type: string, enum: [print, email] }, recipientEmail: { type: [string, "null"] }, status: { type: string, enum: [pending, active, redeemed, expired, void] }, expiresAt: { type: [string, "null"], format: date-time }, redeemedAt: { type: [string, "null"], format: date-time }, createdAt: { type: string, format: date-time } }, required: [id, paymentId, planCode, planName, months, amountMinor, currency, senderName, recipientName, message, delivery, recipientEmail, status, expiresAt, redeemedAt, createdAt] } }
+        nextCursor: { type: [string, "null"], format: uuid }
+    GiftDetail:
+      type: object
+      required: [id, paymentId, planCode, planName, months, amountMinor, currency, senderName, recipientName, message, delivery, recipientEmail, status, expiresAt, redeemedAt, createdAt, code]
+      properties:
+        id: { type: string, format: uuid }
+        paymentId: { type: [string, "null"], format: uuid }
+        planCode: { type: string }
+        planName: { type: string }
+        months: { type: integer }
+        amountMinor: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        senderName: { type: string }
+        recipientName: { type: string }
+        message: { type: string }
+        delivery: { type: string, enum: [print, email] }
+        recipientEmail: { type: [string, "null"] }
+        status: { type: string, enum: [pending, active, redeemed, expired, void] }
+        expiresAt: { type: [string, "null"], format: date-time }
+        redeemedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        code: { type: [string, "null"] }
+    GiftCode:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, minLength: 16, maxLength: 40 }
+    GiftPreview:
+      type: object
+      required: [planName, months, senderName, recipientName, message, entitlements, expiresAt]
+      properties:
+        planName: { type: string }
+        months: { type: integer }
+        senderName: { type: string }
+        recipientName: { type: string }
+        message: { type: string }
+        entitlements: { type: object, properties: { recipients: { type: integer }, imagesPerMessage: { type: integer }, messagesPerMonth: { type: [integer, "null"] }, gazettesPerMonth: { type: integer }, publicationTypes: { type: array, items: { type: string, enum: [gazette, yearbook, special] } }, printsPerMonth: { type: integer } }, required: [recipients, imagesPerMessage, messagesPerMonth, gazettesPerMonth, publicationTypes, printsPerMonth] }
+        expiresAt: { type: string, format: date-time }
+    GiftRedeem:
+      type: object
+      required: [code, familyId]
+      properties:
+        code: { type: string, minLength: 16, maxLength: 40 }
+        familyId: { type: string, format: uuid }
+    MockPayment:
+      type: object
+      required: [description, amountMinor, currency, status, recurring, returnUrl]
+      properties:
+        description: { type: string }
+        amountMinor: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [pending, paid, failed, cancelled] }
+        recurring: { type: boolean }
+        returnUrl: { type: [string, "null"], format: uri }
+    MockPaymentComplete:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { type: string, enum: [paid, paid_once, failed, cancelled] }
 paths:
   /health:
     get:
@@ -1491,6 +1657,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Recipient" }
         "400": { description: Validation error }
+        "402": { description: "The plan does not have this" }
         "403": { description: Role not sufficient }
         "404": { description: Not found or not a member }
         "409": { description: Family is archived }
@@ -1521,6 +1688,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Recipient" }
         "400": { description: Validation error }
+        "402": { description: "The plan does not have this" }
         "403": { description: Role not sufficient }
         "404": { description: Not found or not a member }
         "409": { description: Changed in the meantime or archived }
@@ -2105,6 +2273,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
         "400": { description: "Validation error" }
+        "402": { description: "The plan does not have this" }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
@@ -2134,6 +2303,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
         "400": { description: "Validation error" }
+        "402": { description: "The plan does not have this" }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
@@ -2155,6 +2325,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
+        "402": { description: "The plan does not have this" }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
@@ -2397,6 +2568,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/EditionDetail" }
         "400": { description: "Validation error" }
+        "402": { description: "The plan does not have this" }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
@@ -2754,6 +2926,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/PrintOrder" }
         "400": { description: "Validation error" }
+        "402": { description: "The plan does not have this" }
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
@@ -2928,4 +3101,250 @@ paths:
       responses:
         "204": { description: Received }
         "401": { description: "Signature missing, wrong or too old" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /plans:
+    get:
+      summary: Plans, prices and limits
+      security: []
+      responses:
+        "200":
+          description: Plans, prices and limits
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanList" }
+  /families/{familyId}/subscription:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The plan of a family, its limits and what is used
+      responses:
+        "200":
+          description: The plan of a family, its limits and what is used
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubscriptionOverview" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Choose a plan
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, pattern: "^[\\w-]{16,100}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanChoose" }
+      responses:
+        "200":
+          description: Choose a plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanChoice" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+        "503": { description: "The payment company does not answer" }
+  /families/{familyId}/subscription/quote:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: What choosing a plan would do and cost
+      parameters:
+        - { name: planCode, in: query, required: true, schema: { type: string } }
+        - { name: interval, in: query, required: true, schema: { type: string, enum: [month, year] } }
+      responses:
+        "200":
+          description: What choosing a plan would do and cost
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanQuote" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /families/{familyId}/subscription/cancel:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: Stop the subscription at the end of the period
+      responses:
+        "200":
+          description: Stop the subscription at the end of the period
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubscriptionOverview" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /families/{familyId}/payments:
+    parameters:
+      - { name: familyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Payments of a family, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Payments of a family, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentPage" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /payments/{paymentId}:
+    parameters:
+      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One payment
+      responses:
+        "200":
+          description: One payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payment" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /payments/{paymentId}/receipt:
+    parameters:
+      - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: The receipt of a payment
+      responses:
+        "200":
+          description: The receipt of a payment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Receipt" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /gifts:
+    get:
+      summary: Presents that the caller bought, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: Presents that the caller bought, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftPage" }
+        "400": { description: "Validation error" }
+    post:
+      summary: Buy a present
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, pattern: "^[\\w-]{16,100}$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftCreate" }
+      responses:
+        "201":
+          description: Buy a present
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftCheckout" }
+        "400": { description: "Validation error" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
+        "503": { description: "The payment company does not answer" }
+  /gifts/{giftId}:
+    parameters:
+      - { name: giftId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: One present, with its code while it can be used
+      responses:
+        "200":
+          description: One present, with its code while it can be used
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftDetail" }
+        "404": { description: "Not found, or not visible to the caller" }
+  /gifts/preview:
+    post:
+      summary: What a code is good for
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftCode" }
+      responses:
+        "200":
+          description: What a code is good for
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GiftPreview" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "410": { description: "Expired" }
+        "429": { description: "Too many requests" }
+  /gifts/redeem:
+    post:
+      summary: Unpack a present for a family
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GiftRedeem" }
+      responses:
+        "200":
+          description: Unpack a present for a family
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubscriptionOverview" }
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "410": { description: "Expired" }
+        "429": { description: "Too many requests" }
+  /webhooks/payments/{providerCode}:
+    parameters:
+      - { name: providerCode, in: path, required: true, schema: { type: string, enum: [mock, mollie] } }
+    post:
+      summary: The payment company tells that a payment changed
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, required: [id], properties: { id: { type: string } } }
+      responses:
+        "200":
+          description: The payment company tells that a payment changed
+        "400": { description: "Validation error" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "429": { description: "Too many requests" }
+        "503": { description: "The payment company does not answer" }
+  /mock-payments/{mockPaymentId}:
+    parameters:
+      - { name: mockPaymentId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: The page of the pretended payment company; not in production
+      security: []
+      responses:
+        "200":
+          description: The page of the pretended payment company; not in production
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MockPayment" }
+        "404": { description: "Not found, or not visible to the caller" }
+    post:
+      summary: Pay, fail or break off
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MockPaymentComplete" }
+      responses:
+        "200":
+          description: Pay, fail or break off
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MockPayment" }
+        "400": { description: "Validation error" }
         "404": { description: "Not found, or not visible to the caller" }

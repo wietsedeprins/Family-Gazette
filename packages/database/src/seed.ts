@@ -1,4 +1,5 @@
 import { loadEnv } from '@fgos/config';
+import { addMonths } from '@fgos/domain';
 import { hash } from '@node-rs/argon2';
 import { createDatabase } from './index.js';
 
@@ -191,6 +192,7 @@ try {
         create: { familyId, userId, role, joinedAt: new Date() },
       });
     }
+    await seedSubscription(tenantId, familyId, createdBy);
     await seedChat(familyId, idOf);
     if ((await db.recipient.count({ where: { familyId } })) === 0) {
       await db.recipient.createMany({
@@ -250,6 +252,30 @@ async function seedTranslations(familyId: string, idOf: (email: string) => strin
       },
     });
   }
+}
+
+/** The largest plan, as if Lotte had paid for it, so every part of the product can be tried. */
+async function seedSubscription(tenantId: string, familyId: string, paidBy: string): Promise<void> {
+  // Who cancelled it, or chose another plan, wanted that.
+  if ((await db.subscription.count({ where: { familyId } })) > 0) return;
+  const now = new Date();
+  await db.subscription.create({
+    data: {
+      tenantId,
+      familyId,
+      paidBy,
+      planCode: 'hele-familie',
+      status: 'active',
+      billingInterval: 'month',
+      // Only the pretended payment company knows this customer.
+      provider: 'mock',
+      providerCustomerId: 'mock-customer-demo',
+      currentPeriodStart: now,
+      currentPeriodEnd: addMonths(now, 1),
+      periodAmountMinor: 2_495,
+      anchorDay: now.getUTCDate(),
+    },
+  });
 }
 
 /** A short conversation in which Lotte still has the last messages to read. */

@@ -43,7 +43,7 @@ test('a message with photos: hung up, changed, taken down, put back and deleted'
   await expect(page.getByText('Schrijf iets of kies een foto.')).toBeVisible();
 
   await file(page).setInputFiles(await takePhotos(page));
-  await expect(page.getByText('2 van 10 foto’s')).toBeVisible();
+  await expect(page.getByText('2 van 3 foto’s')).toBeVisible();
   await words(page).fill('Oostende gehaald, met de wind op kop.');
   await page.getByText('Herinnering').click();
   await expect(hang(page)).toBeEnabled();
