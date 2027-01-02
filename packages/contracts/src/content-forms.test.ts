@@ -3,6 +3,7 @@ import type { Media } from './content.js';
 import {
   checkPhoto,
   describeMessageDay,
+  editPhoto,
   messageTitle,
   type PhotoSteps,
   uploadPhoto,
@@ -92,6 +93,32 @@ describe('uploading', () => {
       ok: false,
       problem: expect.stringMatching(problem),
     });
+  });
+});
+
+describe('editing', () => {
+  const edit = async (answers: Awaited<ReturnType<PhotoSteps['check']>>[]) => {
+    const { all, calls } = steps(answers);
+    return { result: await editPhoto(() => all.complete('a'), all.check, noPause), calls };
+  };
+
+  it('asks once, and looks until the new photo is there', async () => {
+    const { result, calls } = await edit([photo('processing'), lost, photo('ready')]);
+    expect(result).toMatchObject({ ok: true });
+    expect(calls).toEqual(['complete', 'check', 'check']);
+    expect((await edit([photo('ready')])).calls).toEqual(['complete']);
+  });
+
+  it('says what is wrong', async () => {
+    for (const [answer, problem] of [
+      [{ ok: false, status: 400 } as const, /te klein/],
+      [{ ok: false, status: 404 } as const, /wie de foto stuurde/],
+      [photo('failed'), /opnieuw/],
+    ] as const) {
+      const { result } = await edit([answer]);
+      expect(result).toEqual({ ok: false, problem: expect.stringMatching(problem) });
+    }
+    expect((await edit([lost])).result.ok).toBe(false);
   });
 });
 

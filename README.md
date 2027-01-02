@@ -65,6 +65,9 @@ From the street, a button leads to the washing line with the messages of the fam
 show them, older ones included, and let you write one with photos, keep it as a draft in your laundry
 basket, change it, take it off the line, hang it back and delete it.
 
+"Bewerk" below a photo opens the darkroom: cut it, turn it, and set the light, contrast and colour. The
+photo as it was sent is kept in full size, and "Zet alles terug" brings it back. Website and app do the same.
+
 Another button leads to the private chat of the family, "Over de straat", with the number of new
 messages. Website and app look for new messages every few seconds while the chat is open. Both let you
 send a photo, change or delete your own message, and report one of someone else. An admin of the family

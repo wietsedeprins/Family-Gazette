@@ -259,3 +259,10 @@ Editing makes a new row in `media_assets` with `source_media_id` and the setting
 - Only who sent the photo can edit it or see what was cut off. For the family a cut photo is simply the photo.
 - The original stays as long as an edited photo in a message needs it. Once only a gazette holds the edited one, the clean-up of every hour lets the original go.
 - The settings are few on purpose: turn, cut, brightness, contrast, colour. Light and colour are one matrix in `packages/contracts/src/photo-edit.ts`, so the website, the app and the worker all show the same thing.
+
+## ADR-051: De donkere kamer is the design of editing a photo
+Chosen out of five designs on 2027-01-02. The photo hangs in a darkroom while it is cut and lit, over the message that is being written, so nothing of that message gets lost.
+- `packages/contracts/src/photo-crop.ts` has all that a crop can do, without a screen. Website and app only bring the finger or the arrow keys.
+- On the website the colours are an SVG filter, because the filters of CSS round in between and would show something else than the printer gives.
+- The app draws the photo with Skia (`@shopify/react-native-skia`, part of Expo Go). `react-native-svg` has the same filter, but on an iPhone it works in another colour space, and then the screen shows other light than the paper. Skia makes the app some megabytes larger.
+- The gazette gets a page "Vers ontwikkeld": the first page after the front on which every message has a photo. It is version 2 of the template `kiosk`. Editions that exist keep version 1, and which message is on which page does not change. Yearbooks do not have the page, because there every page belongs to a chapter.

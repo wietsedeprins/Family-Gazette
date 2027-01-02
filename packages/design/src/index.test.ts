@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
 import {
+  bathsSvg,
+  cropCornerSvg,
+  cropShapeSvg,
+  dryingLineSvg,
+  enlargerSvg,
+  turnSvg,
   airmailSvg,
   awningSvg,
   basketSvg,
@@ -93,6 +99,15 @@ it.each([
   ['facing houses', Object.values(gableSvgs).join('') + cobblesSvg + pavedSvg(3, 2)],
   ['screws of a sign', screwSvg + screwHoleSvg],
   ['kiosk', kioskSvg() + awningSvg(4, kioskColors.red) + goodSvg + lookSvg],
+  [
+    'darkroom',
+    dryingLineSvg +
+      enlargerSvg +
+      bathsSvg +
+      cropCornerSvg +
+      turnSvg('left', '#17355F') +
+      cropShapeSvg('free', '#17355F'),
+  ],
   ['platform', departureSvg(12) + hillsSvg + trackSvg + trackDownSvg],
   ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
   ['garden', Object.values(plantSvgs).join('') + packetSvg + fenceSvg + flowersSvg + wormSvg],

@@ -50,7 +50,7 @@ export type Card = z.infer<typeof cardSchema>;
 
 const pageSchema = z.strictObject({
   number: z.number().int(),
-  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes']),
+  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes', 'darkroom']),
   /** On the first page of a chapter: its name and words quoted from it. */
   chapter: z.strictObject({ title: z.string(), headline: z.string().nullable() }).nullable(),
   cards: z.array(cardSchema),
@@ -82,6 +82,8 @@ export const layoutSnapshotSchema = z.strictObject({
     from: z.string(),
     contents: z.string(),
     notes: z.string(),
+    /** Above the page with photos. Absent in editions from before that page. */
+    darkroom: z.strictObject({ title: z.string(), from: z.string() }).optional(),
   }),
   pages: z.array(pageSchema).min(1),
 });

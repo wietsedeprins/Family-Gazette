@@ -7,6 +7,9 @@ import {
   type Media,
   mediaSchema,
   type Message,
+  type PhotoEdit,
+  type PhotoEditState,
+  photoEditStateSchema,
   messageProblems,
   messageSchema,
   type UploadIntent,
@@ -38,6 +41,16 @@ export async function completeUpload(mediaId: string): Promise<ApiResult<Media>>
 
 export async function checkUpload(mediaId: string): Promise<ApiResult<Media>> {
   return callAsUser(`/media/${part(mediaId)}`, mediaSchema);
+}
+
+/** The photo as it was sent, and what was changed on it before. */
+export async function openPhoto(mediaId: string): Promise<ApiResult<PhotoEditState>> {
+  return callAsUser(`/media/${part(mediaId)}/edit`, photoEditStateSchema);
+}
+
+/** Makes a new photo. It counts once it is saved with the message. */
+export async function developPhoto(mediaId: string, edit: PhotoEdit): Promise<ApiResult<Media>> {
+  return callAsUser(`/media/${part(mediaId)}/edits`, mediaSchema, { method: 'POST', body: edit });
 }
 
 /** Saves a new or an existing message. The button that was used says whether the family gets it. */
