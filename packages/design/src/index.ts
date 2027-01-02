@@ -7,6 +7,20 @@ export {
   windowStates,
   windowSvgs,
 } from './building.js';
+export {
+  fenceSvg,
+  flowersSvg,
+  gardenColors,
+  packetAspectRatio,
+  packetSvg,
+  type Plant,
+  plantAboveGround,
+  plantAspectRatio,
+  plantOf,
+  plants,
+  plantSvgs,
+  wormSvg,
+} from './garden.js';
 export { houseAspectRatio, houseIndex, houseSvgs, plotSvg } from './houses.js';
 export {
   awningHeight,

@@ -44,6 +44,7 @@ export function checkForm<T>(
 
 const problems: Record<number, string> = {
   401: 'Dit e-mailadres en wachtwoord horen niet bij elkaar.',
+  402: 'Dit past niet in jullie abonnement. Plant in de straat iets groters, of wacht tot volgende maand.',
   403: 'Dit kan alleen een beheerder van de familie.',
   404: 'Dit bestaat niet meer. Ga terug en kijk opnieuw.',
   409: 'Dit e-mailadres heeft al een account. Log in met je wachtwoord.',

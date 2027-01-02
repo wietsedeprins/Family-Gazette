@@ -30,3 +30,12 @@ export const invitationCookie = ({ kind, token }: Invitation) => ({
   value: `${kind}/${token}`,
   maxAge: 60 * 60,
 });
+
+/** Remembers the present that someone wants to give or unpack, for just as long. */
+export const WISH_COOKIE = 'fg_wish';
+export const wishCookie = (wish: { kind: 'geven' } | { kind: 'uitpakken'; code: string }) => ({
+  ...options,
+  name: WISH_COOKIE,
+  value: wish.kind === 'geven' ? wish.kind : `${wish.kind}/${wish.code}`,
+  maxAge: 60 * 60,
+});

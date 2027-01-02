@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import {
   describeOrder,
   editionName,
+  noPrintsLeft,
   printHeadline,
+  printsLeft,
   productionGroupNames,
   productionGroupOf,
   publicationName,
@@ -10,6 +12,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { loadSubscription } from '../../../../../../lib/billing-api';
 import { findEdition } from '../../../../../../lib/edition-api';
 import { loadFamily } from '../../../../../../lib/family-api';
 import { loadPrintOptions, loadPrintOrders } from '../../../../../../lib/print-api';
@@ -34,9 +37,10 @@ export default async function Platform(props: {
     findEdition(familyId, editionId),
   ]);
   if (!edition) notFound();
-  const [orders, recipients] = await Promise.all([
+  const [orders, recipients, plan] = await Promise.all([
     loadPrintOrders(family.id, edition.id),
     edition.canPrint ? loadPrintOptions(edition.id) : [],
+    loadSubscription(family.id),
   ]);
   const order =
     orders.find(({ id }) => id === bestelling) ??
@@ -120,7 +124,18 @@ export default async function Platform(props: {
                 </div>
               </div>
               <div className={styles.stub}>
-                {chosen ? (
+                {printsLeft(plan) === 0 ? (
+                  <div className={styles.nobody}>
+                    <p>{noPrintsLeft(plan)}</p>
+                    <ul>
+                      <li>
+                        <Link href={`/families/${family.id}/abonnement`}>
+                          Bekijk jullie abonnement
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+                ) : chosen ? (
                   <TicketForm
                     // A new order starts a new form, with a key of its own.
                     key={orders.length}
@@ -129,6 +144,7 @@ export default async function Platform(props: {
                     formKey={randomUUID()}
                     chosen={chosen.id}
                     recipients={recipients}
+                    left={printsLeft(plan)}
                   />
                 ) : (
                   <Nobody familyId={family.id} recipients={recipients} />

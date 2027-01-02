@@ -4,6 +4,8 @@ import {
   basketSvg,
   closedWindowSvg,
   cobblesSvg,
+  fenceSvg,
+  flowersSvg,
   gableSvgs,
   goodSvg,
   hillsSvg,
@@ -13,7 +15,9 @@ import {
   lookSvg,
   neighbourCount,
   neighbourSvg,
+  packetSvg,
   pegSvg,
+  plantSvgs,
   plotSvg,
   postmarkSvg,
   roofSvg,
@@ -27,6 +31,7 @@ import {
   trackSvg,
   trainSvg,
   windowSvgs,
+  wormSvg,
 } from '@fgos/design';
 
 const drawings: Record<string, string> = {
@@ -51,6 +56,10 @@ const drawings: Record<string, string> = {
   'track.svg': trackSvg,
   'track-down.svg': trackDownSvg,
   'hills.svg': hillsSvg,
+  'packet.svg': packetSvg,
+  'fence.svg': fenceSvg,
+  'flowers.svg': flowersSvg,
+  'worm.svg': wormSvg,
   'gable-brick.svg': gableSvgs.brick,
   'gable-door.svg': gableSvgs.door,
   ...Object.fromEntries(houseSvgs.map((drawing, index) => [`house-${index}.svg`, drawing])),
@@ -59,6 +68,9 @@ const drawings: Record<string, string> = {
       [`neighbour-${index}.svg`, neighbourSvg(index, false)],
       [`neighbour-${index}-lit.svg`, neighbourSvg(index, true)],
     ]).flat(),
+  ),
+  ...Object.fromEntries(
+    Object.entries(plantSvgs).map(([name, drawing]) => [`plant-${name}.svg`, drawing]),
   ),
   ...Object.fromEntries(
     Object.entries(signPoleSvgs).map(([state, drawing]) => [`pole-${state}.svg`, drawing]),

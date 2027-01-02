@@ -25,6 +25,7 @@ export default function LandingPage() {
         <nav aria-label="Hoofdmenu" className={styles.nav}>
           <a href="#werking">Zo werkt het</a>
           <a href="#wie">Voor wie</a>
+          <Link href="/abonnementen">Prijzen</Link>
           <Link href="/inloggen">Inloggen</Link>
         </nav>
       </header>
@@ -36,14 +37,13 @@ export default function LandingPage() {
               Jullie sturen foto’s en verhalen. Wij bezorgen ze als krant bij oma, opa, of wie je
               maar mist.
             </p>
-            {/* Sprint 9 (gifts) gives the second button its own destination. */}
             <div className={styles.actions}>
               <Link href="/account-maken" className={styles.primary}>
                 Begin jullie krant
               </Link>
-              <a href="#wie" className={styles.secondary}>
+              <Link href="/cadeau/geven" className={styles.secondary}>
                 Geef ze cadeau
-              </a>
+              </Link>
             </div>
           </div>
           <img

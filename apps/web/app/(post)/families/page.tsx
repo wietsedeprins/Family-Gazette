@@ -67,6 +67,10 @@ export default async function FamiliesPage() {
           </ul>
         </>
       )}
+      <p className={styles.gifts}>
+        <Link href="/cadeau/geven">Geef iemand een zakje nieuws</Link>
+        <Link href="/cadeau">Ik kreeg een zakje</Link>
+      </p>
       {archived.ok && archived.data.items.length > 0 && (
         <details className={styles.archive}>
           <summary>Opgeheven families</summary>
