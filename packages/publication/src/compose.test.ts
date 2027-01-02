@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { composeLayout } from './compose.js';
+import type { ContentSnapshot } from './content.js';
+import { content, idOf, longText, message, photo } from './fixtures.js';
+import { inspectLayout } from './inspect.js';
+import { layoutSnapshotSchema, type LayoutSnapshot } from './layout.js';
+import { printSpecFor } from './spec.js';
+
+const a4 = printSpecFor('mock', 'gazette');
+const square = printSpecFor('mock', 'yearbook');
+const compose = (change: Partial<ContentSnapshot> = {}) => composeLayout(content(change), a4);
+const cardsOf = (layout: LayoutSnapshot) => layout.pages.flatMap(({ cards }) => cards);
+const textOf = (
+  layout: LayoutSnapshot,
+  id: string,
+  styles = ['lead', 'feature', 'story', 'body'],
+) =>
+  cardsOf(layout)
+    .filter(({ messageId }) => messageId === id)
+    .flatMap(({ lines }) => lines.filter(({ style }) => styles.includes(style)))
+    .map(({ text }) => text)
+    .join(' ');
+
+/** Every card stays on the page, and no two cards touch. */
+function expectTidy(layout: LayoutSnapshot) {
+  const { trimWidthMm, trimHeightMm, safeAreaMm } = layout.spec;
+  for (const { cards, number } of layout.pages) {
+    cards.forEach((card, at) => {
+      expect(card.x).toBeGreaterThanOrEqual(safeAreaMm);
+      expect(card.x + card.w).toBeLessThanOrEqual(trimWidthMm - safeAreaMm);
+      expect(card.y + card.h, `page ${number}`).toBeLessThanOrEqual(trimHeightMm - safeAreaMm);
+      for (const { y } of card.lines) expect(y).toBeLessThan(card.y + card.h);
+      for (const frame of card.photos) expect(Math.min(frame.w, frame.h)).toBeGreaterThan(15);
+      for (const other of cards.slice(at + 1)) {
+        const apart =
+          other.x >= card.x + card.w || other.y >= card.y + card.h || card.x >= other.x + other.w;
+        expect(apart, `cards on page ${number}`).toBe(true);
+      }
+    });
+  }
+}
+
+/** The same kind of family, a bit different each time, and always the same for one seed. */
+function familyOf(seed: number): Partial<ContentSnapshot> {
+  let state = seed;
+  const next = (max: number) => (state = (state * 48_271) % 2_147_483_647) % max;
+  return {
+    messages: Array.from({ length: 1 + next(30) }, (_, at) =>
+      message(at + 1, {
+        date: `2026-${String(1 + Math.floor(at / 3)).padStart(2, '0')}-10`,
+        text: longText.slice(0, [0, 40, 120, 250, 900, 2_500][next(6)]).trim(),
+        original:
+          next(4) === 0 ? { text: longText.slice(0, next(900) + 1), locale: 'fr-BE' } : null,
+        photos: Array.from({ length: [0, 1, 1, 2, 3, 7][next(6)] ?? 0 }, (_, n) =>
+          photo(
+            1_000 * (at + 1) + n,
+            ...((next(2) ? [3_000, 4_000] : [4_000, 3_000]) as [number, number]),
+          ),
+        ),
+      }),
+    ),
+  };
+}
+
+describe('a layout', () => {
+  it('is the same for the same content, template and specification', () => {
+    expect(JSON.stringify(compose(familyOf(7)))).toBe(JSON.stringify(compose(familyOf(7))));
+    expect(compose(familyOf(7))).not.toEqual(compose(familyOf(8)));
+  });
+
+  it('keeps every word, every photo and tidy pages, whatever a family sends', () => {
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const change = familyOf(seed);
+      for (const publicationType of ['gazette', 'yearbook'] as const) {
+        const input = content({ ...change, publicationType });
+        const layout = composeLayout(input, publicationType === 'gazette' ? a4 : square);
+        expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
+        expectTidy(layout);
+        expect(layout.pages.length % layout.spec.pageMultiple).toBe(0);
+        for (const { id, text, photos, original } of input.messages) {
+          expect(textOf(layout, id)).toBe(text);
+          if (original) expect(textOf(layout, id, ['original'])).toBe(original.text.trim());
+          const placed = cardsOf(layout).filter(({ messageId }) => messageId === id);
+          expect(placed.flatMap((card) => card.photos.map(({ mediaId }) => mediaId))).toEqual(
+            photos.map(({ mediaId }) => mediaId),
+          );
+        }
+        expect(inspectLayout(layout, input).filter(({ severity }) => severity === 'error')).toEqual(
+          [],
+        );
+      }
+    }
+  }, 30_000);
+
+  it('numbers the pages and opens with the first photo', () => {
+    const layout = compose({
+      messages: [message(1), message(2, { photos: [photo(20)] }), message(3)],
+    });
+    expect(layout.pages.map(({ number, kind }) => [number, kind])).toEqual([
+      [1, 'front'],
+      [2, 'notes'],
+    ]);
+    expect(cardsOf(layout).map(({ messageId }) => messageId)).toEqual([2, 1, 3].map(idOf));
+    expect(layout.words).toMatchObject({ title: 'Voor Oma Jeanne', period: 'Januari 2027' });
+  });
+
+  it('follows the suggestions that were accepted', () => {
+    const layout = compose({
+      choices: {
+        template: 'photo_first',
+        pages: [[1, 2].map(idOf), [3].map(idOf), [4].map(idOf)],
+        headline: { messageId: idOf(2), text: 'De parasol is verder geraakt' },
+        crops: [{ mediaId: idOf(102), focusX: 0.2, focusY: 0.9 }],
+      },
+    });
+    const ids = layout.pages.map(({ cards }) => cards.map(({ messageId }) => messageId));
+    expect(ids).toEqual([[2, 1].map(idOf), [idOf(3)], [idOf(4)], []]);
+    const [opening] = cardsOf(layout);
+    expect(opening?.lines[0]).toMatchObject({ style: 'headline' });
+    expect(opening?.photos[0]).toMatchObject({ focusX: 0.2, focusY: 0.9 });
+  });
+
+  it('gives photos more room when photos come first', () => {
+    const area = (template: ContentSnapshot['choices']['template']) =>
+      compose({
+        messages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => message(n, { photos: [photo(50 + n)] })),
+        choices: { template, pages: null, headline: null, crops: [] },
+      }).pages.length;
+    expect(area('photo_first')).toBeGreaterThanOrEqual(area('text_first'));
+  });
+
+  it('prints the original next to a translation and marks its language', () => {
+    const layout = compose({
+      locale: 'fr-BE',
+      messages: [
+        message(1, {
+          text: 'Arrivé à Ostende ! Vent de face.',
+          textLocale: 'fr-BE',
+          original: { text: 'Oostende gehaald.', locale: 'nl-BE' },
+        }),
+      ],
+    });
+    const lines = cardsOf(layout)[0]?.lines ?? [];
+    expect(lines.find(({ style }) => style === 'original')).toMatchObject({ lang: 'nl-BE' });
+    expect(lines[0]?.lang).toBeUndefined();
+    expect(lines.map(({ text }) => text).join(' ')).toContain('Ostende\u202F!');
+    expect(lines.some(({ text }) => text === 'Karim, 14 janvier')).toBe(true);
+    expect(layout.words.title).toBe('Pour Oma Jeanne');
+  });
+});
+
+describe('a yearbook', () => {
+  const year = {
+    publicationType: 'yearbook' as const,
+    periodStart: '2026-01-01',
+    periodEnd: '2026-12-31',
+    messages: Array.from({ length: 24 }, (_, at) =>
+      message(at + 1, {
+        date: `2026-${String(Math.floor(at / 2) + 1).padStart(2, '0')}-05`,
+        messageType: at % 2 ? 'pet' : 'birthday',
+        photos: [photo(200 + at)],
+      }),
+    ),
+  };
+  const layout = composeLayout(content(year), square);
+
+  it('has a cover, and contents that point to the right pages', () => {
+    const [cover, contents] = layout.pages;
+    expect(cover).toMatchObject({ kind: 'cover', number: 1 });
+    expect(cover?.photos.length).toBeGreaterThan(0);
+    expect(layout.words.period).toBe('2026');
+    expect(contents?.entries).toHaveLength(12);
+    for (const { title, headline, page } of contents?.entries ?? []) {
+      expect(layout.pages[page - 1]).toMatchObject({ number: page, chapter: { title, headline } });
+    }
+    expect(contents?.entries[0]).toMatchObject({ title: 'Januari', headline: 'Bericht 1' });
+  });
+
+  it('can follow topics instead of months', () => {
+    const byTopic = composeLayout(content({ ...year, grouping: 'topic' }), square);
+    expect(byTopic.pages[1]?.entries.map(({ title }) => title)).toEqual([
+      'Verjaardagen',
+      'Huisdieren',
+    ]);
+  });
+});

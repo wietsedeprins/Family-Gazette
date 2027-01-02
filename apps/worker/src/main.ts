@@ -4,6 +4,8 @@ import { createAiProviders, createTranslationProviders, S3ObjectStorage } from '
 import type { Worker } from 'bullmq';
 import { createAssistanceWorker, scheduleRelease } from './assistance-queue.js';
 import { createMediaWorker, scheduleCleanUp } from './media-queue.js';
+import { hasBrowser } from './browser.js';
+import { createPublicationWorker, scheduleEditionRelease } from './publication-queue.js';
 import { createSystemWorker } from './system-queue.js';
 
 const log = (level: string, message: string, extra: object = {}) =>
@@ -26,6 +28,12 @@ const workers: Worker[] = [
       pauseMs: 500,
     },
   }),
+  createPublicationWorker(env.REDIS_URL, {
+    database,
+    storage,
+    printProvider: env.PRINT_PROVIDER,
+    browserPath: env.PDF_BROWSER_PATH,
+  }),
 ];
 
 for (const worker of workers) {
@@ -36,12 +44,16 @@ for (const worker of workers) {
   );
   worker.on('error', (error) => log('error', 'worker error', { queue, error: error.name }));
 }
-for (const schedule of [scheduleCleanUp, scheduleRelease]) {
+for (const schedule of [scheduleCleanUp, scheduleRelease, scheduleEditionRelease]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {
       error: error instanceof Error ? error.name : 'unknown',
     }),
   );
+}
+
+if (!hasBrowser(env.PDF_BROWSER_PATH)) {
+  log('warn', 'no browser to make gazettes with; run: pnpm browser:install');
 }
 
 async function stop(): Promise<void> {

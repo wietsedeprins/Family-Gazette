@@ -9,6 +9,7 @@ import type { Redis } from 'ioredis';
 import { createApp } from '../src/create-app.js';
 import { AssistanceQueue } from '../src/assistance/assistance-queue.js';
 import { MediaQueue } from '../src/content/media-queue.js';
+import { PublicationQueue } from '../src/publication/publication-queue.js';
 import { DATABASE, EMAIL, REDIS, STORAGE } from '../src/infrastructure.js';
 
 if (existsSync('../../.env')) process.loadEnvFile('../../.env');
@@ -55,6 +56,11 @@ export class TestApi {
   /** Whether a translation or a layout run waits for the worker. */
   async queuedAssistance(id: string): Promise<boolean> {
     return this.app.get(AssistanceQueue).has(id);
+  }
+
+  /** Whether pages (`compose`) or files for print (`render`) wait for the worker. */
+  async queuedEdition(job: 'compose' | 'render', id: string): Promise<boolean> {
+    return this.app.get(PublicationQueue).has(`${job}-${id}`);
   }
 
   /** Lets the next run start from zero when a test used a fixed address. */

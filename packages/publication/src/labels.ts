@@ -1,0 +1,87 @@
+import type { ContentMessage } from './content.js';
+
+interface Labels {
+  for: (name: string) => string;
+  from: (name: string) => string;
+  yearbook: string;
+  contents: string;
+  notes: string;
+  topics: Record<ContentMessage['messageType'], string>;
+}
+
+const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
+  nl: {
+    for: (name) => `Voor ${name}`,
+    from: (name) => `Van ${name}`,
+    yearbook: 'Jaarboek',
+    contents: 'Inhoud',
+    notes: 'Plaats voor jouw woorden',
+    topics: {
+      family_update: 'Nieuws',
+      birthday: 'Verjaardagen',
+      memory: 'Herinneringen',
+      pet: 'Huisdieren',
+    },
+  },
+  fr: {
+    for: (name) => `Pour ${name}`,
+    from: (name) => `De la part de ${name}`,
+    yearbook: 'Livre de l’année',
+    contents: 'Sommaire',
+    notes: 'De la place pour vos mots',
+    topics: {
+      family_update: 'Nouvelles',
+      birthday: 'Anniversaires',
+      memory: 'Souvenirs',
+      pet: 'Animaux',
+    },
+  },
+  de: {
+    for: (name) => `Für ${name}`,
+    from: (name) => `Von ${name}`,
+    yearbook: 'Jahrbuch',
+    contents: 'Inhalt',
+    notes: 'Platz für eigene Worte',
+    topics: {
+      family_update: 'Neuigkeiten',
+      birthday: 'Geburtstage',
+      memory: 'Erinnerungen',
+      pet: 'Haustiere',
+    },
+  },
+  en: {
+    for: (name) => `For ${name}`,
+    from: (name) => `From ${name}`,
+    yearbook: 'Yearbook',
+    contents: 'Contents',
+    notes: 'Room for your own words',
+    topics: {
+      family_update: 'News',
+      birthday: 'Birthdays',
+      memory: 'Memories',
+      pet: 'Pets',
+    },
+  },
+};
+
+export const labelsFor = (locale: string): Labels =>
+  labels[locale.slice(0, 2) as keyof typeof labels] ?? labels.en;
+
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const format = (date: string, locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(date));
+
+export const dayLabel = (date: string, locale: string) =>
+  format(date, locale, { day: 'numeric', month: 'long' });
+export const monthLabel = (date: string, locale: string) =>
+  capitalise(format(date, locale, { month: 'long' }));
+
+/** 'Januari 2027' for days of one month, otherwise the first and the last day. */
+export function periodLabel(start: string, end: string, locale: string): string {
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return capitalise(format(start, locale, { month: 'long', year: 'numeric' }));
+  }
+  if (start.endsWith('-01-01') && end === `${start.slice(0, 4)}-12-31`) return start.slice(0, 4);
+  const options = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+  return `${format(start, locale, options)} – ${format(end, locale, options)}`;
+}

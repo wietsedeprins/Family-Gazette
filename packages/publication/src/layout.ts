@@ -1,0 +1,88 @@
+import { z } from 'zod';
+
+/** All sizes are millimetres from the top left corner of the finished page. */
+const rect = { x: z.number(), y: z.number(), w: z.number(), h: z.number() };
+export const rectSchema = z.strictObject(rect);
+export type Rect = z.infer<typeof rectSchema>;
+
+export const textStyles = [
+  'lead',
+  'feature',
+  'story',
+  'headline',
+  'body',
+  'original',
+  'byline',
+] as const;
+export type TextStyle = (typeof textStyles)[number];
+
+const photoSchema = z.strictObject({
+  ...rect,
+  mediaId: z.uuid(),
+  /** The point that stays in view when the photo is cut, from 0 to 1. */
+  focusX: z.number(),
+  focusY: z.number(),
+});
+export type PlacedPhoto = z.infer<typeof photoSchema>;
+
+const lineSchema = z.strictObject({
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  style: z.enum(textStyles),
+  text: z.string(),
+  /** Only when it differs from the language of the edition. */
+  lang: z.string().optional(),
+});
+export type PlacedLine = z.infer<typeof lineSchema>;
+
+const cardSchema = z.strictObject({
+  ...rect,
+  messageId: z.uuid(),
+  /** 0 for the start of a message, 1 and up where it goes on. */
+  part: z.number().int(),
+  /** Counts the cards, so a design can vary their colour. */
+  tone: z.number().int(),
+  photos: z.array(photoSchema),
+  lines: z.array(lineSchema),
+});
+export type Card = z.infer<typeof cardSchema>;
+
+const pageSchema = z.strictObject({
+  number: z.number().int(),
+  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes']),
+  /** On the first page of a chapter: its name and words quoted from it. */
+  chapter: z.strictObject({ title: z.string(), headline: z.string().nullable() }).nullable(),
+  cards: z.array(cardSchema),
+  /** Photos that the design places, on the cover. */
+  photos: z.array(photoSchema),
+  entries: z.array(
+    z.strictObject({ title: z.string(), headline: z.string().nullable(), page: z.number().int() }),
+  ),
+  /** What stays empty below the cards, for a drawing. */
+  rest: rectSchema.nullable(),
+});
+export type Page = z.infer<typeof pageSchema>;
+
+export const layoutSnapshotSchema = z.strictObject({
+  schema: z.literal(1),
+  template: z.strictObject({ name: z.string(), version: z.number().int() }),
+  spec: z.strictObject({
+    trimWidthMm: z.number(),
+    trimHeightMm: z.number(),
+    bleedMm: z.number(),
+    safeAreaMm: z.number(),
+    pageMultiple: z.number().int(),
+  }),
+  locale: z.string(),
+  /** The words around the messages, in the language of the edition. */
+  words: z.strictObject({
+    title: z.string(),
+    period: z.string(),
+    from: z.string(),
+    contents: z.string(),
+    notes: z.string(),
+  }),
+  pages: z.array(pageSchema).min(1),
+});
+export type LayoutSnapshot = z.infer<typeof layoutSnapshotSchema>;

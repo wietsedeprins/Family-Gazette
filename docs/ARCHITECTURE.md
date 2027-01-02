@@ -68,7 +68,7 @@ Never trust tenant_id supplied by client without membership authorization. Resol
 6. Render HTML and PDF in isolated worker.
 7. Validate page dimensions, fonts, image resolution, bleed, margins and PDF integrity.
 8. Store immutable print and digital artifacts with SHA-256 checksums.
-9. User/admin approves proof where configured.
+9. User/admin approves the proof. Steps 2 to 8 make the proof; the print file is made after approval (ADR-033).
 10. Route print order to in-house queue or external provider.
 11. Process provider callbacks idempotently; update shipment tracking.
 12. Publish digital edition behind authenticated access.

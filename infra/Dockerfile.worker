@@ -1,0 +1,10 @@
+# The worker draws the pages of a gazette in Chromium, which this image has in the version that
+# belongs to playwright-core. Keep the two versions the same.
+FROM mcr.microsoft.com/playwright:v1.63.0-noble
+WORKDIR /workspace
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile --filter "@fgos/worker..." --filter family-gazette-os
+RUN pnpm turbo run build --filter=@fgos/worker
+USER pwuser
+CMD ["node", "apps/worker/dist/main.js"]

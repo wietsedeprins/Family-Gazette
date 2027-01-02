@@ -29,6 +29,7 @@ export type FamilyTarget =
   | 'messageId'
   | 'translationId'
   | 'layoutSuggestionId'
+  | 'editionId'
   | 'mediaId'
   | 'roomId'
   | 'chatMessageId'
@@ -39,6 +40,7 @@ const familyWith: Record<FamilyTarget, (id: string) => Prisma.FamilyWhereInput> 
   messageId: (id) => ({ messages: { some: { id } } }),
   translationId: (id) => ({ messages: { some: { messageTranslations: { some: { id } } } } }),
   layoutSuggestionId: (id) => ({ layoutRuns: { some: { suggestions: { some: { id } } } } }),
+  editionId: (id) => ({ editions: { some: { id } } }),
   mediaId: (id) => ({ mediaAssets: { some: { id } } }),
   roomId: (id) => ({ chatRoom: { id } }),
   chatMessageId: (id) => ({ chatRoom: { chatMessages: { some: { id } } } }),

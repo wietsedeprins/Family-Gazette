@@ -14,6 +14,7 @@ pnpm install
 pnpm infra:up      # PostgreSQL, Redis, file storage and Mailpit
 pnpm db:migrate
 pnpm db:seed
+pnpm browser:install  # once: the browser that makes the PDFs
 pnpm dev           # API, worker and web
 ```
 
@@ -73,6 +74,9 @@ is approved. The translations are made by a mock that puts `[fr-BE]` in front; n
 connected yet. As Lotte you find one of each at Opa Marcel's. Choosing your own dates is on the website
 only.
 
+Behind the API, gazettes and yearbooks are composed, checked and turned into PDFs. There are no
+screens for that yet; see [`docs/OPERATIONS.md`](docs/OPERATIONS.md#gazettes-and-yearbooks).
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing
@@ -100,8 +104,9 @@ local data; run `pnpm infra:up`, `pnpm db:migrate` and `pnpm db:seed` afterwards
 | `pnpm test:e2e`              | API, worker, database and browser tests; needs infra |
 | `pnpm build`                 | Production build of everything                       |
 | `pnpm db:migrate`, `db:seed` | Apply migrations, load demo data                     |
+| `pnpm browser:install`       | Download the Chromium that makes the PDFs            |
 
-The browser tests need Chromium once: `pnpm --filter @fgos/web exec playwright install chromium`.
+The browser tests and the PDFs use the same Chromium: `pnpm browser:install`, once.
 
 ## Layout
 
@@ -116,5 +121,5 @@ packages/database      Prisma schema, migrations, seed
 packages/design        palette and street illustration for web, app and print
 packages/domain        business rules without dependencies
 packages/integrations  provider interfaces and mocks
-packages/publication   print specifications and, later, the layout engine
+packages/publication   layout engine, templates and print specifications
 ```

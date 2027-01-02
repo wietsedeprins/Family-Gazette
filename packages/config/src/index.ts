@@ -66,7 +66,17 @@ const assistanceSchema = z.object({
   ASSISTANCE_MONTHLY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000).default(500),
 });
 
-export type WorkerEnv = Env & StorageEnv & z.infer<typeof assistanceSchema>;
+const publicationSchema = z.object({
+  // Whose sizes and margins the pages follow. mock and in_house both only make files.
+  PRINT_PROVIDER: z.enum(['mock', 'in_house']).default('mock'),
+  // A Chromium of the system. Without it the one that `pnpm browser:install` downloads is used.
+  PDF_BROWSER_PATH: z.string().min(1).optional(),
+});
+
+export type WorkerEnv = Env &
+  StorageEnv &
+  z.infer<typeof assistanceSchema> &
+  z.infer<typeof publicationSchema>;
 
 /** 'default=10,plus=30': photos per message for each plan code. */
 const imageLimits = z
@@ -109,12 +119,13 @@ export function loadEnv(source: Source = process.env): Env {
   return parse(schema, source);
 }
 
-/** Adds the file storage and the providers of translations and suggestions. */
+/** Adds the file storage, the providers of translations and suggestions, and what makes the pages. */
 export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
   const env = {
     ...loadEnv(source),
     ...parse(storageSchema, source),
     ...parse(assistanceSchema, source),
+    ...parse(publicationSchema, source),
   };
   if (env.NODE_ENV === 'production' && env.S3_SECRET_KEY.includes(LOCAL_SECRET_MARKER)) {
     throw new Error('S3_SECRET_KEY: uses the local-only secret in production');

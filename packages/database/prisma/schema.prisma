@@ -97,7 +97,7 @@ model EditionMessage {
   messageId String  @map("message_id") @db.Uuid
   sortOrder Int     @default(0) @map("sort_order")
   editions  Edition @relation(fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  messages  Message @relation(fields: [messageId], references: [id], onUpdate: NoAction)
+  messages  Message @relation(fields: [messageId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([editionId, messageId])
   @@index([messageId], map: "idx_edition_messages_message")
@@ -122,13 +122,38 @@ model Edition {
   editionMessages      EditionMessage[]
   families             Family               @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   recipients           Recipient            @relation(fields: [recipientId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  seriesId             String               @default(dbgenerated("gen_random_uuid()")) @map("series_id") @db.Uuid
+  version              Int                  @default(1)
+  title                String?
+  grouping             String               @default("month")
+  createdBy            String               @map("created_by") @db.Uuid
+  composedAt           DateTime?            @map("composed_at") @db.Timestamptz(6)
+  approvedAt           DateTime?            @map("approved_at") @db.Timestamptz(6)
+  approvedBy           String?              @map("approved_by") @db.Uuid
+  failure              String?
+  creator              User                 @relation("EditionCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  approver             User?                @relation("EditionApprover", fields: [approvedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  editionMedia         EditionMedia[]
   publicationTemplates PublicationTemplate? @relation(fields: [templateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   generatedDocuments   GeneratedDocument[]
   printOrders          PrintOrder[]
 
+  @@unique([seriesId, version], map: "uq_editions_version")
   @@index([familyId, periodStart, periodEnd], map: "idx_editions_family_period")
+  @@index([recipientId], map: "idx_editions_recipient")
   @@map("editions")
+}
+
+model EditionMedia {
+  editionId    String     @map("edition_id") @db.Uuid
+  mediaAssetId String     @map("media_asset_id") @db.Uuid
+  editions     Edition    @relation(fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mediaAssets  MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([editionId, mediaAssetId])
+  @@index([mediaAssetId], map: "idx_edition_media_asset")
+  @@map("edition_media")
 }
 
 model Family {
@@ -195,14 +220,15 @@ model GeneratedDocument {
   id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   editionId        String   @map("edition_id") @db.Uuid
   documentType     String   @map("document_type")
-  storageKey       String   @map("storage_key")
-  checksumSha256   String?  @map("checksum_sha256")
-  pageCount        Int?     @map("page_count")
-  fileSizeBytes    BigInt?  @map("file_size_bytes")
-  validationReport Json?    @map("validation_report")
+  storageKey       String   @unique(map: "uq_generated_documents_key") @map("storage_key")
+  checksumSha256   String   @map("checksum_sha256")
+  pageCount        Int      @map("page_count")
+  fileSizeBytes    BigInt   @map("file_size_bytes")
+  validationReport Json     @map("validation_report")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   editions         Edition  @relation(fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@unique([editionId, documentType], map: "uq_generated_documents_type")
   @@map("generated_documents")
 }
 
@@ -244,25 +270,26 @@ model Invitation {
 }
 
 model MediaAsset {
-  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId         String        @map("tenant_id") @db.Uuid
-  uploadedBy       String        @map("uploaded_by") @db.Uuid
-  storageKey       String        @unique @map("storage_key")
-  originalFilename String        @map("original_filename")
-  mimeType         String        @map("mime_type")
-  sizeBytes        BigInt        @map("size_bytes")
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String         @map("tenant_id") @db.Uuid
+  uploadedBy       String         @map("uploaded_by") @db.Uuid
+  storageKey       String         @unique @map("storage_key")
+  originalFilename String         @map("original_filename")
+  mimeType         String         @map("mime_type")
+  sizeBytes        BigInt         @map("size_bytes")
   width            Int?
   height           Int?
-  checksumSha256   String?       @map("checksum_sha256")
-  processingStatus String        @default("pending") @map("processing_status")
-  rejectionReason  String?       @map("rejection_reason")
-  familyId         String        @map("family_id") @db.Uuid
-  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  checksumSha256   String?        @map("checksum_sha256")
+  processingStatus String         @default("pending") @map("processing_status")
+  rejectionReason  String?        @map("rejection_reason")
+  familyId         String         @map("family_id") @db.Uuid
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   chatMessage      ChatMessage?
-  tenants          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users            User          @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants          Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users            User           @relation(fields: [uploadedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   messageMedia     MessageMedia?
-  families         Family        @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  editionMedia     EditionMedia[]
+  families         Family         @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([familyId], map: "idx_media_assets_family")
   @@map("media_assets")
@@ -717,6 +744,9 @@ model User {
   consentRecordings       Recipient[]
   linkConsents            ResidentFamilyLink[]     @relation("LinkConsenter")
   linkRevocations         ResidentFamilyLink[]     @relation("LinkRevoker")
+
+  createdEditions  Edition[] @relation("EditionCreator")
+  approvedEditions Edition[] @relation("EditionApprover")
 
   @@map("users")
 }
