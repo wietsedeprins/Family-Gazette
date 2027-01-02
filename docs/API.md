@@ -223,7 +223,7 @@ An editor and an admin order and cancel (`editions:manage`). Everyone in the fam
 The production board is for an owner, admin or editor of the tenant of type `platform`, which only the database can make. To everybody else these routes are 404. Every change, and every opened package, is in the audit log of the family's account.
 - `GET /admin/print-orders?group=&provider=&cursor=&limit=` -> newest first, with `counts` per group: `to_print`, `printing`, `printed`, `shipped`, `delivered`, `failed`. An order shows its number, city and pages, and no names, titles or streets.
 - `GET /admin/print-orders/{orderId}`
-- `GET /admin/print-orders/{orderId}/package` -> `{url}` of a ZIP with the pages and the address, for our own printer
+- `GET /admin/print-orders/{orderId}/package` -> `{url}` of a ZIP with the pages and a sheet with the address, for our own printer
 - `POST /admin/print-orders/{orderId}/progress` `{status,carrier?,trackingCode?,trackingUrl?}`, for our own printer. Saying the same twice is fine, going back is 409.
 - `POST /admin/print-orders/{orderId}/retry` -> 200. Takes a `failed` order up again. Asking twice gives one parcel.
 - `POST /admin/print-orders/{orderId}/assign` `{provider}` -> 200. Another printer takes over, until someone starts.

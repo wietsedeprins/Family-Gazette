@@ -167,3 +167,12 @@ Three things stop a double parcel. The `Idempotency-Key` of the client gives the
 `quote` of the sprint pack is left out until Sprint 9, when something has a price. Tracking is part of the order, so there is no separate list of shipments.
 
 The board belongs to a tenant of type `platform`, which the API never creates.
+
+## ADR-038: Het perron is the design of printing and delivery
+Chosen out of five designs on 2027-01-02. A gazette on paper is a passenger: you buy a ticket, a train takes it past four signs, and it stops at the letterbox.
+- The drawings are in `packages/design/src/platform.ts`. The website, the app and the address sheet all use them.
+- The page of an edition on the website, `/families/{familyId}/kiosk/{editionId}`, is both the order form and the place to follow an order. `bestelling` picks one of several. The mail about an order links to it.
+- The address sheet is a PDF in the package for our own printer, in the language of whoever gets the gazette. It takes the place of a text file. `packages/publication` makes the page and the worker draws it, in the same closed browser as a gazette, so making a package needs that browser.
+- The production board `/drukkerij` is on the website only. Anyone else gets a 404, as the API gives.
+- "Grote letters" shows the words of the edition without its pages. They come from the immutable snapshot, so they say what was printed.
+- An order form makes its key once and keeps it until there is an order. Sending it again after a lost answer therefore gives the same order.

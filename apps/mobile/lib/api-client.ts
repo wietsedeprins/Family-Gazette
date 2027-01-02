@@ -13,6 +13,8 @@ export interface TokenStore {
 interface RequestOptions<T> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Names one intention, so that asking it twice does not do it twice. */
+  idempotencyKey?: string;
   schema: ZodType<T>;
 }
 
@@ -98,7 +100,11 @@ export class ApiClient {
 
   private async fetch(
     path: string,
-    { method = 'GET', body }: { method?: string; body?: unknown },
+    {
+      method = 'GET',
+      body,
+      idempotencyKey,
+    }: { method?: string; body?: unknown; idempotencyKey?: string },
   ): Promise<Response | undefined> {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 10_000);
@@ -108,6 +114,7 @@ export class ApiClient {
         signal: abort.signal,
         headers: {
           ...(body !== undefined && { 'content-type': 'application/json' }),
+          ...(idempotencyKey && { 'idempotency-key': idempotencyKey }),
           ...(this.accessToken && { authorization: `Bearer ${this.accessToken}` }),
         },
         ...(body !== undefined && { body: JSON.stringify(body) }),

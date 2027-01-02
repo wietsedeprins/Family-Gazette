@@ -14,6 +14,7 @@ export * from './forms.js';
 export * from './identity.js';
 export * from './organization-forms.js';
 export * from './organizations.js';
+export * from './print-forms.js';
 export * from './printing.js';
 export * from './tenancy.js';
 

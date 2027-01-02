@@ -6,7 +6,7 @@ import {
   type PublicationType,
   readPrintReference,
 } from '@fgos/domain';
-import { strToU8, zipSync } from 'fflate';
+import { zipSync } from 'fflate';
 import { z } from 'zod';
 import type { ObjectStorage } from './storage.js';
 
@@ -30,6 +30,8 @@ export interface PrintSubmission {
   pageCount: number;
   address: PostalAddress;
   document: { storageKey: string; checksumSha256: string; file: Uint8Array };
+  /** Makes a page with the address to put on the parcel, for a printer that has none. */
+  addressSheet(): Promise<Uint8Array>;
 }
 
 export interface PrintReceipt {
@@ -110,13 +112,13 @@ export class InHousePrintProvider implements PrintProvider {
     const { reference, orderNumber, document } = order;
     const folder = `krant-${orderNumber}`;
     const files = {
-      // A PDF is compressed already.
-      [`${folder}/krant.pdf`]: [document.file, { level: 0 }] as [Uint8Array, { level: 0 }],
-      [`${folder}/adres.txt`]: strToU8(addressSheet(order)),
+      [`${folder}/krant.pdf`]: document.file,
+      [`${folder}/adresblad.pdf`]: await order.addressSheet(),
     };
     const orderId = readPrintReference(reference)?.orderId ?? reference;
     const packageKey = printPackageKey(orderId, randomUUID(), orderNumber);
-    await this.storage.write(packageKey, zipSync(files), 'application/zip');
+    // A PDF is compressed already.
+    await this.storage.write(packageKey, zipSync(files, { level: 0 }), 'application/zip');
     return { providerOrderId: reference, packageKey };
   }
 
@@ -125,32 +127,6 @@ export class InHousePrintProvider implements PrintProvider {
   }
 
   async cancel(): Promise<void> {}
-}
-
-const publicationNames: Record<PublicationType, string> = {
-  gazette: 'Krant',
-  special: 'Extra krant',
-  yearbook: 'Jaarboek',
-};
-
-function addressSheet({ orderNumber, copies, address, ...order }: PrintSubmission): string {
-  const { name, line1, line2, postalCode, city, region, countryCode } = address;
-  return [
-    `Bestelling ${orderNumber}`,
-    `${publicationNames[order.publicationType]}, ${order.pageCount} bladzijden`,
-    `Aantal: ${copies}`,
-    '',
-    'Aan:',
-    name,
-    line1,
-    line2,
-    `${postalCode} ${city}`,
-    region,
-    countryCode,
-  ]
-    .filter((line, index) => line !== '' || index === 3)
-    .join('\r\n')
-    .concat('\r\n');
 }
 
 const HOUR = 60 * MINUTE;

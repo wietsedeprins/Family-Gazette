@@ -81,6 +81,12 @@ read it there and open the PDF. Residents of a care organization get theirs in t
 app do the same; free dates are on the website only. The PDFs need `pnpm browser:install` once; see
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#gazettes-and-yearbooks).
 
+A finished gazette can be read in large letters, and "Laat afdrukken" puts it on the platform: pick for
+whom and how many, and follow the order to the letterbox. Locally a mock printer delivers in four
+minutes, and its e-mails are in Mailpit. With `PRINT_PROVIDER=in_house` in `.env` you print it yourself:
+log in on the website as `drukker@demo.local` and open "De drukkerij" for the board, the package with
+the PDF and the address sheet, and the next step of every order. The board is on the website only.
+
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.
 Sites, colleagues and their access, the details of the organization, pausing a gazette and bringing

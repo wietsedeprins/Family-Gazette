@@ -20,10 +20,11 @@ import {
 } from '../../lib/edition-actions';
 import { Waiting } from '../(signs)/waiting';
 import { ActionButton } from '../(street)/action-button';
+import street from '../(street)/street.module.css';
 import { StreetHeader } from '../(street)/street-page';
 import { Recompose } from './forms';
 import styles from './kiosk.module.css';
-import { Pages } from './pages';
+import { type Article, Pages } from './pages';
 
 export function KioskPage(props: {
   title: string;
@@ -109,11 +110,12 @@ function Ask(props: { label: string; text: string; children: ReactNode }) {
 export function Counter(props: {
   edition: EditionDetail;
   pages: readonly { number: number; url: string }[];
+  articles: readonly Article[];
   base: string;
   /** False when nothing can change any more, because the family was closed. */
   open: boolean;
 }) {
-  const { edition, pages, base, open } = props;
+  const { edition, pages, articles, base, open } = props;
   const { id, updatedAt, status } = edition;
   const book = edition.publicationType === 'yearbook';
   const it = book ? 'het jaarboek' : 'de krant';
@@ -124,7 +126,7 @@ export function Counter(props: {
     <section className={styles.counter} aria-labelledby="toonbank">
       {isWaiting(edition) && <Waiting />}
       <div className={styles.counterInner} data-alone={pages.length === 0 || undefined}>
-        {pages.length > 0 && <Pages key={id} pages={pages} square={book} />}
+        {pages.length > 0 && <Pages key={id} pages={pages} articles={articles} square={book} />}
         <div className={styles.about}>
           <h2 id="toonbank">{editionName(edition)} ligt op de toonbank</h2>
           <p>
@@ -178,6 +180,16 @@ export function Counter(props: {
             </ul>
           )}
           <div className={styles.actions}>
+            {edition.canPrint && status === 'rendered' && (
+              <Link className={street.button} href={`${base}/kiosk/${id}`}>
+                Laat afdrukken
+              </Link>
+            )}
+            {isPublished(edition) && status !== 'rendered' && (
+              <Link className={street.button} href={`${base}/kiosk/${id}`}>
+                Volg de afdruk
+              </Link>
+            )}
             {open && ready && (
               <ActionButton
                 action={approveEdition.bind(null, { id, updatedAt })}

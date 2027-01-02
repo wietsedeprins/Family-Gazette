@@ -47,6 +47,7 @@ const workers: Worker[] = [
     providers: createPrintProviders(env, storage),
     email: createEmailProvider(env),
     appUrl: env.APP_URL,
+    browserPath: env.PDF_BROWSER_PATH,
   }),
 ];
 

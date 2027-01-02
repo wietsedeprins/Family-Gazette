@@ -6,8 +6,10 @@ import {
   closedWindowSvg,
   cobblesSvg,
   colors,
+  departureSvg,
   gableSvgs,
   goodSvg,
+  hillsSvg,
   houseIndex,
   houseSvgs,
   kioskColors,
@@ -19,6 +21,7 @@ import {
   neighbourSvg,
   pavedSvg,
   pegSvg,
+  platformColors,
   plotSvg,
   postmarkSvg,
   roadColor,
@@ -27,9 +30,15 @@ import {
   screwHoleSvg,
   screwSvg,
   signColors,
+  signDiscSvgs,
+  signPoleSvgs,
   stampSvg,
   streetSvg,
   textPairs,
+  trackDownSvg,
+  trackSvg,
+  trainAspectRatio,
+  trainSvg,
   windowState,
   windowSvgs,
 } from './index.js';
@@ -73,6 +82,8 @@ it.each([
   ['facing houses', Object.values(gableSvgs).join('') + cobblesSvg + pavedSvg(3, 2)],
   ['screws of a sign', screwSvg + screwHoleSvg],
   ['kiosk', kioskSvg() + awningSvg(4, kioskColors.red) + goodSvg + lookSvg],
+  ['platform', departureSvg(12) + hillsSvg + trackSvg + trackDownSvg],
+  ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
@@ -115,4 +126,20 @@ it('leaves room in the rack of the kiosk for six pictures', () => {
     expect(x).toBeGreaterThan(at === 0 ? 0 : (kioskPapers[at - 1]?.x ?? 0) + w);
     expect(Math.max(x + w, y + h)).toBeLessThan(1);
   });
+});
+
+it('makes the train longer with every wagon, and shows other pictures in it', () => {
+  const windows = (drawing: string) => drawing.match(/<svg x=/g)?.length ?? 0;
+  expect([1, 2, 3].map((wagons) => windows(trainSvg(wagons)))).toEqual([3, 5, 7]);
+  expect(trainAspectRatio(3)).toBeGreaterThan(trainAspectRatio(2));
+  expect(trainSvg(1, 1)).not.toBe(trainSvg(1, 0));
+});
+
+it('tells the signs of the platform apart without their colour', () => {
+  const marks = Object.values(signDiscSvgs).map((drawing) => drawing.match(/stroke/g)?.length);
+  expect(marks[0]).toBeGreaterThan(0);
+  expect(new Set(Object.values(signDiscSvgs)).size).toBe(3);
+  for (const ground of [platformColors.ground, platformColors.away]) {
+    expect(contrast(colors.night, ground)).toBeGreaterThanOrEqual(4.5);
+  }
 });

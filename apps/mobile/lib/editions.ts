@@ -1,4 +1,5 @@
 import {
+  type DigitalEdition,
   digitalEditionSchema,
   type Edition,
   editionPreviewSchema,
@@ -56,6 +57,8 @@ export interface Sheets {
   /** The PDF, at an address that works for a short while. */
   url: string;
   pages: { number: number; url: string }[];
+  /** The same words without the pages, for who reads them larger. A proof has none yet. */
+  articles: DigitalEdition['articles'];
 }
 
 /** The pages as the family may see them: what was approved, or the proof. */
@@ -65,8 +68,12 @@ export async function readPages(
 ): Promise<Sheets | undefined> {
   if (edition.pageCount === null) return undefined;
   const path = `/editions/${part(edition.id)}`;
-  const found = isPublished(edition)
-    ? await api.request(`${path}/digital`, { schema: digitalEditionSchema })
-    : await api.request(`${path}/preview`, { schema: editionPreviewSchema });
-  return found.ok ? { url: found.data.url, pages: found.data.pages } : undefined;
+  if (isPublished(edition)) {
+    const found = await api.request(`${path}/digital`, { schema: digitalEditionSchema });
+    if (!found.ok) return undefined;
+    const { url, pages, articles } = found.data;
+    return { url, pages, articles };
+  }
+  const found = await api.request(`${path}/preview`, { schema: editionPreviewSchema });
+  return found.ok ? { url: found.data.url, pages: found.data.pages, articles: [] } : undefined;
 }

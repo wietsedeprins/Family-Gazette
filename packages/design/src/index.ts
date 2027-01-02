@@ -30,6 +30,20 @@ export {
   pavedSvg,
 } from './neighbours.js';
 export {
+  departureSvg,
+  hillsSvg,
+  platformColors,
+  poleAspectRatio,
+  signDiscSvgs,
+  signPoleSvgs,
+  type SignState,
+  signStates,
+  trackDownSvg,
+  trackSvg,
+  trainAspectRatio,
+  trainSvg,
+} from './platform.js';
+export {
   airmailAspectRatio,
   airmailSvg,
   postmarkAspectRatio,
