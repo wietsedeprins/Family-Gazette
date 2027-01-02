@@ -308,3 +308,17 @@ The law asks for a button with which a consumer withdraws online. Wietse chose D
 - The subscription is undone in the transaction that keeps the withdrawal. The money and the mail follow from the worker, because both can fail and both have to be tried again. A refund is always the whole payment, so the payment company itself refuses a second one.
 - The words "Hier de overeenkomst herroepen" and "Herroeping bevestigen" are those of the law and are in `packages/contracts/src/withdrawals.ts`.
 - The form on paper leaves a line to write on when the company is not filled in yet.
+
+## ADR-058: De fotomuur is the design of a page, and a photo is never cut
+Wietse asked for a layout that makes itself, with photos shown whole, and chose De fotomuur out of five on 2027-01-02: every page is a papered wall with the photos in frames. The front page and the last pages keep their own design.
+- The frame takes the shape of the photo and not the other way round. A page is a tree of rows and columns. Every branch has a height that is a fixed multiple of its width plus what the captions need, so one sum makes all edges meet with each photo in its own shape. There is no chance in it: the same content gives the same page (ADR-033).
+- The engine tries the arrangements that suit the number of messages (`wall`, `mixed`, `down`, `large`, `reading`) and takes the one that fills the paper best without a tiny photo. Long stories get a page to read on. A very wide or very narrow photo leaves more wall around it, because the alternative is cutting.
+- It is version 5 of the template `kiosk` for gazettes and version 2 for yearbooks. Older proofs keep their version. Only the edit that somebody makes in the darkroom still cuts a photo (ADR-051).
+- The page "Vers ontwikkeld" of ADR-051 is gone from new gazettes: the wall does what it was for. Rules no longer suggest a crop (ADR-029), and a crop that was accepted before is ignored.
+
+## ADR-059: Another arrangement is a new version of the same snapshot
+Wietse chose "automatic, and I can switch". A choice is kept in the content snapshot with the ids of the messages on that page, and not with a page number, so it stays with its photos when a page comes in front of it.
+- Switching copies the frozen content and composes it again. A message that changed in the meantime does not slip in, and the edition still says that it is outdated.
+- The pages are cut up before the choices are looked at, so a choice can never move a message to another page.
+- Composing again takes the choices along. One whose page no longer has the same messages has no effect.
+- The screens show a sketch: the shapes, words and measures of the real page, as SVG on the website and in the app. It comes from the engine, so what is chosen is what gets printed, and no PDF is made for an arrangement that nobody takes.

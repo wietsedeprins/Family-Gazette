@@ -1,5 +1,6 @@
 import { editionGroupings, layoutTemplates, publicationTypes } from '@fgos/domain';
 import { z } from 'zod';
+import { arrangements } from './layout.js';
 
 const photoSchema = z.strictObject({
   mediaId: z.uuid(),
@@ -69,7 +70,19 @@ export const contentSnapshotSchema = z.strictObject({
     /** Ids of messages that start a page together, or null to fill the pages in order. */
     pages: z.array(z.array(z.uuid())).nullable(),
     headline: z.strictObject({ messageId: z.uuid(), text: z.string() }).nullable(),
+    /** Only for designs that cut photos. */
     crops: z.array(z.strictObject({ mediaId: z.uuid(), focusX: z.number(), focusY: z.number() })),
+    /** Pages that a person arranged, each known by the messages on it. */
+    arrangements: z
+      .array(
+        z.strictObject({
+          messageIds: z.array(z.uuid()).min(1),
+          /** Of the first message: a long one can be on more than one page. */
+          part: z.number().int(),
+          arrangement: z.enum(arrangements),
+        }),
+      )
+      .default([]),
   }),
 });
 export type ContentSnapshot = z.infer<typeof contentSnapshotSchema>;

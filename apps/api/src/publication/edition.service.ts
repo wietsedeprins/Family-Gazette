@@ -7,12 +7,14 @@ import {
 } from '@nestjs/common';
 import type {
   ApproveEditionRequest,
+  ArrangePageRequest,
   ComposeEditionRequest,
   CreateEdition,
   DigitalEdition,
   Edition,
   EditionDetail,
   EditionPage,
+  EditionPageArrangements,
   EditionPreview,
   EditionQuery,
 } from '@fgos/contracts';
@@ -24,11 +26,19 @@ import {
   type EditionStatus,
   hasFamilyPermission,
   pageImageKey,
+  variantKey,
   publishedEditionStatuses,
   type PublicationType,
 } from '@fgos/domain';
 import type { ObjectStorage } from '@fgos/integrations';
-import { contentSnapshotSchema, documentReportSchema } from '@fgos/publication';
+import {
+  type ContentSnapshot,
+  contentSnapshotSchema,
+  documentReportSchema,
+  layoutSnapshotSchema,
+  rearrangePage,
+  sketchPage,
+} from '@fgos/publication';
 import { EntitlementService } from '../billing/entitlement.service.js';
 import { recordAudit } from '../common/audit.js';
 import { RateLimiter } from '../common/rate-limiter.js';
@@ -216,6 +226,7 @@ export class EditionService {
         locale,
         periodStart,
         periodEnd,
+        arrangements: await this.arrangedBefore(tx, stored),
       });
       await tx.editionMessage.createMany({
         data: content.messages.map((message, sortOrder) => ({
@@ -244,6 +255,130 @@ export class EditionService {
     });
     await this.hand(id, 'composing', () => this.queue.compose(id));
     return this.get(actor, id, origin);
+  }
+
+  /** How a page looks in every arrangement that fits what is on it. */
+  async arrangements(
+    actor: FamilyAccess,
+    id: string,
+    number: number,
+    origin: string,
+  ): Promise<EditionPageArrangements> {
+    await this.find(this.database, actor, id);
+    const { content, layout } = await this.snapshotsOf(this.database, id);
+    const page = layout.pages[number - 1];
+    if (!page?.hanging) throw new NotFoundException('Not found.');
+    const { hanging, cards } = page;
+    const ids = cards.flatMap(({ photos }) => photos.map(({ mediaId }) => mediaId));
+    const { trimWidthMm: widthMm, trimHeightMm: heightMm } = layout.spec;
+    return {
+      page: number,
+      pageCount: layout.pages.length,
+      widthMm,
+      heightMm,
+      photoCount: ids.length,
+      arrangement: hanging.arrangement,
+      automatic: hanging.automatic,
+      options: hanging.options.flatMap((arrangement) => {
+        const made = rearrangePage(layout, content, number, arrangement);
+        if (!made) return [];
+        return [{ arrangement, sketch: sketchPage(layout, made, content.publicationType) }];
+      }),
+      photos: await Promise.all(
+        ids.map(async (mediaId) => ({
+          mediaId,
+          url: await this.storage.signDownload(variantKey(mediaId, 'display'), origin),
+        })),
+      ),
+    };
+  }
+
+  /**
+   * Hangs the messages of one page in another way. All words, photos and other pages stay as they
+   * are, so this starts from the same snapshot and leaves later changes of the family alone.
+   */
+  async arrange(
+    actor: FamilyAccess,
+    editionId: string,
+    number: number,
+    { arrangement, updatedAt }: ArrangePageRequest,
+    origin: string,
+  ): Promise<EditionDetail> {
+    assertOpen(actor);
+    await this.limiter.consume(composeLimit, actor.userId);
+    const id = await this.changing(async (tx) => {
+      const stored = await this.lockFor(tx, actor, editionId, 'canCompose');
+      assertCurrent(stored.updatedAt, updatedAt);
+      await findGazetteRecipient(tx, actor, stored.recipientId);
+      const { content, layout } = await this.snapshotsOf(tx, editionId);
+      const page = layout.pages[number - 1];
+      const [first] = page?.cards ?? [];
+      if (!page?.hanging || !first) throw new NotFoundException('Not found.');
+      const wanted = arrangement ?? page.hanging.automatic;
+      if (!page.hanging.options.includes(wanted)) {
+        throw new ConflictException('The messages on this page do not fit in that arrangement.');
+      }
+      if (wanted === page.hanging.arrangement) return editionId;
+      const messageIds = page.cards.map(({ messageId }) => messageId);
+      const others = content.choices.arrangements.filter(
+        (choice) => choice.part !== first.part || choice.messageIds.join() !== messageIds.join(),
+      );
+      const arrangements =
+        arrangement === null
+          ? others
+          : [...others, { messageIds, part: first.part, arrangement: wanted }];
+      const target = await this.nextVersion(tx, actor, stored);
+      await tx.$executeRaw`
+        INSERT INTO edition_messages (edition_id, message_id, sort_order)
+        SELECT ${target}::uuid, message_id, sort_order
+        FROM edition_messages WHERE edition_id = ${editionId}::uuid`;
+      await tx.$executeRaw`
+        INSERT INTO edition_media (edition_id, media_asset_id)
+        SELECT ${target}::uuid, media_asset_id
+        FROM edition_media WHERE edition_id = ${editionId}::uuid`;
+      await tx.edition.update({
+        where: { id: target },
+        data: {
+          status: 'composing',
+          contentSnapshot: { ...content, choices: { ...content.choices, arrangements } },
+          // The messages are still those of then, so what changed since counts as later.
+          composedAt: stored.composedAt,
+          updatedAt: new Date(),
+        },
+      });
+      await this.audit(tx, actor, 'edition.arranged', target);
+      return target;
+    });
+    if (id !== editionId) await this.hand(id, 'composing', () => this.queue.compose(id));
+    return this.get(actor, id, origin);
+  }
+
+  private async snapshotsOf(database: Prisma.TransactionClient, id: string) {
+    const { contentSnapshot, layoutSnapshot } = await database.edition.findUniqueOrThrow({
+      where: { id },
+      select: { contentSnapshot: true, layoutSnapshot: true },
+    });
+    if (!contentSnapshot || !layoutSnapshot) {
+      throw new ConflictException('The pages are not ready yet.');
+    }
+    return {
+      content: contentSnapshotSchema.parse(contentSnapshot),
+      layout: layoutSnapshotSchema.parse(layoutSnapshot),
+    };
+  }
+
+  /** What somebody arranged by hand in the version before, for the pages that stay the same. */
+  private async arrangedBefore(
+    database: Prisma.TransactionClient,
+    { familyId, seriesId }: EditionRow,
+  ): Promise<ContentSnapshot['choices']['arrangements']> {
+    const before = await database.edition.findFirst({
+      where: { familyId, seriesId, composedAt: { not: null } },
+      orderBy: { version: 'desc' },
+      select: { contentSnapshot: true },
+    });
+    if (!before?.contentSnapshot) return [];
+    return contentSnapshotSchema.parse(before.contentSnapshot).choices.arrangements;
   }
 
   /** From here on nothing in this version changes, and the worker makes the files for print. */
@@ -322,11 +457,17 @@ export class EditionService {
   }
 
   async preview(actor: FamilyAccess, id: string, origin: string): Promise<EditionPreview> {
-    const document = documentOf(await this.find(this.database, actor, id), 'preview');
+    const row = await this.find(this.database, actor, id);
+    const document = documentOf(row, 'preview');
     if (!document) throw new ConflictException('The pages are not ready yet.');
+    const { layout } = await this.snapshotsOf(this.database, id);
+    const isOpen = rightsOf(actor, row).canCompose;
     return {
       url: await this.storage.signDownload(document.storageKey, origin),
-      pages: await this.pagesOf(document, origin),
+      pages: (await this.pagesOf(document, origin)).map((page) => {
+        const options = layout.pages[page.number - 1]?.hanging?.options ?? [];
+        return { ...page, canArrange: isOpen && options.length > 1 };
+      }),
     };
   }
 
@@ -552,6 +693,7 @@ export class EditionService {
     action:
       | 'edition.created'
       | 'edition.composed'
+      | 'edition.arranged'
       | 'edition.approved'
       | 'edition.cancelled'
       | 'edition.reopened',

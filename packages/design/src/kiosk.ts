@@ -90,11 +90,13 @@ export function kioskSvg(body: string = kioskColors.green): string {
   );
 }
 
-const note = (color: string, mark: string) =>
+const note = (color: string, mark: string, ink = WHITE) =>
   svg(
     '0 0 30 30',
-    `${circle(15, 15, 15, color)}<path d="${mark}" fill="none" stroke="${WHITE}" stroke-width="4"/>`,
+    `${circle(15, 15, 15, color)}<path d="${mark}" fill="none" stroke="${ink}" stroke-width="4"/>`,
   );
 /** In order, and something to look at. The words next to them say the same. */
 export const goodSvg = note(kioskColors.green, 'M8 15l5 6 9-11');
+/** The same on a green wall. */
+export const goodLampSvg = note('#FFD36B', 'M8 15l5 6 9-11', INK);
 export const lookSvg = note(kioskColors.red, 'M15 7v10M15 21v3');

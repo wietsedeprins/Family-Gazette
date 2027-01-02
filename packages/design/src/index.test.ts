@@ -70,6 +70,11 @@ import {
   windowState,
   windowSvgs,
   wormSvg,
+  stringSvg,
+  wallColors,
+  type Wallpaper,
+  wallpapers,
+  wallpaperSvg,
 } from './index.js';
 
 function luminance(hex: string): number {
@@ -119,6 +124,11 @@ it.each([
       cropCornerSvg +
       turnSvg('left', '#17355F') +
       cropShapeSvg('free', '#17355F'),
+  ],
+  [
+    'wall of photos',
+    (Object.keys(wallpapers) as Wallpaper[]).map((paper) => wallpaperSvg(paper, 4)).join('') +
+      stringSvg,
   ],
   ['platform', departureSvg(12) + hillsSvg + trackSvg + trackDownSvg],
   ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
@@ -259,5 +269,18 @@ it('can be read on the wall behind the tear-off calendar', () => {
     [colors.mailbox, colors.paper],
     [colors.paper, colors.mailbox],
   ] as const;
+  for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('can be read on both stripes of every wallpaper, on the panelling and on the skirting', () => {
+  const { panel, skirting } = wallColors;
+  const pairs = [
+    ...Object.values(wallpapers).flatMap(({ words, light, dark }) => [
+      [words, light] as const,
+      [words, dark] as const,
+    ]),
+    [colors.night, panel] as const,
+    [colors.paper, skirting] as const,
+  ];
   for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
 });

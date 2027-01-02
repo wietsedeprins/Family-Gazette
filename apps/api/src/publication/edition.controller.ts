@@ -1,6 +1,19 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import {
   type ApproveEditionRequest,
+  type ArrangePageRequest,
+  arrangePageRequestSchema,
   approveEditionRequestSchema,
   type ComposeEditionRequest,
   composeEditionRequestSchema,
@@ -9,6 +22,7 @@ import {
   type DigitalEdition,
   type EditionDetail,
   type EditionPage,
+  type EditionPageArrangements,
   type EditionPreview,
   type EditionQuery,
   editionQuerySchema,
@@ -117,6 +131,30 @@ export class EditionController {
     @StorageOrigin() origin: string,
   ): Promise<EditionPreview> {
     return this.editions.preview(family, id, origin);
+  }
+
+  @Get('editions/:editionId/pages/:page/arrangements')
+  @RequireFamily('editions:manage')
+  arrangements(
+    @CurrentFamily() family: FamilyAccess,
+    @Param('editionId') id: string,
+    @Param('page', ParseIntPipe) page: number,
+    @StorageOrigin() origin: string,
+  ): Promise<EditionPageArrangements> {
+    return this.editions.arrangements(family, id, page, origin);
+  }
+
+  @Put('editions/:editionId/pages/:page/arrangement')
+  @HttpCode(202)
+  @RequireFamily('editions:manage')
+  arrange(
+    @CurrentFamily() family: FamilyAccess,
+    @Param('editionId') id: string,
+    @Param('page', ParseIntPipe) page: number,
+    @Body(new ZodPipe(arrangePageRequestSchema)) body: ArrangePageRequest,
+    @StorageOrigin() origin: string,
+  ): Promise<EditionDetail> {
+    return this.editions.arrange(family, id, page, body, origin);
   }
 
   @Get('editions/:editionId/digital')

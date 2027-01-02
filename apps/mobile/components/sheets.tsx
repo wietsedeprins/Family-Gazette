@@ -17,15 +17,17 @@ import { kioskText, Peg } from './kiosk';
 
 interface Props {
   editionId: string;
-  pages: readonly { number: number; url: string }[];
+  pages: readonly { number: number; url: string; canArrange?: boolean }[];
   /** A yearbook is square, a gazette is A4. */
   square: boolean;
+  /** For who may hang a page in another way. */
+  arrange?: ((page: number) => void) | undefined;
 }
 
 const GAP = 18;
 
 /** The pages on their pegs, to swipe through. One that is tapped opens large enough to read. */
-export function Sheets({ editionId, pages, square }: Props) {
+export function Sheets({ editionId, pages, square, arrange }: Props) {
   const { width: screen } = useWindowDimensions();
   const [at, setAt] = useState<number>();
   const [passed, setPassed] = useState(0);
@@ -68,6 +70,13 @@ export function Sheets({ editionId, pages, square }: Props) {
                 style={[styles.sheet, { aspectRatio: ratio }]}
               />
             </Pressable>
+            {arrange && item.canArrange && (
+              <Action
+                label="Wissel de indeling"
+                tone="linkOnDark"
+                onPress={() => arrange(item.number)}
+              />
+            )}
           </View>
         )}
       />

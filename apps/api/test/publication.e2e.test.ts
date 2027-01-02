@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type {
   AuthResponse,
   DigitalEdition,
   EditionDetail,
   EditionPage,
+  EditionPageArrangements,
   EditionPreview,
   Message,
 } from '@fgos/contracts';
@@ -338,6 +340,148 @@ describe('composing', () => {
     const yearbook = { ...body, publicationType: 'yearbook' };
     expect((await post(karim, path, yearbook)).status).toBe(201);
     expect((await post(karim, path, { ...body, periodEnd: '2026-01-01' })).status).toBe(400);
+  });
+});
+
+/** A gazette with enough photos for more than one way to hang them, and its pages. */
+async function withPhotos() {
+  const family = await setUp();
+  const { lotte, familyId, tenantId } = family;
+  const oma = await addRecipient(tenantId, familyId);
+  for (let at = 0; at < 9; at += 1) {
+    const day = `2027-01-${String(at + 10)}`;
+    const messageId = await write(lotte, familyId, `Foto ${at} van de tuin.`, day);
+    const id = randomUUID();
+    await api.database.mediaAsset.create({
+      data: {
+        id,
+        tenantId,
+        familyId,
+        uploadedBy: lotte.user.id,
+        storageKey: `media/${id}`,
+        originalFilename: 'foto',
+        mimeType: 'image/jpeg',
+        sizeBytes: 1_000,
+        processingStatus: 'ready',
+        width: at % 2 ? 3_000 : 4_000,
+        height: at % 2 ? 4_000 : 3_000,
+        checksumSha256: 'x',
+        messageMedia: { create: { messageId, sortOrder: 0 } },
+      },
+    });
+  }
+  const { id } = await create(lotte, familyId, oma.id);
+  await compose(lotte, id);
+  await pagesArrive(id);
+  const { pages } = (await get(lotte, `/editions/${id}/preview`)).json<EditionPreview>();
+  const page = pages.find(({ canArrange, number }) => canArrange && number > 1)?.number ?? 0;
+  expect(page).toBeGreaterThan(1);
+  return { ...family, oma, id, page };
+}
+const arrangementsOf = async (by: AuthResponse, id: string, page: number) =>
+  (await get(by, `/editions/${id}/pages/${page}/arrangements`)).json<EditionPageArrangements>();
+const arrange = (by: AuthResponse, id: string, page: number, body: object) =>
+  api.call('PUT', `/editions/${id}/pages/${page}/arrangement`, { token: by.accessToken, body });
+
+describe('arranging a page', () => {
+  it('shows every arrangement that fits, with each photo in its own shape', async () => {
+    const { lotte, id, page } = await withPhotos();
+    const found = await arrangementsOf(lotte, id, page);
+    expect(found).toMatchObject({ page, widthMm: 210, heightMm: 297 });
+    expect(found.arrangement).toBe(found.automatic);
+    expect(found.options.length).toBeGreaterThan(1);
+    expect(found.photos).toHaveLength(found.photoCount);
+    for (const { sketch } of found.options) {
+      expect(sketch.photos).toHaveLength(found.photoCount);
+      for (const { w, h } of sketch.photos) {
+        expect([0.75, 1.333]).toContainEqual(expect.closeTo(w / h, 2));
+      }
+    }
+    // The last page tells who made the gazette, and hangs in one way only.
+    expect((await get(lotte, `/editions/${id}/pages/${found.pageCount}/arrangements`)).status).toBe(
+      404,
+    );
+    expect((await get(lotte, `/editions/${id}/pages/99/arrangements`)).status).toBe(404);
+    expect((await get(lotte, `/editions/${id}/pages/x/arrangements`)).status).toBe(400);
+  });
+
+  it('makes a next version with one page changed, and keeps the choice when composed again', async () => {
+    const { lotte, id, page } = await withPhotos();
+    const before = await arrangementsOf(lotte, id, page);
+    const other = before.options.find(({ arrangement }) => arrangement !== before.automatic);
+    const arrangement = other?.arrangement;
+    const { updatedAt } = await read(lotte, id);
+    const response = await arrange(lotte, id, page, { arrangement, updatedAt });
+    expect(response.status, response.text).toBe(202);
+    const next = response.json<EditionDetail>();
+    expect(next).toMatchObject({ version: 2, status: 'composing', messageCount: 9 });
+    expect(await api.queuedEdition('compose', next.id)).toBe(true);
+    expect((await read(lotte, id)).status).toBe('cancelled');
+    const [old, copy] = await Promise.all([snapshotOf(id), snapshotOf(next.id)]);
+    expect({ ...copy, choices: null }).toEqual({ ...old, choices: null });
+    expect(copy.choices.arrangements).toMatchObject([{ arrangement, part: 0 }]);
+    expect(await api.database.editionMedia.count({ where: { editionId: next.id } })).toBe(9);
+
+    await pagesArrive(next.id);
+    const after = await arrangementsOf(lotte, next.id, page);
+    expect(after).toMatchObject({ arrangement, automatic: before.automatic });
+
+    // The same messages are on this page, so it still hangs as somebody chose.
+    const again = await compose(lotte, next.id, { title: 'Ons nieuws' });
+    await pagesArrive(again.id);
+    expect((await arrangementsOf(lotte, again.id, page)).arrangement).toBe(arrangement);
+
+    const current = await read(lotte, again.id);
+    const back = { arrangement: null, updatedAt: current.updatedAt };
+    const automatic = (await arrange(lotte, again.id, page, back)).json<EditionDetail>();
+    expect((await snapshotOf(automatic.id)).choices.arrangements).toEqual([]);
+    const recorded = { action: 'edition.arranged', resourceId: next.id };
+    expect(await api.database.auditLog.count({ where: recorded })).toBe(1);
+    // Makes all the pages three times, which takes long on a busy machine.
+  }, 20_000);
+
+  it('makes nothing new when nothing changes, and refuses what does not fit or is old', async () => {
+    const { lotte, id, page } = await withPhotos();
+    const { automatic, options } = await arrangementsOf(lotte, id, page);
+    const { updatedAt } = await read(lotte, id);
+    for (const arrangement of [automatic, null]) {
+      const same = await arrange(lotte, id, page, { arrangement, updatedAt });
+      expect(same.json<EditionDetail>()).toMatchObject({ id, version: 1, status: 'review' });
+    }
+    const offered = options.map(({ arrangement }) => arrangement);
+    const missing = ['wall', 'mixed', 'down', 'large', 'reading'].find(
+      (name) => !(offered as string[]).includes(name),
+    );
+    const refused = [
+      [{ arrangement: missing, updatedAt }, 409],
+      [{ arrangement: 'upside-down', updatedAt }, 400],
+      [{ arrangement: automatic }, 400],
+      [{ arrangement: automatic, updatedAt: '2026-01-01T00:00:00.000Z' }, 409],
+    ] as const;
+    for (const [body, status] of refused) {
+      expect((await arrange(lotte, id, page, body)).status).toBe(status);
+    }
+    expect((await approve(lotte, id)).status).toBe(202);
+    const late = await read(lotte, id);
+    expect(
+      (await arrange(lotte, id, page, { arrangement: null, updatedAt: late.updatedAt })).status,
+    ).toBe(409);
+  });
+
+  it('is only for who makes the gazette of this family', async () => {
+    const { lotte, sofie, familyId, id, page } = await withPhotos();
+    const { updatedAt } = await read(lotte, id);
+    const noor = await api.register('Noor');
+    await api.addFamilyMember(familyId, noor.user.id, 'reader');
+    const body = { arrangement: 'mixed', updatedAt };
+    for (const [by, status] of [
+      [sofie, 404],
+      [noor, 403],
+    ] as const) {
+      expect((await get(by, `/editions/${id}/pages/${page}/arrangements`)).status).toBe(status);
+      expect((await arrange(by, id, page, body)).status).toBe(status);
+    }
+    expect((await read(lotte, id)).version).toBe(1);
   });
 });
 

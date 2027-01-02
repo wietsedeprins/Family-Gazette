@@ -1,6 +1,8 @@
 'use server';
 
 import {
+  arrangePageProblems,
+  arrangePageRequestSchema,
   checkForm,
   composeEditionProblems,
   composeEditionRequestSchema,
@@ -67,6 +69,21 @@ export async function composeEdition(
   if (result.ok) redirect(shownAt(result.data));
   refresh();
   return refused(result, values, composeEditionProblems) ?? done;
+}
+
+/** Hangs one page in another way. Without an arrangement the gazette chooses by itself again. */
+export async function arrangePage(
+  { id, page, updatedAt }: { id: string; page: number; updatedAt: string },
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { arrangement } = readForm(form);
+  const check = arrangePageRequestSchema.safeParse({ arrangement: arrangement || null, updatedAt });
+  if (!check.success) return { errors: {}, problem: describeProblem(400, {}), values: {} };
+  const path = `/editions/${part(id)}/pages/${Number(page)}/arrangement`;
+  const result = await callAsUser(path, editionDetailSchema, { method: 'PUT', body: check.data });
+  if (result.ok) redirect(shownAt(result.data));
+  return refused(result, {}, arrangePageProblems) ?? done;
 }
 
 export async function reopenEdition(id: string, _previous: FormState): Promise<FormState> {

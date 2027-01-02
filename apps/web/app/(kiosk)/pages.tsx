@@ -1,6 +1,7 @@
 'use client';
 
 import { type DigitalEdition, describeDay } from '@fgos/contracts';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './kiosk.module.css';
 
@@ -8,12 +9,14 @@ export type Article = DigitalEdition['articles'][number];
 
 /** The pages side by side. One that is pressed opens large enough to read every word. */
 export function Pages(props: {
-  pages: readonly { number: number; url: string }[];
+  pages: readonly { number: number; url: string; canArrange?: boolean }[];
+  /** Where a page of a proof gets another arrangement. The number comes after it. */
+  arrangeAt: string;
   /** The same words without the pages. A proof has none yet. */
   articles: readonly Article[];
   square: boolean;
 }) {
-  const { pages, articles, square } = props;
+  const { pages, arrangeAt, articles, square } = props;
   const [at, setAt] = useState<number>();
   const [letters, setLetters] = useState(false);
   const shown = at === undefined ? undefined : pages[at];
@@ -42,6 +45,7 @@ export function Pages(props: {
       {at !== undefined && shown && (
         <Large
           page={shown}
+          arrangeAt={shown.canArrange ? `${arrangeAt}${shown.number}` : undefined}
           count={pages.length}
           onTurn={(step) => setAt(Math.min(pages.length - 1, Math.max(0, at + step)))}
           onClose={() => setAt(undefined)}
@@ -59,11 +63,12 @@ export function Pages(props: {
 
 function Large(props: {
   page: { number: number; url: string };
+  arrangeAt: string | undefined;
   count: number;
   onTurn(step: 1 | -1): void;
   onClose(): void;
 }) {
-  const { page, count, onTurn, onClose } = props;
+  const { page, arrangeAt, count, onTurn, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,6 +104,7 @@ function Large(props: {
         <button type="button" disabled={page.number === count} onClick={() => onTurn(1)}>
           Volgende
         </button>
+        {arrangeAt && <Link href={arrangeAt}>Wissel de indeling</Link>}
         <button type="button" onClick={onClose}>
           Sluiten
         </button>

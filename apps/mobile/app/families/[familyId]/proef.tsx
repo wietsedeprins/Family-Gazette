@@ -115,7 +115,22 @@ export default function Proof() {
       problem={refusal ?? problem}
     >
       <View style={styles.stand}>
-        {sheets && <Sheets editionId={edition.id} pages={sheets.pages} square={book} />}
+        {sheets && (
+          <Sheets
+            editionId={edition.id}
+            pages={sheets.pages}
+            square={book}
+            arrange={
+              canCompose
+                ? (page) =>
+                    router.push({
+                      pathname: '/families/[familyId]/bladzijde',
+                      params: { familyId, editionId: edition.id, page },
+                    })
+                : undefined
+            }
+          />
+        )}
       </View>
       <View style={[styles.counter, { paddingBottom: insets.bottom + 24 }]}>
         <View style={styles.column}>

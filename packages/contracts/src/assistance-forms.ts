@@ -166,7 +166,6 @@ export function previewPage(run: Pick<LayoutRun, 'messageIds' | 'suggestions'>) 
   return {
     template: find('template')?.template ?? ('even' as const),
     headline: find('headline')?.text,
-    crops: open.filter((proposal) => proposal.kind === 'crop'),
     messageIds: (find('grouping')?.pages[0] ?? run.messageIds).slice(0, 3),
   };
 }

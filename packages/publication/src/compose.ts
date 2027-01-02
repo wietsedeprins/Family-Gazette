@@ -2,6 +2,8 @@ import { candlesFor } from '@fgos/design';
 import { suggestLayoutByRules } from '@fgos/domain';
 import { type Context, draft, type Draft, place, sizeOf, split } from './cards.js';
 import type { ContentBirthday, ContentMessage, ContentSnapshot } from './content.js';
+import { Frames } from './frames.js';
+import { Gallery } from './gallery.js';
 import {
   labelsFor,
   listLabel,
@@ -10,7 +12,7 @@ import {
   periodLabel,
   weekdayLabel,
 } from './labels.js';
-import type { LayoutSnapshot, Page, PlacedBirthday } from './layout.js';
+import type { Arrangement, LayoutSnapshot, Page, PlacedBirthday } from './layout.js';
 import type { PrintSpec } from './spec.js';
 import { type Template, templateFor } from './template.js';
 
@@ -197,9 +199,21 @@ function openingOf({ messages, choices }: ContentSnapshot): string | undefined {
   );
 }
 
+/** What a page is filled with depends on whether the design shows photos whole. */
+function fillerOf(
+  context: Context,
+  spec: PrintSpec,
+  chapter: Chapter | null,
+  front: boolean,
+  offset = 0,
+) {
+  if (!context.template.wall) return new Stories(context, spec, chapter, front);
+  return new Gallery(context, spec, chapter, front, offset);
+}
+
 function gazettePages(context: Context, spec: PrintSpec): Loose[] {
   const { messages, choices } = context.content;
-  const stories = new Stories(context, spec, null, true);
+  const stories = fillerOf(context, spec, null, true);
   const byId = new Map(messages.map((message) => [message.id, message]));
   const chosen = choices.pages?.map((ids) => ids.flatMap((id) => byId.get(id) ?? []));
   const groups = chosen && chosen.flat().length === messages.length ? chosen : [messages];
@@ -248,8 +262,9 @@ function yearbookPages(context: Context, spec: PrintSpec): Loose[] {
   const entries: Page['entries'] = [];
   for (const { title, messages } of chapters) {
     const headline = quoteFrom(messages);
-    entries.push({ title, headline, page: 1 + contentsCount + pages.length + 1 });
-    const stories = new Stories(context, spec, { title, headline }, false);
+    const offset = 1 + contentsCount + pages.length;
+    entries.push({ title, headline, page: offset + 1 });
+    const stories = fillerOf(context, spec, { title, headline }, false, offset);
     stories.add(messages, false);
     stories.close();
     pages.push(...stories.pages);
@@ -264,6 +279,7 @@ function yearbookPages(context: Context, spec: PrintSpec): Loose[] {
   cover.photos = coverPhotos.flatMap((frame, at) => {
     const photo = candidates[Math.floor(at * step)];
     if (!photo) return [];
+    if (context.template.wall) return [new Frames(context).photoIn(photo, frame, 'card')];
     return [{ ...frame, mediaId: photo.mediaId, focusX: 0.5, focusY: 0.4 }];
   });
   const contents = Array.from({ length: contentsCount }, (_, at) => ({
@@ -271,6 +287,23 @@ function yearbookPages(context: Context, spec: PrintSpec): Loose[] {
     entries: entries.slice(at * entriesPerPage, (at + 1) * entriesPerPage),
   }));
   return [cover, ...contents, ...pages];
+}
+
+/** One page of an edition in another arrangement, or nothing when the page does not offer it. */
+export function rearrangePage(
+  layout: LayoutSnapshot,
+  content: ContentSnapshot,
+  number: number,
+  arrangement: Arrangement,
+): Page | undefined {
+  const page = layout.pages[number - 1];
+  const { name, version } = layout.template;
+  const template = templateFor(content.publicationType, name, version);
+  if (!page?.hanging || !template.wall) return undefined;
+  const front = page.kind === 'front';
+  const context = { template, content };
+  const gallery = new Gallery(context, layout.spec, page.chapter, front, number - 1);
+  return gallery.rearrange(page, arrangement);
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

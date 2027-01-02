@@ -280,7 +280,7 @@ function Post(props: {
 
 /** The first page in miniature. Lines stand for the words, so nobody reads them as final. */
 function Preview({ run, messages }: { run: LayoutRun; messages: Map<string, Message> }) {
-  const { template, headline, crops, messageIds } = previewPage(run);
+  const { template, headline, messageIds } = previewPage(run);
   const photos = messageIds.flatMap((id) => messages.get(id)?.media.slice(0, 1) ?? []);
   const title = headline && (
     <Text key="title" style={styles.headline} numberOfLines={3}>
@@ -289,20 +289,14 @@ function Preview({ run, messages }: { run: LayoutRun; messages: Map<string, Mess
   );
   const pictures = photos.length > 0 && (
     <View key="pictures" style={[styles.pictures, template === 'photo_first' && { flex: 3 }]}>
-      {photos.map(({ id, displayUrl }) => {
-        const crop = crops.find(({ mediaId }) => mediaId === id);
-        return (
-          <Image
-            key={id}
-            source={displayUrl ? { uri: displayUrl, cacheKey: `${id}-display` } : undefined}
-            contentFit="cover"
-            contentPosition={
-              crop ? { left: `${crop.focusX * 100}%`, top: `${crop.focusY * 100}%` } : 'center'
-            }
-            style={styles.flexible}
-          />
-        );
-      })}
+      {photos.map(({ id, displayUrl }) => (
+        <Image
+          key={id}
+          source={displayUrl ? { uri: displayUrl, cacheKey: `${id}-display` } : undefined}
+          contentFit="contain"
+          style={styles.flexible}
+        />
+      ))}
     </View>
   );
   const lines = (

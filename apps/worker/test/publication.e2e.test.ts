@@ -188,6 +188,53 @@ describe('composing', () => {
     expect(await sharp(picture).metadata()).toMatchObject({ format: 'webp', width: 1_191 });
   });
 
+  it('shows a photo to its last corner, whatever its shape', async () => {
+    const [width, height] = [1_601, 703];
+    const corner = (left: number, top: number, background: string) => ({
+      input: { create: { width: 60, height: 60, channels: 3 as const, background } },
+      left,
+      top,
+    });
+    const taken = await photo(width, height);
+    const body = await sharp({ create: { width, height, channels: 3, background: '#2f7d6b' } })
+      .composite([
+        corner(0, 0, '#ff0000'),
+        corner(width - 60, 0, '#0000ff'),
+        corner(0, height - 60, '#ffff00'),
+        corner(width - 60, height - 60, '#ff00ff'),
+      ])
+      .jpeg({ quality: 100, chromaSubsampling: '4:4:4' })
+      .toBuffer();
+    await storage.write(variantKey(taken.mediaId, 'print'), body, 'image/jpeg');
+    const id = await composing([message({ text: 'Kijk.', photos: [taken] })]);
+    await composeEdition(services, id);
+    const layout = layoutSnapshotSchema.parse((await stored(id)).layoutSnapshot);
+    const [placed] = layout.pages.flatMap(({ cards }) => cards.flatMap(({ photos }) => photos));
+    if (!placed) throw new Error('The photo is on no page.');
+    const { storageKey } = await documentOf(id, 'preview');
+    const { data, info } = await sharp(await storage.read(pageImageKey(storageKey, 1)))
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const scale = info.width / 210;
+    const at = (x: number, y: number) => {
+      const from = (Math.round(y * scale) * info.width + Math.round(x * scale)) * info.channels;
+      return [...data.subarray(from, from + 3)].map((value) => (value > 127 ? 1 : 0));
+    };
+    const { x, y, w, h } = placed;
+    expect([
+      at(x + 1, y + 1),
+      at(x + w - 1, y + 1),
+      at(x + 1, y + h - 1),
+      at(x + w - 1, y + h - 1),
+    ]).toEqual([
+      [1, 0, 0],
+      [0, 0, 1],
+      [1, 1, 0],
+      [1, 0, 1],
+    ]);
+  });
+
   it('has a page with the birthdays in the gazette, and none in the yearbook', async () => {
     const birthdays = [
       { name: 'Noor', date: '2027-01-11', age: 6 },

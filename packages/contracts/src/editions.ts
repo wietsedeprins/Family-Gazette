@@ -126,7 +126,14 @@ export type EditionDetail = z.infer<typeof editionDetailSchema>;
 /** Short-lived addresses, only for who may see them. */
 export const editionPreviewSchema = z.strictObject({
   url: z.url(),
-  pages: z.array(z.strictObject({ number: z.number().int(), url: z.url() })),
+  pages: z.array(
+    z.strictObject({
+      number: z.number().int(),
+      url: z.url(),
+      /** Whether the messages on this page also fit in another arrangement. */
+      canArrange: z.boolean(),
+    }),
+  ),
 });
 export type EditionPreview = z.infer<typeof editionPreviewSchema>;
 
@@ -148,3 +155,52 @@ export const digitalEditionSchema = z.strictObject({
   ),
 });
 export type DigitalEdition = z.infer<typeof digitalEditionSchema>;
+
+/** In the order in which a person sees them. */
+export const pageArrangements = ['wall', 'mixed', 'down', 'large', 'reading'] as const;
+const pageArrangementSchema = z.enum(pageArrangements);
+export type PageArrangement = z.infer<typeof pageArrangementSchema>;
+
+const place = { x: z.number(), y: z.number(), w: z.number() };
+/** A page in flat shapes, in millimetres from its top left corner. */
+const pageSketchSchema = z.strictObject({
+  ground: z.string(),
+  shapes: z.array(z.strictObject({ ...place, h: z.number(), color: z.string() })),
+  photos: z.array(z.strictObject({ ...place, h: z.number(), mediaId: z.uuid() })),
+  texts: z.array(
+    z.strictObject({
+      /** `y` is the line that the letters stand on. */
+      ...place,
+      text: z.string(),
+      size: z.number(),
+      color: z.string(),
+      large: z.boolean(),
+    }),
+  ),
+});
+export type PageSketch = z.infer<typeof pageSketchSchema>;
+
+/** What a page looks like now, and in every other arrangement that fits. */
+export const editionPageArrangementsSchema = z.strictObject({
+  page: z.number().int(),
+  pageCount: z.number().int(),
+  widthMm: z.number(),
+  heightMm: z.number(),
+  photoCount: z.number().int(),
+  arrangement: pageArrangementSchema,
+  /** What the gazette takes when nobody chooses. */
+  automatic: pageArrangementSchema,
+  options: z.array(
+    z.strictObject({ arrangement: pageArrangementSchema, sketch: pageSketchSchema }),
+  ),
+  /** Short-lived addresses of the photos in the sketches. */
+  photos: z.array(z.strictObject({ mediaId: z.uuid(), url: z.url() })),
+});
+export type EditionPageArrangements = z.infer<typeof editionPageArrangementsSchema>;
+
+/** Null lets the gazette choose again. `updatedAt` says which pages the person was looking at. */
+export const arrangePageRequestSchema = z.object({
+  arrangement: pageArrangementSchema.nullable(),
+  updatedAt: versionSchema,
+});
+export type ArrangePageRequest = z.infer<typeof arrangePageRequestSchema>;

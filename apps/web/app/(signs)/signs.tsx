@@ -269,7 +269,7 @@ export function Wall(props: {
 
 /** The first page in miniature. Lines stand for the words, so nobody reads them as final. */
 function Preview({ run, messages }: { run: LayoutRun; messages: Map<string, Message> }) {
-  const { template, headline, crops, messageIds } = previewPage(run);
+  const { template, headline, messageIds } = previewPage(run);
   const photos = messageIds.flatMap((id) => messages.get(id)?.media.slice(0, 1) ?? []);
   return (
     <div
@@ -285,15 +285,9 @@ function Preview({ run, messages }: { run: LayoutRun; messages: Map<string, Mess
       )}
       {photos.length > 0 && (
         <div className={styles.prints}>
-          {photos.map(({ id, displayUrl }) => {
-            const crop = crops.find(({ mediaId }) => mediaId === id);
-            const place = crop && `${crop.focusX * 100}% ${crop.focusY * 100}%`;
-            return (
-              displayUrl && (
-                <img key={id} src={displayUrl} alt="" style={{ objectPosition: place }} />
-              )
-            );
-          })}
+          {photos.map(
+            ({ id, displayUrl }) => displayUrl && <img key={id} src={displayUrl} alt="" />,
+          )}
         </div>
       )}
       <span className={styles.lines} />

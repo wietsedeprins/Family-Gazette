@@ -92,6 +92,10 @@ read it there and open the PDF. Residents of a care organization get theirs in t
 app do the same; free dates are on the website only. The PDFs need `pnpm browser:install` once; see
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#gazettes-and-yearbooks).
 
+The gazette arranges its own pages and never cuts anything off a photo: each one hangs whole, in a frame
+of its own shape. Below a page of the proof, "Wissel de indeling" shows the other ways in which the same
+photos fit. Choosing one changes that page and nothing else.
+
 A finished gazette can be read in large letters, and "Laat afdrukken" puts it on the platform: pick for
 whom and how many, and follow the order to the letterbox. Locally a mock printer delivers in four
 minutes, and its e-mails are in Mailpit. With `PRINT_PROVIDER=in_house` in `.env` you print it yourself:

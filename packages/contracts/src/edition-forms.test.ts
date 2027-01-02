@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arrangementText,
   checkEdition,
   describeEdition,
   describePeriod,
@@ -10,6 +11,7 @@ import {
   mayApprove,
   periodChoices,
   suggestPeriod,
+  wholePhotosText,
 } from './edition-forms.js';
 import { type EditionIssue, editionSchema } from './editions.js';
 
@@ -122,4 +124,25 @@ it('lets people pick a month or a year, with the proposed one among them', () =>
   const years = periodChoices('yearbook', '2020-01-01T12:00:00Z', now);
   expect(years.map(describePeriod)).toEqual(['2027', '2026', '2025']);
   expect(periodChoices('yearbook', '2027-01-01T12:00:00Z', now)).toHaveLength(1);
+});
+
+it('says that every photo is whole, and nothing when there is none', () => {
+  expect([0, 1, 2, 4, 14].map(wholePhotosText)).toEqual([
+    undefined,
+    'De foto staat er volledig op.',
+    'Beide foto’s staan er volledig op.',
+    'Alle vier de foto’s staan er volledig op.',
+    'Alle 14 de foto’s staan er volledig op.',
+  ]);
+});
+
+it('says who chose how a page hangs, and when there is no choice', () => {
+  const sketch = { ground: '#FFFFFF', shapes: [], photos: [], texts: [] };
+  const wall = { arrangement: 'wall', sketch } as const;
+  const large = { arrangement: 'large', sketch } as const;
+  const options = [wall, large];
+  const say = arrangementText;
+  expect(say({ arrangement: 'wall', automatic: 'wall', options })).toContain('koos zelf');
+  expect(say({ arrangement: 'large', automatic: 'wall', options })).toContain('iemand van jullie');
+  expect(say({ arrangement: 'wall', automatic: 'wall', options: [wall] })).toContain('alleen zo');
 });

@@ -40,6 +40,7 @@ export interface AuditEvent {
     | 'layout_suggestion.accepted'
     | 'layout_suggestion.rejected'
     | 'edition.created'
+    | 'edition.arranged'
     | 'edition.composed'
     | 'edition.approved'
     | 'edition.cancelled'

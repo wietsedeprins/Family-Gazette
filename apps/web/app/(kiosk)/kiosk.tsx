@@ -109,7 +109,7 @@ function Ask(props: { label: string; text: string; children: ReactNode }) {
 /** The opened edition on the counter: its pages, what to look at and what can be done with it. */
 export function Counter(props: {
   edition: EditionDetail;
-  pages: readonly { number: number; url: string }[];
+  pages: readonly { number: number; url: string; canArrange?: boolean }[];
   articles: readonly Article[];
   base: string;
   /** False when nothing can change any more, because the family was closed. */
@@ -121,12 +121,21 @@ export function Counter(props: {
   const it = book ? 'het jaarboek' : 'de krant';
   const ready = mayApprove(edition);
   const canCompose = open && edition.canCompose;
+  const arranged = pages.find(({ canArrange }) => canArrange);
   const checks = status === 'review' ? checkEdition(edition) : [];
   return (
     <section className={styles.counter} aria-labelledby="toonbank">
       {isWaiting(edition) && <Waiting />}
       <div className={styles.counterInner} data-alone={pages.length === 0 || undefined}>
-        {pages.length > 0 && <Pages key={id} pages={pages} articles={articles} square={book} />}
+        {pages.length > 0 && (
+          <Pages
+            key={id}
+            pages={pages}
+            arrangeAt={`${base}/kiosk/${id}/bladzijde/`}
+            articles={articles}
+            square={book}
+          />
+        )}
         <div className={styles.about}>
           <h2 id="toonbank">{editionName(edition)} ligt op de toonbank</h2>
           <p>
@@ -210,6 +219,14 @@ export function Counter(props: {
                 label={status === 'draft' ? `Maak ${it} op` : 'Opnieuw opmaken'}
                 solid={!ready}
               />
+            )}
+            {canCompose && arranged && (
+              <Link
+                className={styles.link}
+                href={`${base}/kiosk/${id}/bladzijde/${arranged.number}`}
+              >
+                Wissel hoe een bladzijde hangt
+              </Link>
             )}
             {pages.length > 0 && (
               <a

@@ -1,4 +1,10 @@
-import type { Edition, EditionDetail, EditionIssue } from './editions.js';
+import type {
+  Edition,
+  EditionDetail,
+  EditionIssue,
+  EditionPageArrangements,
+  PageArrangement,
+} from './editions.js';
 import { languageName, lastMonth } from './assistance-forms.js';
 
 /** Dutch texts of the kiosk, that the website and the app both use. */
@@ -162,6 +168,40 @@ export const composeEditionProblems: Record<number, string> = {
 export const editionProblems: Record<number, string> = {
   403: 'Alleen wie de krant samenstelt, kan dit.',
   409: 'Dit lukte niet, want er is intussen iets veranderd. Kijk nog eens.',
+};
+
+export const arrangementNames: Record<PageArrangement, string> = {
+  wall: 'Muur vol',
+  mixed: 'Groot en klein',
+  down: 'Van boven naar onder',
+  large: 'Groot beeld',
+  reading: 'Leesblad',
+};
+
+const numbers = ['drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'];
+/** What is true of every arrangement. Nothing on a page with only words. */
+export function wholePhotosText(count: number): string | undefined {
+  if (count === 0) return undefined;
+  if (count === 1) return 'De foto staat er volledig op.';
+  if (count === 2) return 'Beide foto’s staan er volledig op.';
+  return `Alle ${numbers[count - 3] ?? count} de foto’s staan er volledig op.`;
+}
+
+export const arrangementText = ({
+  arrangement,
+  automatic,
+  options,
+}: Pick<EditionPageArrangements, 'arrangement' | 'automatic' | 'options'>): string =>
+  options.length === 1
+    ? 'Wat op deze bladzijde hangt, past alleen zo.'
+    : arrangement === automatic
+      ? 'De krant koos zelf deze indeling. Past een andere beter bij jullie?'
+      : 'Deze indeling koos iemand van jullie. Je kan nog altijd wisselen.';
+
+export const arrangePageProblems: Record<number, string> = {
+  403: 'Alleen wie de krant samenstelt, kan dit.',
+  409: 'De krant is intussen veranderd. Open de bladzijde opnieuw vanuit de kiosk.',
+  429: 'Je wisselde net heel vaak. Probeer het straks opnieuw.',
 };
 
 const DAY = 24 * 60 * 60 * 1_000;

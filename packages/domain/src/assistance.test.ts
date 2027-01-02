@@ -37,7 +37,6 @@ describe('suggestLayoutByRules', () => {
       { kind: 'headline', messageId: 'zee', text: 'Oostende gehaald' },
       { kind: 'template', template: 'even' },
       { kind: 'grouping', pages: [['zee'], ['taart', 'hond']] },
-      { kind: 'crop', messageId: 'zee', mediaId: 'foto-zee', focusX: 0.5, focusY: 0.35 },
     ]);
     expect(suggestLayoutByRules(messages)).toEqual(proposals);
     expect(isValidLayout(proposals, messages)).toBe(true);

@@ -10,7 +10,7 @@ export interface Context {
 }
 
 /** A line of text that still needs a place. */
-interface Line {
+export interface Line {
   style: TextStyle;
   text: string;
   height: number;
@@ -33,11 +33,11 @@ export interface Draft {
   max: number;
 }
 
-const round = (value: number) => Math.round(value * 1_000) / 1_000;
-const COLUMN_GAP = 7;
-const PARAGRAPH = 2.2;
+export const round = (value: number) => Math.round(value * 1_000) / 1_000;
+export const COLUMN_GAP = 7;
+export const PARAGRAPH = 2.2;
 
-const heightOf = (lines: readonly Line[]) =>
+export const heightOf = (lines: readonly Line[]) =>
   lines.reduce((total, line, at) => total + line.height + (at === 0 ? 0 : line.before), 0);
 
 /** How many thirds of the page a message needs to look right. */
@@ -98,7 +98,7 @@ function linesOf(
 }
 
 /** Fills the columns evenly, without leaving a last line alone at the top of one. */
-function intoColumns(lines: Line[], count: number): Line[][] {
+export function intoColumns(lines: Line[], count: number): Line[][] {
   if (count === 1) return [lines];
   for (let room = heightOf(lines) / count; ; room += 1) {
     const columns = fill(lines, count, room);
@@ -106,7 +106,7 @@ function intoColumns(lines: Line[], count: number): Line[][] {
   }
 }
 
-function fill(lines: readonly Line[], count: number, room: number): Line[][] {
+export function fill(lines: readonly Line[], count: number, room: number): Line[][] {
   const columns: Line[][] = [];
   let at = 0;
   while (columns.length < count && at < lines.length) {
