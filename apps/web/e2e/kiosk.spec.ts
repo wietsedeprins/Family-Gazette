@@ -12,17 +12,17 @@ test('a gazette: made, read, composed again, approved and read by the family', a
   const { family, kiosk } = await setUp(page, ['Oostende gehaald.', 'Ik ben zes!']);
   const guest = await join(page, browser, family, 'Leest alleen mee');
   await makeGazette(page, kiosk);
-  await expect(page.getByText('2 bladzijden, alles blijft binnen de snijrand.')).toBeVisible();
+  await expect(page.getByText('4 bladzijden, alles blijft binnen de snijrand.')).toBeVisible();
   await expect(page.getByText('De Gazet van oma')).toBeVisible();
 
   // Every page can be read in full, also with the keyboard.
   await pages(page)
     .getByRole('button', { name: /^Bladzijde 1/ })
     .click();
-  const large = page.getByRole('dialog', { name: 'Bladzijde 1 van 2' });
+  const large = page.getByRole('dialog', { name: 'Bladzijde 1 van 4' });
   await expect(large.getByRole('img')).toBeVisible();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('dialog', { name: 'Bladzijde 2 van 2' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Bladzijde 2 van 4' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -45,7 +45,7 @@ test('a gazette: made, read, composed again, approved and read by the family', a
   expect(pdf.headers()['content-type']).toBe('application/pdf');
 
   await guest.reload();
-  await expect(pages(guest).getByRole('button')).toHaveCount(2);
+  await expect(pages(guest).getByRole('button')).toHaveCount(4);
   await expect(guest.getByText('Toch iets verbeteren')).toHaveCount(0);
   expect((await guest.request.get(file ?? '')).status()).toBe(200);
   await guest.context().close();

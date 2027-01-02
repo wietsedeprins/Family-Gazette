@@ -63,6 +63,8 @@ import { FamilyLinkService } from './organizations/family-link.service.js';
 import { LinkInvitationController } from './organizations/link-invitation.controller.js';
 import { LinkInvitationService } from './organizations/link-invitation.service.js';
 import { LinkedResidentController } from './organizations/linked-resident.controller.js';
+import { NotificationController } from './notifications/notification.controller.js';
+import { NotificationService } from './notifications/notification.service.js';
 import { OrganizationAccessService } from './organizations/organization-access.js';
 import { OrganizationController } from './organizations/organization.controller.js';
 import { OrganizationService } from './organizations/organization.service.js';
@@ -227,6 +229,12 @@ class PrivacyModule {}
 class CalendarModule {}
 
 @Module({
+  controllers: [NotificationController],
+  providers: [NotificationService],
+})
+class NotificationsModule {}
+
+@Module({
   imports: [CommonModule],
   controllers: [StatisticsController, StatisticsReportController],
   providers: [StatisticsService, StatisticsReportService],
@@ -256,6 +264,7 @@ class ContactModule {}
     AdminModule,
     PrivacyModule,
     CalendarModule,
+    NotificationsModule,
     StatisticsModule,
     ContactModule,
   ],

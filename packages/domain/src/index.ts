@@ -5,6 +5,7 @@ export * from './calendar.js';
 export * from './chat.js';
 export * from './content.js';
 export * from './families.js';
+export * from './notifications.js';
 export * from './organizations.js';
 export * from './printing.js';
 export * from './publication.js';

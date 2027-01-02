@@ -765,6 +765,7 @@ model Session {
   revokedAt     DateTime?      @map("revoked_at") @db.Timestamptz(6)
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   refreshTokens RefreshToken[]
+  pushDevice    PushDevice?
 
   @@index([userId], map: "idx_sessions_user")
   @@map("sessions")
@@ -888,6 +889,8 @@ model User {
   accountTokens           AccountToken[]
   birthdays               Birthday[]
   closingReminders        ClosingReminder[]
+  pushNotifications       PushNotification[]
+  notificationPreference  NotificationPreference?
   tenantMemberships       TenantMembership[]
   residentLinkInvitations ResidentLinkInvitation[]
   consentRecordings       Recipient[]
@@ -948,6 +951,51 @@ model ClosingReminder {
   @@id([familyId, userId, closesOn])
   @@index([userId], map: "idx_closing_reminders_user")
   @@map("closing_reminders")
+}
+
+model PushDevice {
+  sessionId String       @id @map("session_id") @db.Uuid
+  token     String       @unique
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  session   Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tickets   PushTicket[]
+
+  @@map("push_devices")
+}
+
+model PushTicket {
+  id        String     @id
+  sessionId String     @map("session_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  device    PushDevice @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([createdAt], map: "idx_push_tickets_created")
+  @@index([sessionId], map: "idx_push_tickets_session")
+  @@map("push_tickets")
+}
+
+model PushNotification {
+  userId    String   @map("user_id") @db.Uuid
+  subject   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([userId, subject])
+  @@index([createdAt], map: "idx_push_notifications_created")
+  @@map("push_notifications")
+}
+
+model NotificationPreference {
+  userId    String   @id @map("user_id") @db.Uuid
+  closing   Boolean  @default(true)
+  birthdays Boolean  @default(true)
+  messages  Boolean  @default(true)
+  chat      Boolean  @default(false)
+  gazette   Boolean  @default(true)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("notification_preferences")
 }
 
 model VisitEvent {

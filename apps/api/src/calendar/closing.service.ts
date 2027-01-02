@@ -1,7 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { FamilyClosing } from '@fgos/contracts';
-import { messagesForClosing, type PrismaClient } from '@fgos/database';
-import { closingOf, todayIn } from '@fgos/domain';
+import {
+  gazetteNameOf,
+  gazetteReaderFields,
+  messagesForClosing,
+  type PrismaClient,
+} from '@fgos/database';
+import { addDays, closingOf, todayIn } from '@fgos/domain';
 import type { FamilyAccess } from '../families/family-member.service.js';
 import { DATABASE } from '../infrastructure.js';
 
@@ -12,12 +17,16 @@ export class ClosingService {
   async get({ familyId, userId, status }: FamilyAccess): Promise<FamilyClosing> {
     const { closingMail, families } = await this.database.familyMember.findUniqueOrThrow({
       where: { familyId_userId: { familyId, userId } },
-      select: { closingMail: true, families: { select: { closingDay: true, timezone: true } } },
+      select: {
+        closingMail: true,
+        families: { select: { ...gazetteReaderFields, closingDay: true, timezone: true } },
+      },
     });
     const { closingDay, timezone } = families;
     // A family that takes a break has nothing to hurry for.
     if (closingDay === null || status !== 'active') return { closing: null, mailMe: closingMail };
     const closing = closingOf(closingDay, todayIn(timezone));
+    const next = closingOf(closingDay, addDays(closing.closesOn, 1)).closesOn;
     const written = await messagesForClosing(this.database, familyId, closing);
     return {
       closing: {
@@ -25,6 +34,8 @@ export class ClosingService {
         daysLeft: closing.daysLeft,
         messages: [...written.values()].reduce((total, count) => total + count, 0),
         wroteMyself: written.has(userId),
+        gazetteName: gazetteNameOf(families),
+        later: [next, closingOf(closingDay, addDays(next, 1)).closesOn],
       },
       mailMe: closingMail,
     };

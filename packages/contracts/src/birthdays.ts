@@ -61,6 +61,10 @@ export const closingSchema = z.strictObject({
       /** How many messages hang on the line for this gazette. */
       messages: z.number().int().min(0),
       wroteMyself: z.boolean(),
+      /** Of whom the gazette is, or null when nobody gets one: then no bell has to ring. */
+      gazetteName: z.string().nullable(),
+      /** The days on which the next ones close, so a phone can plan ahead. */
+      later: z.array(z.iso.date()),
     })
     .nullable(),
   /** Whether the person who asks gets a mail before it closes. */

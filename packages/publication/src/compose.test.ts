@@ -23,10 +23,11 @@ const textOf = (
     .join(' ');
 
 it('still reads a gazette from before the birthdays and the colophon', () => {
-  const later = ['birthdays', 'publisher'];
+  const later = ['birthdays', 'nextClosing', 'publisher'];
   const earlier = Object.entries(content()).filter(([name]) => !later.includes(name));
   expect(contentSnapshotSchema.parse(Object.fromEntries(earlier))).toMatchObject({
     birthdays: [],
+    nextClosing: null,
     publisher: null,
   });
 });
@@ -229,6 +230,8 @@ describe('the birthdays', () => {
       'front',
       'wall',
       'birthdays',
+      'belfry',
+      'notes',
       'colophon',
     ]);
     expect(layout.words.birthdays).toEqual({
@@ -282,6 +285,44 @@ describe('the birthdays', () => {
     expect(inspectLayout(composeLayout(input, a4), input)).toContainEqual(
       expect.objectContaining({ code: 'unsupported_characters', messageId: null }),
     );
+  });
+});
+
+describe('the belfry', () => {
+  const on = (name: string, date: string, age: number | null = 6) => ({ name, date, age });
+  const birthdays = [
+    on('Lotte', '2027-01-05', 34),
+    on('Noor', '2027-02-11'),
+    on('Bram', '2027-02-22', null),
+    on('Wout', '2027-02-23'),
+  ];
+  const bellsOf = (layout: LayoutSnapshot) =>
+    layout.pages.flatMap(({ kind, bells }) => (kind === 'belfry' ? (bells ?? []) : []));
+
+  it('rings for the next birthdays and for the gazette that closes, in order', () => {
+    const layout = compose({ birthdays, nextClosing: '2027-02-15' });
+    expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
+    expect(bellsOf(layout)).toEqual([
+      { when: '11 februari', title: 'Noor wordt 6' },
+      { when: '15 februari', title: 'De volgende krant sluit' },
+      { when: '22 februari', title: 'Bram is jarig' },
+    ]);
+    expect(bellsOf(compose({ birthdays }))).toHaveLength(3);
+    const kinds = layout.pages.map(({ kind }) => kind);
+    expect(kinds.indexOf('belfry')).toBe(kinds.indexOf('birthdays') + 1);
+    expect(kinds.at(-1)).toBe('colophon');
+    expect(kinds.length % 2).toBe(0);
+  });
+
+  it('has no page when nothing is coming, in an edition of before or in a yearbook', () => {
+    expect(bellsOf(compose({ birthdays: birthdays.slice(0, 1) }))).toEqual([]);
+    expect(compose().words.belfry).toBeUndefined();
+    const input = content({ birthdays, nextClosing: '2027-02-28' });
+    const before = composeLayout(input, a4, templateFor('gazette', 'kiosk', 5));
+    const yearbook = composeLayout({ ...input, publicationType: 'yearbook' }, square);
+    for (const layout of [before, yearbook]) {
+      expect(layout.pages.map(({ kind }) => kind)).not.toContain('belfry');
+    }
   });
 });
 
@@ -404,7 +445,7 @@ describe('a wall of photos', () => {
 
   it('picks an arrangement for every page, and says which others fit', () => {
     const hangings = layout.pages.flatMap(({ hanging }) => hanging ?? []);
-    expect(layout.template).toEqual({ name: 'kiosk', version: 5 });
+    expect(layout.template).toEqual({ name: 'kiosk', version: 6 });
     expect(new Set(hangings.map(({ arrangement }) => arrangement)).size).toBeGreaterThan(2);
     expect(hangings.some(({ options }) => options.length > 2)).toBe(true);
     for (const { arrangement, automatic, options } of hangings) {

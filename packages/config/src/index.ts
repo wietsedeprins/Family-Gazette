@@ -107,6 +107,13 @@ const emailSchema = z.object({
   SMTP_FROM: z.string().min(1).default('no-reply@familygazette.local'),
 });
 
+const pushSchema = z.object({
+  // Who brings notifications to phones. mock keeps them in memory; none sends nothing.
+  PUSH_PROVIDER: z.enum(['mock', 'expo', 'none']).default('mock'),
+  // Only when the Expo project asks for it.
+  EXPO_ACCESS_TOKEN: filled(z.string().min(16)),
+});
+
 const billingSchema = z.object({
   PAYMENT_PROVIDER: z.enum(['mock', 'mollie']).default('mock'),
   MOLLIE_API_KEY: filled(z.string().regex(/^(test|live)_\w{20,}$/)),
@@ -159,6 +166,7 @@ export type WorkerEnv = Env &
   z.infer<typeof publicationSchema> &
   z.infer<typeof printApiSchema> &
   z.infer<typeof emailSchema> &
+  z.infer<typeof pushSchema> &
   z.infer<typeof billingSchema> & { catalogue: Catalogue };
 
 const apiSchema = z.object({
@@ -190,6 +198,7 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
     ...parse(publicationSchema, source),
     ...parse(printApiSchema, source),
     ...parse(emailSchema, source),
+    ...parse(pushSchema, source),
     ...parse(privacySchema, source),
     ...parse(observabilitySchema, source),
     ...billing,
@@ -214,6 +223,11 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
   }
   if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER !== 'smtp') {
     throw new Error('EMAIL_PROVIDER: must be smtp in production, or no mail arrives');
+  }
+  if (env.NODE_ENV === 'production' && env.PUSH_PROVIDER === 'mock') {
+    throw new Error(
+      'PUSH_PROVIDER: mock reaches no phone; use expo, or none until there is an app',
+    );
   }
   if (env.PAYMENT_PROVIDER === 'mollie' && !env.MOLLIE_API_KEY) {
     throw new Error('MOLLIE_API_KEY: is needed when PAYMENT_PROVIDER is mollie');

@@ -609,7 +609,7 @@ describe('access', () => {
     expect(await list()).toMatchObject([{ id, canReopen: false, canCompose: false }]);
     expect((await get(karim, `/editions/${id}/preview`)).status).toBe(403);
     const digital = (await get(karim, `/editions/${id}/digital`)).json<DigitalEdition>();
-    expect(digital.pages).toHaveLength(2);
+    expect(digital.pages).toHaveLength(4);
     expect(digital.url).toContain('X-Amz-Signature');
   });
 
@@ -668,7 +668,7 @@ describe('access', () => {
     await compose(lotte, id);
     await pagesArrive(id);
     const preview = (await get(lotte, `/editions/${id}/preview`)).json<EditionPreview>();
-    expect(preview.pages.map(({ number }) => number)).toEqual([1, 2]);
+    expect(preview.pages.map(({ number }) => number)).toEqual([1, 2, 3, 4]);
     expect((await read(lotte, id)).coverUrl).toContain('/1.webp?');
     expect((await get(lotte, `/editions/${id}/digital`)).status).toBe(409);
     expect(api.logs.join('')).not.toContain('X-Amz-Signature');

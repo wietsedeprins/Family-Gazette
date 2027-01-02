@@ -166,9 +166,12 @@ async function forgetPerson(
 
   await tx.familyMember.deleteMany({ where: { userId } });
   await tx.tenantMembership.deleteMany({ where: { userId } });
+  // Their phones go along, so nothing rings there any more.
   await tx.session.deleteMany({ where: { userId } });
   await tx.accountToken.deleteMany({ where: { userId } });
   await tx.closingReminder.deleteMany({ where: { userId } });
+  await tx.pushNotification.deleteMany({ where: { userId } });
+  await tx.notificationPreference.deleteMany({ where: { userId } });
   await tx.invitation.deleteMany({
     where: {
       OR: [

@@ -109,6 +109,7 @@ const queueNames: Record<string, string> = {
   billing: 'Betalingen',
   'data-requests': 'Gegevens',
   reminders: 'Herinneringen',
+  notifications: 'Meldingen op de telefoon',
 };
 export function describeQueue(queue: NonNullable<AdminOverview['queues']>[number]) {
   const { name, waiting, active, failed } = queue;

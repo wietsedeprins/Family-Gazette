@@ -1,6 +1,7 @@
 import { ASSISTANCE_QUEUE } from './assistance.js';
 import { BILLING_QUEUE } from './billing.js';
 import { MEDIA_QUEUE } from './content.js';
+import { NOTIFICATION_QUEUE } from './notifications.js';
 import { PRINT_QUEUE } from './printing.js';
 import { PUBLICATION_QUEUE } from './publication.js';
 import { REMINDER_QUEUE } from './reminders.js';
@@ -43,5 +44,6 @@ export const workQueues = [
   BILLING_QUEUE,
   DATA_QUEUE,
   REMINDER_QUEUE,
+  NOTIFICATION_QUEUE,
 ] as const;
 export type WorkQueue = (typeof workQueues)[number];

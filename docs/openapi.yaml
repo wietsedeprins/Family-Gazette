@@ -1555,13 +1555,25 @@ components:
       properties:
         closing:
           type: [object, "null"]
-          required: [closesOn, daysLeft, messages, wroteMyself]
+          required: [closesOn, daysLeft, messages, wroteMyself, gazetteName, later]
           properties:
             closesOn: { type: string, format: date }
             daysLeft: { type: integer, minimum: 0 }
             messages: { type: integer, minimum: 0 }
             wroteMyself: { type: boolean }
+            gazetteName: { type: [string, "null"], description: "Null when nobody gets a gazette yet" }
+            later: { type: array, items: { type: string, format: date }, description: "The closing days after this one" }
         mailMe: { type: boolean }
+    NotificationPreferences:
+      type: object
+      required: [closing, birthdays, messages, chat, gazette]
+      additionalProperties: false
+      properties:
+        closing: { type: boolean }
+        birthdays: { type: boolean }
+        messages: { type: boolean }
+        chat: { type: boolean, description: "Says who wrote, never what" }
+        gazette: { type: boolean }
     VisitEvents:
       type: object
       required: [visitorId, events]
@@ -3633,6 +3645,44 @@ paths:
               schema: { $ref: "#/components/schemas/Closing" }
         "400": { description: "Validation error" }
         "404": { description: "Not found, or not visible to the caller" }
+  /me/notifications:
+    get:
+      summary: What the caller wants to hear about on a phone
+      responses:
+        "200":
+          description: What the caller wants to hear about on a phone
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferences" }
+    put:
+      summary: Choose what to hear about
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPreferences" }
+      responses:
+        "200":
+          description: Choose what to hear about
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferences" }
+        "400": { description: "Validation error" }
+  /me/push-device:
+    put:
+      summary: Where the phone of this session can be reached
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], additionalProperties: false, properties: { token: { type: string, maxLength: 200, pattern: '^Expo(nent)?PushToken\[[\w:-]+\]$' } } }
+      responses:
+        "204": { description: "Where the phone of this session can be reached" }
+        "400": { description: "Validation error" }
+    delete:
+      summary: Send nothing to this phone any more
+      responses:
+        "204": { description: "Send nothing to this phone any more" }
   /company:
     get:
       summary: Who is behind Family Gazette

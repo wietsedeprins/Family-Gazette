@@ -161,14 +161,22 @@ describe('birthdays in a gazette', () => {
       const composed = await api.call('POST', `/editions/${id}/compose`, { token, body: {} });
       expect(composed.status, composed.text).toBeLessThan(300);
       const { contentSnapshot } = await api.database.edition.findUniqueOrThrow({ where: { id } });
-      return contentSnapshotSchema.parse(contentSnapshot).birthdays;
+      return contentSnapshotSchema.parse(contentSnapshot);
     };
+    const [yearbook, gazette] = [await compose('yearbook'), await compose('gazette')];
     // A yearbook looks back, and a gazette is read in the month after it.
-    expect(await compose('yearbook')).toEqual([{ name: 'Sint', date: '2026-12-06', age: null }]);
-    expect(await compose('gazette')).toEqual([
+    expect(yearbook.birthdays).toEqual([{ name: 'Sint', date: '2026-12-06', age: null }]);
+    expect(gazette.birthdays).toEqual([
       { name: 'Sint', date: '2026-12-06', age: null },
       { name: 'Noor', date: '2027-01-11', age: 6 },
     ]);
+    // And it tells when the one after it closes, never a day that passed.
+    const { closing } = closingSchema.parse(
+      (await api.call('GET', `/families/${other.id}/closing`, { token })).json(),
+    );
+    expect(closing).not.toBeNull();
+    expect(gazette.nextClosing).toBe(closing?.closesOn);
+    expect(yearbook.nextClosing).toBeNull();
   });
 });
 
@@ -197,6 +205,25 @@ describe('the day on which the gazette closes', () => {
       wroteMyself: true,
     });
     expect((await closing(owner.accessToken)).closing?.wroteMyself).toBe(false);
+  });
+
+  it('says whose gazette it is, and when the next ones close', async () => {
+    expect((await closing(reader.accessToken)).closing?.gazetteName).toBeNull();
+    const receive = (displayName: string) =>
+      api.database.recipient.create({
+        data: { familyId: family.id, tenantId: family.tenantId, displayName },
+      });
+    await receive('Oma Jeanne');
+    const first = (await closing(reader.accessToken)).closing;
+    expect(first?.gazetteName).toBe('Oma Jeanne');
+    await receive('Opa Marcel');
+    const stored = await api.database.family.findUniqueOrThrow({ where: { id: family.id } });
+    expect((await closing(reader.accessToken)).closing?.gazetteName).toBe(stored.name);
+    const days = [first?.closesOn ?? '', ...(first?.later ?? [])];
+    expect(days).toHaveLength(3);
+    // The last day of three months in a row.
+    for (const day of days) expect(addDays(day, 1).slice(8)).toBe('01');
+    expect([...days].sort()).toEqual(days);
   });
 
   it('is chosen by an admin, and can be left out', async () => {

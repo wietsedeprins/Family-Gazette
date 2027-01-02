@@ -8,6 +8,16 @@ export {
   loafCutSvg,
 } from './bakery.js';
 export {
+  belfryAspectRatio,
+  belfryColors,
+  belfryFloor,
+  belfrySceneAspectRatio,
+  belfrySceneSvg,
+  belfrySvg,
+  bellArchAspectRatio,
+  bellArchSvgs,
+} from './belfry.js';
+export {
   roofAspectRatio,
   roofSvg,
   windowAspectRatio,

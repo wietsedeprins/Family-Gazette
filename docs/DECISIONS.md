@@ -322,3 +322,14 @@ Wietse chose "automatic, and I can switch". A choice is kept in the content snap
 - The pages are cut up before the choices are looked at, so a choice can never move a message to another page.
 - Composing again takes the choices along. One whose page no longer has the same messages has no effect.
 - The screens show a sketch: the shapes, words and measures of the real page, as SVG on the website and in the app. It comes from the engine, so what is chosen is what gets printed, and no PDF is made for an arrangement that nobody takes.
+
+## ADR-060: De beiaard is the design of notifications, and the phone plans what it can
+Wietse asked for notifications on the phone and chose De beiaard out of five on 2027-01-02: a belfry in which every kind of news has a bell of its own.
+- A phone plans two kinds by itself: a gazette that closes, and birthdays. That works without a server that sends, in Expo Go as well, and nothing leaves the phone. The plan is made again when the app opens and after something changes. The words have to be true when the app stayed closed, so they say nothing about what the family did.
+- The other three (a message on the line, the chat, a gazette that is ready or on its way) come from the worker. Expo Go cannot receive those; it takes an app of our own and an Apple developer account. Until then `PUSH_PROVIDER=mock`, and the app says which bells ring.
+- A notification holds names and never a text that somebody wrote, because it is on a locked screen and passes through Expo and Apple or Google. The chat is off until somebody turns it on.
+- It is silent between 21 and 8 hours for the family. What happened then is told in the morning, in one notification for each kind.
+- We ask first and the phone asks after that, because a phone asks it once. "Nu even niet" is never asked again; the page stays where it is.
+- The address of a phone hangs on its session, so signing out is enough to stop it.
+- What was told is remembered by what it was about, and written down before it is sent. After a failure somebody may miss a ring, and never hears one twice.
+- On paper it is the page "Luister wat eraan komt", for who has no phone: the next birthdays, the day on which the next gazette closes, and lines to write on. It is version 6 of the template `kiosk` for gazettes. The closing day is copied into the edition (ADR-054). A yearbook looks back and has no such page.

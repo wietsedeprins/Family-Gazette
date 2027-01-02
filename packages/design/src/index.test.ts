@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 import {
+  belfryColors,
+  belfrySceneSvg,
+  belfrySvg,
+  bellArchSvgs,
   bellSvgs,
   bricksSvg,
   curtainsSvg,
@@ -138,9 +142,16 @@ it.each([
     'front door',
     doorSvg + curtainsSvg(780) + bricksSvg + nailSvg + Object.values(bellSvgs).join(''),
   ],
+  ['belfry', belfrySvg(3, 186) + belfrySceneSvg + Object.values(bellArchSvgs).join('')],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
+});
+
+it('has words that are readable on the wall of the belfry, and a switch that shows', () => {
+  expect(contrast(colors.night, belfryColors.wall)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(belfryColors.ledge, belfryColors.off)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.night, belfryColors.ledge)).toBeGreaterThanOrEqual(4.5);
 });
 
 it('has 18 different houses and keeps giving someone the same one', () => {

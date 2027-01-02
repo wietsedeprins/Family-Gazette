@@ -2,6 +2,9 @@ import {
   awningHeight,
   awningSvg,
   bakeryColors,
+  belfryAspectRatio,
+  belfryFloor,
+  belfrySvg,
   bricksSvg,
   cakeAspectRatio,
   cakeIcings,
@@ -15,6 +18,8 @@ import {
   doorSvg,
   dryingLineSvg,
   frameColors,
+  houseAspectRatio,
+  houseSvgs,
   kioskAspectRatio,
   kioskSvg,
   pegAspectRatio,
@@ -67,8 +72,20 @@ const COUNTER = { row: 25, padding: 8, edge: 4 };
 /** Of one stripe of the wallpaper, and of the board at the bottom of the wall. */
 export const STRIPE = 5.8;
 export const SKIRTING = { h: 16.5, edge: 2.6 };
+/** The tower next to the words, and the card to write on below it. */
+const BELFRY = {
+  x: 10.6,
+  y: 8,
+  w: 73.6,
+  storey: 170,
+  words: 98,
+  roofs: 190,
+  card: { y: 228, h: 52 },
+};
 const STRING = { w: 4.2 * stringAspectRatio, h: 4.2 };
 const rackBottom = (papers: number) => RACK.top + Math.ceil(papers / 3) * (RACK.h + RACK.gap);
+
+const SUN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${LAMP}"/></svg>`;
 
 export interface HtmlOptions {
   /** Draws what is cut off again around each page. */
@@ -77,7 +94,13 @@ export interface HtmlOptions {
   missing: ReadonlySet<string>;
 }
 
-const onDark: ReadonlySet<Page['kind']> = new Set(['front', 'darkroom', 'birthdays', 'wall']);
+const onDark: ReadonlySet<Page['kind']> = new Set([
+  'front',
+  'darkroom',
+  'birthdays',
+  'belfry',
+  'wall',
+]);
 
 /** What a card is made of when it hangs on a page of the kiosk, or a poster on the wall. */
 export const paperOf = ({ photos, tone }: Card, mixed = true): string => {
@@ -228,6 +251,7 @@ ${styles.join('')}
     if (kind === 'front') return GREEN;
     if (kind === 'darkroom') return darkroomColors.wall;
     if (kind === 'birthdays') return DAWN;
+    if (kind === 'belfry') return APRICOT;
     if (kind === 'colophon') return doorColors.wall;
     if (kind === 'cover') return APRICOT;
     return this.isGazette && number % 2 === 1 ? APRICOT : CREAM;
@@ -305,6 +329,8 @@ ${styles.join('')}
           words('p', oneLine(text.birthdays?.from ?? '', locale), { ...row, y: 46 }, 'strong', 15) +
           this.birthdays(page, row)
         );
+      case 'belfry':
+        return this.belfry(page, row);
       case 'colophon':
         return this.colophon(row);
       case 'wall': {
@@ -392,6 +418,61 @@ ${styles.join('')}
       words('p', first.title, { ...row, y: start }, 'display', 44, 'center') +
       words('p', first.when, { ...row, y: start + 19 }, 'strong', 18, 'center') +
       picture({ x: row.x + (row.w - cake.w) / 2, y: top - h, ...cake }, cakeSvg(first.candles))
+    );
+  }
+
+  /** A bell for everything that is coming, and a card for who wants to tell something back. */
+  private belfry({ bells = [] }: Page, row: { x: number; w: number }): string {
+    const { words: text, locale, spec } = this.layout;
+    const { belfry } = text;
+    const floors = this.template.bells;
+    if (!belfry || !floors) return '';
+    const { x, y, w, storey, words: left, roofs, card } = BELFRY;
+    const h = w / belfryAspectRatio(floors, storey);
+    const beside = { x: left, w: row.x + row.w - left };
+    const house = { w: 22.5, h: 22.5 / houseAspectRatio };
+    const step = 20.6;
+    const count = Math.ceil((spec.trimWidthMm + 2 * spec.bleedMm) / step) + 1;
+    const title = wrap(oneLine(belfry.title, locale), 'display', points(46), beside.w);
+    const coming = bells.map((bell, at) => {
+      const top = y + belfryFloor(at, floors, storey) * h + 7;
+      const name = oneLine(bell.title, locale);
+      const isLong = measure(name, 'display', points(27)) > beside.w * 0.985;
+      const wrapped = wrap(name, 'display', points(21), beside.w);
+      const cut = wrapped.length > 3 ? twoLines(name, beside.w, 21) : wrapped;
+      const lines = isLong ? cut : [name];
+      return (
+        words('p', bell.when, { ...beside, y: top }, 'strong', 16) +
+        lines
+          .map((line, n) =>
+            words('p', line, { ...beside, y: top + 8 + n * 8.4 }, 'display', isLong ? 21 : 27),
+          )
+          .join('')
+      );
+    });
+    const inner = { x: row.x + 8, w: row.w - 16 };
+    const answer = wrap(oneLine(belfry.text, locale), 'body', points(13.5), inner.w).slice(0, 2);
+    return (
+      picture({ x: 172, y: 83, w: 27, h: 27 }, SUN) +
+      picture({ x, y, w, h }, belfrySvg(floors, storey, bells.length)) +
+      title
+        .slice(0, 2)
+        .map((line, at) => words('h2', line, { ...beside, y: 15 + at * 17.5 }, 'display', 46))
+        .join('') +
+      coming.join('') +
+      this.band(roofs + 30, spec.trimHeightMm + spec.bleedMm - roofs - 30, INK) +
+      Array.from({ length: count }, (_, at) =>
+        picture(
+          { x: at * step - spec.bleedMm - 6, y: roofs + (at % 3) * 2.6, ...house },
+          houseSvgs[(at * 5 + 1) % houseSvgs.length] ?? '',
+        ),
+      ).join('') +
+      shape({ ...row, ...card }, CREAM) +
+      words('h2', belfry.question, { ...inner, y: card.y + 5 }, 'display', 23) +
+      answer
+        .map((line, at) => words('p', line, { ...inner, y: card.y + 16.5 + at * 6 }, 'body', 13.5))
+        .join('') +
+      [37, 47.5].map((down) => shape({ ...inner, y: card.y + down, h: 0.35 }, INK)).join('')
     );
   }
 

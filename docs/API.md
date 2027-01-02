@@ -59,12 +59,20 @@ A family lives in a family account and has members of its own, with the roles fa
 
 There is no route that deletes a family; archiving takes its place. An archived family can be read and reopened, other changes answer 409. A family always keeps one family_admin.
 
+## Notifications on the phone
+- `GET /me/notifications` -> `{closing,birthdays,messages,chat,gazette}`, all booleans. Without a choice everything is on except `chat`.
+- `PUT /me/notifications` with the same body, always all five -> the same
+- `PUT /me/push-device` `{token}` -> 204. The Expo address of the phone that this session is on. An address that another session had moves to this one.
+- `DELETE /me/push-device` -> 204. Signing out does it as well.
+
+`closing` and `birthdays` are planned by the app itself and never sent by the server. The data of a notification is `{kind,familyId}`, and for `gazette` also `editionId`.
+
 ## Birthdays and the closing day
 - `GET /families/{familyId}/birthdays?cursor=&limit=` (every role) -> from today on, each with `next` `{date,age}`. `age` is null without a year.
 - `POST /families/{familyId}/birthdays` `{name,day,month,year?}` (family_admin, editor, contributor) -> 201; 409 past 200 of them
 - `PATCH /birthdays/{birthdayId}` `{updatedAt,name,day,month,year}` (the same roles), always the whole date
 - `DELETE /birthdays/{birthdayId}` -> 204 (the same roles)
-- `GET /families/{familyId}/closing` (every role) -> `{closing:{closesOn,daysLeft,messages,wroteMyself},mailMe}`. `closing` is null when the family has no closing day or takes a break.
+- `GET /families/{familyId}/closing` (every role) -> `{closing:{closesOn,daysLeft,messages,wroteMyself,gazetteName,later},mailMe}`. `gazetteName` is the reader when there is only one, otherwise the family, and null without a reader. `later` holds the two closing days after this one. `closing` is null when the family has no closing day or takes a break.
 - `PUT /families/{familyId}/closing/mail` `{mailMe}` (every role) -> the same body, for the caller only
 
 Who celebrates 29 February does so on the 28th in other years. Composing an edition copies the birthdays of its period, and for a gazette also those of the 31 days after it.
