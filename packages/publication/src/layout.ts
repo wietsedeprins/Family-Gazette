@@ -57,7 +57,16 @@ export type PlacedBirthday = z.infer<typeof birthdaySchema>;
 
 const pageSchema = z.strictObject({
   number: z.number().int(),
-  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes', 'darkroom', 'birthdays']),
+  kind: z.enum([
+    'front',
+    'stories',
+    'cover',
+    'contents',
+    'notes',
+    'darkroom',
+    'birthdays',
+    'colophon',
+  ]),
   /** On the first page of a chapter: its name and words quoted from it. */
   chapter: z.strictObject({ title: z.string(), headline: z.string().nullable() }).nullable(),
   cards: z.array(cardSchema),
@@ -97,6 +106,26 @@ export const layoutSnapshotSchema = z.strictObject({
     darkroom: z.strictObject({ title: z.string(), from: z.string() }).optional(),
     /** Above the birthdays. Absent when there are none. */
     birthdays: z.strictObject({ title: z.string(), from: z.string() }).optional(),
+    /** On the last page. Absent in a yearbook and in editions from before that page. */
+    colophon: z
+      .strictObject({
+        title: z.string(),
+        mat: z.string(),
+        contact: z.strictObject({
+          title: z.string(),
+          phone: z.string().nullable(),
+          text: z.string(),
+        }),
+        publisher: z
+          .strictObject({ label: z.string(), name: z.string(), address: z.string() })
+          .nullable(),
+        makers: z.strictObject({
+          title: z.string(),
+          rows: z.array(z.strictObject({ label: z.string(), text: z.string() })),
+        }),
+        privacy: z.strictObject({ title: z.string(), text: z.string() }),
+      })
+      .optional(),
   }),
   pages: z.array(pageSchema).min(1),
 });

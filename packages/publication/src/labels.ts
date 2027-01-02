@@ -16,6 +16,23 @@ interface Labels {
     /** Behind the day, when it is the birthday of who reads it. */
     you: string;
   };
+  colophon: {
+    title: string;
+    mat: string;
+    ring: string;
+    /** `isNext` when a way to reach us stands before it. */
+    mail: (email: string, isNext: boolean) => string;
+    write: (isNext: boolean) => string;
+    /** As long as we have no address of our own to print. */
+    ask: string;
+    publisher: string;
+    makers: string;
+    writtenBy: string;
+    madeFor: string;
+    /** At the end of a list of names that got too long. */
+    others: (count: number) => string;
+    privacy: { title: string; text: string };
+  };
   topics: Record<ContentMessage['messageType'], string>;
   /** On the sheet with the address. */
   ticket: {
@@ -48,6 +65,24 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           ? `${name} ${isOver ? 'was' : 'is'} jarig`
           : `${name} ${isOver ? 'werd' : 'wordt'} ${age}`,
       you: 'Dat ben jij!',
+    },
+    colophon: {
+      title: 'Wie woont er achter deze krant?',
+      mat: 'welkom',
+      ring: 'Bel gerust aan',
+      mail: (email, isNext) => (isNext ? `Of mail naar ${email}.` : `Mail naar ${email}.`),
+      write: (isNext) =>
+        isNext ? 'Of schrijf naar het adres hieronder.' : 'Schrijf naar het adres hieronder.',
+      ask: 'Heb je een vraag over deze krant? Je familie helpt je graag verder.',
+      publisher: 'Uitgegeven door',
+      makers: 'Aan deze krant werkten',
+      writtenBy: 'Geschreven door',
+      madeFor: 'Gemaakt voor',
+      others: (count) => (count === 1 ? 'nog iemand' : `nog ${count} anderen`),
+      privacy: {
+        title: 'De gordijnen dicht',
+        text: 'Deze krant is alleen voor jou en je familie. Wij lezen niet mee, en we verkopen niets over jullie.',
+      },
     },
     topics: {
       family_update: 'Nieuws',
@@ -85,6 +120,24 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           : `${name} ${isOver ? 'a eu' : 'aura'} ${age} ${age === 1 ? 'an' : 'ans'}`,
       you: 'C’est toi !',
     },
+    colophon: {
+      title: 'Qui habite derrière ce journal ?',
+      mat: 'bienvenue',
+      ring: 'Sonnez sans hésiter',
+      mail: (email, isNext) => (isNext ? `Ou écrivez à ${email}.` : `Écrivez à ${email}.`),
+      write: (isNext) =>
+        isNext ? 'Ou écrivez à l’adresse ci-dessous.' : 'Écrivez à l’adresse ci-dessous.',
+      ask: 'Une question sur ce journal ? Votre famille vous aide volontiers.',
+      publisher: 'Édité par',
+      makers: 'Ils ont fait ce journal',
+      writtenBy: 'Écrit par',
+      madeFor: 'Fait pour',
+      others: (count) => (count === 1 ? 'une autre personne' : `${count} autres personnes`),
+      privacy: {
+        title: 'Les rideaux fermés',
+        text: 'Ce journal est seulement pour vous et votre famille. Nous ne le lisons pas, et nous ne vendons rien à votre sujet.',
+      },
+    },
     topics: {
       family_update: 'Nouvelles',
       birthday: 'Anniversaires',
@@ -121,6 +174,25 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           : `${name} ${isOver ? 'wurde' : 'wird'} ${age}`,
       you: 'Das bist du!',
     },
+    colophon: {
+      title: 'Wer wohnt hinter dieser Zeitung?',
+      mat: 'willkommen',
+      ring: 'Einfach klingeln',
+      mail: (email, isNext) =>
+        isNext ? `Oder per E-Mail an ${email}.` : `Per E-Mail an ${email}.`,
+      write: (isNext) =>
+        isNext ? 'Oder schreib an die Adresse unten.' : 'Schreib an die Adresse unten.',
+      ask: 'Hast du eine Frage zu dieser Zeitung? Deine Familie hilft dir gern.',
+      publisher: 'Herausgegeben von',
+      makers: 'An dieser Zeitung arbeiteten',
+      writtenBy: 'Geschrieben von',
+      madeFor: 'Gemacht für',
+      others: (count) => (count === 1 ? 'eine weitere Person' : `${count} weitere`),
+      privacy: {
+        title: 'Die Vorhänge zu',
+        text: 'Diese Zeitung ist nur für dich und deine Familie. Wir lesen nicht mit, und wir verkaufen nichts über euch.',
+      },
+    },
     topics: {
       family_update: 'Neuigkeiten',
       birthday: 'Geburtstage',
@@ -156,6 +228,24 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           : `${name} ${isOver ? 'turned' : 'turns'} ${age}`,
       you: 'That is you!',
     },
+    colophon: {
+      title: 'Who lives behind this gazette?',
+      mat: 'welcome',
+      ring: 'Do ring the bell',
+      mail: (email, isNext) => (isNext ? `Or mail ${email}.` : `Mail ${email}.`),
+      write: (isNext) =>
+        isNext ? 'Or write to the address below.' : 'Write to the address below.',
+      ask: 'A question about this gazette? Your family is happy to help.',
+      publisher: 'Published by',
+      makers: 'Who made this gazette',
+      writtenBy: 'Written by',
+      madeFor: 'Made for',
+      others: (count) => (count === 1 ? 'one other' : `${count} others`),
+      privacy: {
+        title: 'The curtains closed',
+        text: 'This gazette is only for you and your family. We do not read along, and we sell nothing about you.',
+      },
+    },
     topics: {
       family_update: 'News',
       birthday: 'Birthdays',
@@ -175,6 +265,10 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
 
 export const labelsFor = (locale: string): Labels =>
   labels[locale.slice(0, 2) as keyof typeof labels] ?? labels.en;
+
+/** 'Lotte, Bram en Noor' */
+export const listLabel = (names: readonly string[], locale: string) =>
+  new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const format = (date: string, locale: string, options: Intl.DateTimeFormatOptions) =>

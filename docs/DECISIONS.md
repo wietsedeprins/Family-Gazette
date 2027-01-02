@@ -290,3 +290,11 @@ Wietse chose it out of five. A loaf per week is the number of visitors, the ques
 - Yes and no to the cookie are two buttons of the same size and colour. Our own pages, De sleutelkast and De drukkerij, are not counted.
 - The app asks for no cookie and counts no visit. Choosing a new password is on the website, because that is where the link in the mail leads.
 - Photos change places with two arrows and not by dragging, which also works with a keyboard and a screen reader.
+
+## ADR-056: De voordeur is the design of contact, rules and privacy
+Wietse asked for a contact page, a legal page and a privacy page, and chose De voordeur out of five on 2027-01-02. Somebody rings one of the bells to ask something, the rules hang on an enamel sign, and the curtains are closed for privacy.
+- A question is a mail to us and nothing else. It is in no table, so there is nothing to keep, export or delete. When the mail cannot be sent, the page says so and keeps what was written.
+- The company comes from `SELLER_*` and `CONTACT_*`. What is not filled in shows on the website as a yellow gap, because a law asks for it and somebody has to see that it is missing. On paper a gap is never printed: the page then sends the reader to the family.
+- The texts are in `apps/web/lib/legal-texts.ts`, and both pages say that they are a draft until a lawyer has read them.
+- The app opens the three pages of the website, so there is one text.
+- The gazette ends with a page about who made it. It is version 4 of the template `kiosk`, so a proof from before stays as it was. The company is copied into the edition like the birthdays (ADR-054). Pages to write on come before it, because it is the back of the gazette. A gazette with an even number of pages therefore gets two pages more. A yearbook has no such page.

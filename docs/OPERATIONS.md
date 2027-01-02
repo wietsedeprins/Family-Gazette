@@ -90,8 +90,8 @@ See `BILLING.md` for the rules and for trying a payment. The worker has to run, 
 - `API_URL`: where Mollie sends its messages. https in production.
 - `GIFT_CODE_SECRET`: the same for the API and the worker. Changing it makes every code that is still out useless.
 - `PLANS_FILE`: other plans, prices and limits. The same for the API and the worker. In a container the file has to be mounted.
-- `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_VAT_NUMBER`: on every receipt and on the contact page.
-- `CONTACT_EMAIL`: where questions from the contact page go. `CONTACT_PHONE` is optional.
+- `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_VAT_NUMBER`: on every receipt and on the contact page. The name and address are also on the last page of every gazette made from then on.
+- `CONTACT_EMAIL`: where questions from the contact page go. `CONTACT_PHONE` is optional. Both are printed on the last page of a gazette, once `SELLER_ADDRESS` is filled in.
 
 Look at these: `SELECT status, count(*) FROM subscriptions GROUP BY 1;` and payments that stay open, `SELECT id, provider, purpose, created_at FROM payments WHERE status = 'pending' AND created_at < now() - interval '14 days';`. The log names a payment by its id when the company could not be asked (`could not be checked`), or reports another amount (`PaymentMismatch`), which a person has to look at.
 

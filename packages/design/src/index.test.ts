@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
 import {
+  bellSvgs,
+  bricksSvg,
+  curtainsSvg,
+  doorColors,
+  doorSvg,
+  nailSvg,
   bakeryColors,
   cakeIcings,
   cakeSvg,
@@ -118,6 +124,10 @@ it.each([
   ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
   ['bakery', cakeIcings.map((icing) => cakeSvg(8, icing)).join('') + cookieTinSvg + loafCutSvg],
   ['garden', Object.values(plantSvgs).join('') + packetSvg + fenceSvg + flowersSvg + wormSvg],
+  [
+    'front door',
+    doorSvg + curtainsSvg(780) + bricksSvg + nailSvg + Object.values(bellSvgs).join(''),
+  ],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
@@ -229,4 +239,15 @@ it('can be read on the counter and on the bread of the bakery', () => {
   expect(contrast(colors.paper, bakeryColors.counter)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(colors.night, bakeryColors.crust)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(colors.night, bakeryColors.cream)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('can be read on the wall, the mat and the signs of the front door', () => {
+  const { wall, cream, mat, missing } = doorColors;
+  const pairs = [
+    [colors.paper, wall],
+    [cream, mat],
+    [colors.night, cream],
+    [colors.night, missing],
+  ] as const;
+  for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
 });

@@ -87,3 +87,27 @@ it('puts a cake on the counter for every birthday, and a long name on two lines'
   const sizes = [...page.matchAll(/font-size:([\d.]+)pt/g)].map(([, size]) => Number(size));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
 });
+
+it('ends with our front door, on which nothing runs off its place', () => {
+  const long = 'Oudtante <i>Marie-Antoinette Vandenbroucke-De Smedt';
+  const publisher = {
+    name: '<i>Krant BV',
+    address: 'Dorpsstraat 1, 9000 Gent',
+    phone: '09 000 00 00',
+    email: 'hallo@krant.test',
+  };
+  for (const locale of ['nl-BE', 'fr-BE', 'de-BE', 'en-GB']) {
+    const messages = Array.from({ length: 20 }, (_, at) =>
+      message(at + 1, { authorName: `${long} ${at}` }),
+    );
+    const { html } = draw({ locale, messages, publisher, recipientName: long });
+    const page = html.split('<section').at(-1) ?? '';
+    expect(page).toContain('viewBox="-34 0 398 608"');
+    expect(page).toContain('09 000 00 00');
+    expect(page).toContain('&#60;i&#62;Krant BV');
+    expect(page).not.toMatch(/<i>|Gradient|filter:|<image/);
+    const lines = [...page.matchAll(/class="line[^>]*top:([\d.]+)mm[^>]*font-size:([\d.]+)pt/g)];
+    expect(Math.max(...lines.map(([, top]) => Number(top)))).toBeLessThanOrEqual(284);
+    expect(Math.min(...lines.map(([, , size]) => Number(size)))).toBeGreaterThanOrEqual(12);
+  }
+});

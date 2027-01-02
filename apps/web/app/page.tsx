@@ -92,7 +92,12 @@ export default function LandingPage() {
       <footer className={styles.footer}>
         <span className={styles.logo}>Family Gazette</span>
         <span>Jullie verhalen blijven binnen de familie.</span>
-        <Link href="/koekjes">Koekjes</Link>
+        <nav aria-label="Over ons">
+          <Link href="/contact">Contact</Link>
+          <Link href="/juridisch">Juridisch</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/koekjes">Koekjes</Link>
+        </nav>
       </footer>
     </>
   );

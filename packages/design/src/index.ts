@@ -27,6 +27,17 @@ export {
   turnSvg,
 } from './darkroom.js';
 export {
+  bellSvgs,
+  bricksSvg,
+  curtainsAspectRatio,
+  curtainsSvg,
+  doorAspectRatio,
+  doorColors,
+  doorMatMiddle,
+  doorSvg,
+  nailSvg,
+} from './door.js';
+export {
   fenceSvg,
   flowersSvg,
   gardenColors,

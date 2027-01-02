@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/c
 import type { ApiEnv } from '@fgos/config';
 import { type Company, type ContactRequest, contactTopicLabels } from '@fgos/contracts';
 import { type EmailProvider, question } from '@fgos/integrations';
+import { type CompanyEnv, companyOf } from '../common/company.js';
 import { EMAIL, ENV } from '../infrastructure.js';
 
 @Injectable()
@@ -11,27 +12,11 @@ export class ContactService {
   constructor(
     @Inject(EMAIL) private readonly email: EmailProvider,
     @Inject(ENV)
-    private readonly env: Pick<
-      ApiEnv,
-      | 'CONTACT_EMAIL'
-      | 'CONTACT_PHONE'
-      | 'SMTP_FROM'
-      | 'SELLER_NAME'
-      | 'SELLER_ADDRESS'
-      | 'SELLER_VAT_NUMBER'
-    >,
+    private readonly env: CompanyEnv & Pick<ApiEnv, 'SMTP_FROM'>,
   ) {}
 
   company(): Company {
-    const { env } = this;
-    return {
-      // The name has a default, which says nothing about a company as long as there is no address.
-      name: env.SELLER_ADDRESS ? env.SELLER_NAME : null,
-      address: env.SELLER_ADDRESS || null,
-      email: env.CONTACT_EMAIL ?? null,
-      phone: env.CONTACT_PHONE ?? null,
-      vatNumber: env.SELLER_VAT_NUMBER || null,
-    };
+    return companyOf(this.env);
   }
 
   /**

@@ -45,9 +45,10 @@ export async function fits(page: Page) {
   expect(violations, path).toEqual([]);
 }
 
-/** The newest mail to this address, or nothing when there is none yet. */
-export async function mailedText(page: Page, email: string): Promise<string> {
-  const search = await page.request.get(`${mailpit}/api/v1/search?query=to:${email}`);
+/** The newest mail to this address, if need be with these words in it, or nothing when there is none yet. */
+export async function mailedText(page: Page, email: string, words = ''): Promise<string> {
+  const query = encodeURIComponent(`to:${email}${words && ` "${words}"`}`);
+  const search = await page.request.get(`${mailpit}/api/v1/search?query=${query}`);
   const { messages } = (await search.json()) as { messages: { ID: string }[] };
   if (!messages[0]) return '';
   const message = await page.request.get(`${mailpit}/api/v1/message/${messages[0].ID}`);

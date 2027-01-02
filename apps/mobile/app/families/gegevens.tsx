@@ -80,6 +80,7 @@ export default function OwnDataScreen() {
             {!found && !problem && <ActivityIndicator color={colors.night} size="large" />}
             {found && <Copy data={found.data} load={load} />}
             {found && <Leaving data={found.data} load={load} />}
+            <About />
           </View>
         </View>
       </ScrollView>
@@ -113,6 +114,30 @@ function Visits({ visits }: { visits: FamilyVisit[] }) {
       {!all && visits.length > 1 && (
         <Action label="Eerder" tone="link" onPress={() => setAll(true)} />
       )}
+    </>
+  );
+}
+
+/** These pages are on the website only, so that there is one text to keep right. */
+const about = [
+  { label: 'Zo gaan we met je gegevens om', path: '/privacy' },
+  { label: 'De huisregels', path: '/juridisch' },
+  { label: 'Stel ons een vraag', path: '/contact' },
+];
+
+function About() {
+  const [problem, setProblem] = useState<string>();
+  const open = (path: string) =>
+    Linking.openURL(website(path)).catch(() => setProblem(describeProblem(undefined)));
+  return (
+    <>
+      <Text accessibilityRole="header" style={styles.heading}>
+        Over ons
+      </Text>
+      {problem && <Problem text={problem} />}
+      {about.map(({ label, path }) => (
+        <Action key={path} label={label} tone="link" onPress={() => void open(path)} />
+      ))}
     </>
   );
 }

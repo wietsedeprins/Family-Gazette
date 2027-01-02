@@ -12,14 +12,21 @@ import {
   type DocumentReport,
   printSpecFor,
 } from '@fgos/publication';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TestApi } from './support.js';
 
 let api: TestApi;
 beforeAll(async () => {
+  vi.stubEnv('SELLER_NAME', 'Voorbeeld BV');
+  vi.stubEnv('SELLER_ADDRESS', 'Dorp 1, 9000 Gent');
+  vi.stubEnv('CONTACT_EMAIL', 'vragen@voorbeeld.be');
+  vi.stubEnv('CONTACT_PHONE', '');
   api = await TestApi.start();
 });
-afterAll(() => api.close());
+afterAll(async () => {
+  await api.close();
+  vi.unstubAllEnvs();
+});
 
 const get = (by: AuthResponse, path: string) => api.call('GET', path, { token: by.accessToken });
 const post = (by: AuthResponse, path: string, body?: object) =>
@@ -159,7 +166,17 @@ describe('composing', () => {
       expect(await api.queuedEdition('compose', id)).toBe(true);
     }
     const [first, second] = await Promise.all(editions.map(({ id }) => snapshotOf(id)));
-    expect(first).toMatchObject({ recipientName: 'Oma', locale: 'nl-BE' });
+    expect(first).toMatchObject({
+      recipientName: 'Oma',
+      locale: 'nl-BE',
+      // For the last page, which tells who publishes the gazette.
+      publisher: {
+        name: 'Voorbeeld BV',
+        address: 'Dorp 1, 9000 Gent',
+        phone: null,
+        email: 'vragen@voorbeeld.be',
+      },
+    });
     expect(second).toMatchObject({ recipientName: 'Opa Marcel', locale: 'fr-BE' });
     const { items } = (await get(lotte, `/families/${familyId}/editions`)).json<EditionPage>();
     expect(items.map(({ recipient }) => recipient.displayName).sort()).toEqual([

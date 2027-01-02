@@ -204,6 +204,8 @@ describe('composing', () => {
     expect(JSON.stringify(drawn)).toContain('Noor');
     expect(JSON.stringify(drawn)).toContain('Oma Jeanne');
     expect((await pages(yearbook)).some(({ kind }) => kind === 'birthdays')).toBe(false);
+    // The birthdays, and after them who made the gazette.
+    expect((await pages(gazette)).at(-1)?.kind).toBe('colophon');
     const { file } = await documentOf(gazette, 'preview');
     expect((await PDFDocument.load(file)).getPageCount()).toBe((await pages(gazette)).length);
   });

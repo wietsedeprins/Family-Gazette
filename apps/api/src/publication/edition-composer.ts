@@ -4,11 +4,14 @@ import { addDays, celebrationsBetween, type PublicationType, sameLanguage } from
 import {
   type ContentBirthday,
   type ContentMessage,
+  type ContentPublisher,
   type ContentSnapshot,
   contentSnapshotSchema,
 } from '@fgos/publication';
 import { LayoutService } from '../assistance/layout.service.js';
+import { type CompanyEnv, companyOf } from '../common/company.js';
 import { messagesInPeriod } from '../content/messages-in-period.js';
+import { ENV } from '../infrastructure.js';
 
 const maxMessages: Record<PublicationType, number> = {
   gazette: 200,
@@ -49,7 +52,10 @@ const toDay = (date: Date) => date.toISOString().slice(0, 10);
 /** Copies what the family wrote into a snapshot. From then on the edition needs nothing else. */
 @Injectable()
 export class EditionComposer {
-  constructor(@Inject(LayoutService) private readonly layouts: LayoutService) {}
+  constructor(
+    @Inject(LayoutService) private readonly layouts: LayoutService,
+    @Inject(ENV) private readonly env: CompanyEnv,
+  ) {}
 
   async freeze(tx: Prisma.TransactionClient, plan: EditionPlan): Promise<ContentSnapshot> {
     const { familyId, publicationType, locale } = plan;
@@ -113,8 +119,15 @@ export class EditionComposer {
       grouping: plan.grouping,
       messages,
       birthdays: await this.birthdays(tx, plan),
+      publisher: this.publisher(),
       choices: await this.choices(tx, plan, messages),
     });
+  }
+
+  /** A way to reach us without a name and an address is for the website, not for paper. */
+  private publisher(): ContentPublisher | null {
+    const { name, address, phone, email } = companyOf(this.env);
+    return name && address ? { name, address, phone, email } : null;
   }
 
   /** Those of the period, and for a gazette also of the month after it: it is read in that month. */
