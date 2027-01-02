@@ -4,6 +4,7 @@ import { NunitoSans_800ExtraBold } from '@expo-google-fonts/nunito-sans/800Extra
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useBells } from '../lib/bells';
 import { SessionProvider, useSession } from '../lib/session';
 
 export default function RootLayout() {
@@ -25,6 +26,7 @@ export default function RootLayout() {
 /** Signing in or out swaps the available screens, so no screen has to guard itself. */
 function Screens() {
   const { signedIn } = useSession();
+  useBells();
   return (
     <>
       <StatusBar style={signedIn ? 'dark' : 'auto'} />
@@ -43,6 +45,8 @@ function Screens() {
           <Stack.Screen name="families/gegevens" />
           <Stack.Screen name="families/aankopen" />
           <Stack.Screen name="families/herroepen" />
+          <Stack.Screen name="families/klokken" />
+          <Stack.Screen name="families/klok-luiden" />
           <Stack.Screen name="families/[familyId]/index" />
           <Stack.Screen name="families/[familyId]/adres" />
           <Stack.Screen name="families/[familyId]/uitnodigen" />

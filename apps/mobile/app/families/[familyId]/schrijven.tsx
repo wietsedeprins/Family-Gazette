@@ -25,6 +25,7 @@ import { confirmStop } from '../../../components/house-screen';
 import { LineScreen, lineText, LineWaiting, Peg, Rope } from '../../../components/line';
 import { pavement } from '../../../components/street-screen';
 import type { ApiClient, ApiResult } from '../../../lib/api-client';
+import { tuneBells } from '../../../lib/bells';
 import { useSession } from '../../../lib/session';
 import { useLoaded } from '../../../lib/use-loaded';
 import { type Photo, usePhotos } from '../../../lib/use-photos';
@@ -108,6 +109,8 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
         schema: messageSchema,
       });
       if (!submitted.ok) return describeProblem(submitted.status, messageProblems);
+      // Nobody has to remind somebody who just wrote.
+      void tuneBells(client);
     }
     router.back();
     return undefined;

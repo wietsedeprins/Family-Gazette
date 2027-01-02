@@ -80,6 +80,7 @@ export async function applyRetention(
         where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] },
       }),
     () => database.closingReminder.deleteMany({ where: { closesOn: { lt: deleted } } }),
+    () => database.pushNotification.deleteMany({ where: { createdAt: { lt: deleted } } }),
     () =>
       database.visitEvent.deleteMany({
         where: { createdAt: { lt: before(periods.RETENTION_STATISTICS_DAYS) } },

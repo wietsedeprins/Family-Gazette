@@ -55,7 +55,14 @@ it('turns a form into a date, and says what is wrong with it', () => {
 });
 
 it('tells when the gazette closes', () => {
-  const closing = { closesOn: '2027-01-31', daysLeft: 3, messages: 4, wroteMyself: false };
+  const closing = {
+    closesOn: '2027-01-31',
+    daysLeft: 3,
+    messages: 4,
+    wroteMyself: false,
+    gazetteName: 'Oma Jeanne',
+    later: [],
+  };
   expect(describeClosing({ closing }, 'Familie Peeters')).toEqual({
     title: 'De krant van Familie Peeters sluit over 3 dagen',
     text: 'Er hangen 4 berichten aan de waslijn. Is er nog nieuws?',

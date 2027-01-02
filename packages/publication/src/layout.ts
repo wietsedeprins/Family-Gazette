@@ -59,6 +59,9 @@ const birthdaySchema = z.strictObject({
 });
 export type PlacedBirthday = z.infer<typeof birthdaySchema>;
 
+const bellSchema = z.strictObject({ when: z.string(), title: z.string() });
+export type PlacedBell = z.infer<typeof bellSchema>;
+
 /** The arrangements of a page, in the order in which a person sees them. */
 export const arrangements = ['wall', 'mixed', 'down', 'large', 'reading'] as const;
 export type Arrangement = (typeof arrangements)[number];
@@ -90,6 +93,7 @@ const pageSchema = z.strictObject({
     'notes',
     'darkroom',
     'birthdays',
+    'belfry',
     'colophon',
     'wall',
   ]),
@@ -105,6 +109,8 @@ const pageSchema = z.strictObject({
   birthdays: z
     .strictObject({ first: birthdaySchema.nullable(), others: z.array(birthdaySchema) })
     .optional(),
+  /** What is coming, each with a bell of its own. Only in the belfry. */
+  bells: z.array(bellSchema).min(1).optional(),
   /** How the messages hang. Only on pages of a design that shows photos whole. */
   hanging: hangingSchema.optional(),
   /** What stays empty below the cards, for a drawing. */
@@ -134,6 +140,10 @@ export const layoutSnapshotSchema = z.strictObject({
     darkroom: z.strictObject({ title: z.string(), from: z.string() }).optional(),
     /** Above the birthdays. Absent when there are none. */
     birthdays: z.strictObject({ title: z.string(), from: z.string() }).optional(),
+    /** Around the bells. Absent when nothing is coming. */
+    belfry: z
+      .strictObject({ title: z.string(), question: z.string(), text: z.string() })
+      .optional(),
     /** On the last page. Absent in a yearbook and in editions from before that page. */
     colophon: z
       .strictObject({

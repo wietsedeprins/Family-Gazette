@@ -22,6 +22,7 @@ import { BakeryScreen, bakeryText, Cake } from '../../../components/bakery';
 import { confirmStop } from '../../../components/house-screen';
 import { PostForm } from '../../../components/post-form';
 import type { ApiClient, ApiResult } from '../../../lib/api-client';
+import { tuneBells } from '../../../lib/bells';
 import { readBirthdays } from '../../../lib/calendar';
 import { useSession } from '../../../lib/session';
 import { useLoaded } from '../../../lib/use-loaded';
@@ -66,8 +67,10 @@ function Order({ familyId, birthday }: { familyId: string; birthday: Birthday | 
   const remove = async (id: string) => {
     const path = `/birthdays/${encodeURIComponent(id)}`;
     const result = await client.request(path, { method: 'DELETE', schema: z.undefined() });
-    if (result.ok) router.back();
-    else setRefusal(describeProblem(result.status, birthdayProblems));
+    if (result.ok) {
+      void tuneBells(client);
+      router.back();
+    } else setRefusal(describeProblem(result.status, birthdayProblems));
   };
   return (
     <BakeryScreen title={line?.title ?? 'Zet een verjaardag erbij'} text={line?.when}>
@@ -98,6 +101,7 @@ function Order({ familyId, birthday }: { familyId: string; birthday: Birthday | 
               const conflict = birthday ? changedElsewhere : fullCalendar;
               return describeProblem(result.status, { ...birthdayProblems, 409: conflict });
             }
+            void tuneBells(client);
             router.back();
             return undefined;
           }}

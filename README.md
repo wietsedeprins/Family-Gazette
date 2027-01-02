@@ -74,6 +74,11 @@ The arrows below a photo move it to an earlier or later place in the message.
 page of the gazette. It also says when the gazette closes, and turns the reminder by mail on or off. An
 admin chooses the closing day under the settings of the family, on the website only.
 
+The app asks once whether it may ring. "Waarvoor luiden we?" shows a belfry with a bell for each kind of
+news, to turn on or off, and "Laat de klok eens horen" rings one. On an iPhone with Expo Go the phone
+rings for birthdays and before a gazette closes; the other three need an app of our own (see
+"Notifications on phones" in `docs/OPERATIONS.md`). On paper it is the page "Luister wat eraan komt".
+
 Another button leads to the private chat of the family, "Over de straat", with the number of new
 messages. Website and app look for new messages every few seconds while the chat is open. Both let you
 send a photo, change or delete your own message, and report one of someone else. An admin of the family

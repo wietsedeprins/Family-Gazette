@@ -17,6 +17,7 @@ What we keep, for how long, and what people can do about it. This describes what
 | Sessions | To stay signed in | Nobody |
 | A question from the contact page: name, e-mail address, message | To answer it | Our own people, in the mailbox of `CONTACT_EMAIL`. The software keeps no copy |
 | Birthdays: a name, a day and a month, and a year only when the family wants to tell the age | To congratulate somebody in the gazette | The family |
+| The address of a phone at the push service, and which notifications somebody wants | To ring for what is new | Nobody. With `PUSH_PROVIDER=expo` a notification passes through Expo and Apple or Google: names of people, and never a text or a photo |
 | Visits, only of who said yes: a random number, the kind of page, how it came in, how fast the page was | To see what works on the website | Our own people, as totals |
 | How many people said yes and no to that, per day | To know how much the totals leave out | Our own people |
 
@@ -33,6 +34,8 @@ The worker looks every hour. The periods are settings, in days.
 | Sessions that ended | 30 | `RETENTION_SESSION_DAYS` |
 | Links for a new password or to confirm an address | Until they are used or expire | fixed |
 | Who got a reminder for which closing day | 30 | `RETENTION_DELETED_DAYS` |
+| About what a phone rang already | 30 | `RETENTION_DELETED_DAYS` |
+| The address of a phone | As long as it is signed in | fixed |
 | Visits | 400 | `RETENTION_STATISTICS_DAYS` |
 | Invitations that ended | 90 | `RETENTION_INVITATION_DAYS` |
 | Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data, withdrawals | 730 | `RETENTION_LOG_DAYS` |
@@ -57,7 +60,7 @@ A chat message that was reported stays until an admin of the family settles the 
 `POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. The page `/gegevens` and the app ask for it. In it:
 - `lees-mij.html`: the messages, chat and photos to read, without internet and without a script.
 - `bewaarblad.pdf`: one A4 that says what is in the file and from which day it is.
-- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments with the withdrawal from them, print orders, birthdays this person wrote down, reports, sessions and activity. Only what this person made or is.
+- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments with the withdrawal from them, print orders, birthdays this person wrote down, wishes for notifications, reports, sessions and activity. Only what this person made or is.
 - `fotos/`: the photos this person sent, in full size. A photo from before full sizes were kept is at most 5000 pixels wide or high. An edited photo is in it twice: as it was sent and as it was made.
 - `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
 
@@ -70,7 +73,7 @@ Then, in one step:
 - An account with nobody else in it goes completely: families, recipients, messages, chat, gazettes, print orders and every file. Parcels that are at the printer already are not stopped.
 - In families that stay: messages that are in no approved gazette are emptied and their photos deleted. Gazettes that were not approved yet and hold those messages are withdrawn. Chat messages are emptied. Messages in approved gazettes stay, signed "Verwijderd account"; the gazettes themselves keep the name that was printed.
 - Of an edited photo in an approved gazette the printed part stays; the uncut original is deleted within the hour once it is a day old.
-- Memberships, sessions, mailed links, reminders, and invitations to this address are deleted.
+- Memberships, sessions, phones, mailed links, reminders, notifications, and invitations to this address are deleted.
 - Birthdays stay, also when this person wrote them down, because they are of the family. The family removes the one of this person itself.
 - Name, address, phone number and password are wiped. The empty row stays, so that what it points to stays whole.
 - Nothing is charged to this person again. What a family paid for runs until the end of the period.

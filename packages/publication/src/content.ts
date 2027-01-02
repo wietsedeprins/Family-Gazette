@@ -62,6 +62,11 @@ export const contentSnapshotSchema = z.strictObject({
    * do snapshots that were stored then.
    */
   birthdays: z.array(birthdaySchema).default([]),
+  /**
+   * The day on which the family closes the gazette after this one. Null without a closing day, in a
+   * yearbook, and in snapshots from before the bells.
+   */
+  nextClosing: z.iso.date().nullable().default(null),
   /** Null as long as we have no address, and in snapshots from before the colophon. */
   publisher: publisherSchema.nullable().default(null),
   /** The layout suggestions that someone accepted. */

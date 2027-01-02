@@ -16,3 +16,25 @@ export async function messagesForClosing(
     GROUP BY m.author_id`;
   return new Map(rows.map((row) => [row.author_id, row.count]));
 }
+
+/** Who gets the gazette of a family, for `gazetteNameOf`. */
+export const gazetteReaderFields = {
+  name: true,
+  recipients: { where: { status: 'active' }, select: { displayName: true }, take: 2 },
+  residentFamilyLinks: {
+    where: { status: 'active', recipients: { status: 'active' } },
+    select: { recipients: { select: { displayName: true } } },
+    take: 2,
+  },
+} satisfies Prisma.FamilySelect;
+
+/** 'De krant van Oma Jeanne', or of the family when more people get it. Null when nobody does. */
+export function gazetteNameOf(
+  family: Prisma.FamilyGetPayload<{ select: typeof gazetteReaderFields }>,
+): string | null {
+  const [reader, another] = [
+    ...family.recipients,
+    ...family.residentFamilyLinks.map(({ recipients }) => recipients),
+  ];
+  return reader ? (another ? family.name : reader.displayName) : null;
+}

@@ -5,6 +5,7 @@ import {
   createEmailProvider,
   createPaymentProviders,
   createPrintProviders,
+  createPushProvider,
   createTranslationProviders,
   S3ObjectStorage,
 } from '@fgos/integrations';
@@ -16,6 +17,7 @@ import { createDataWorker, schedulePrivacyRounds } from './data-queue.js';
 import { createMediaWorker, scheduleCleanUp } from './media-queue.js';
 import { hasBrowser } from './browser.js';
 import { type Log, Observability } from './observability.js';
+import { createNotificationWorker, scheduleNotificationRounds } from './notification-queue.js';
 import { createPrintWorker, schedulePrintRounds } from './printing-queue.js';
 import { createPublicationWorker, scheduleEditionRelease } from './publication-queue.js';
 import { createReminderWorker, scheduleReminderRounds } from './reminder-queue.js';
@@ -80,6 +82,7 @@ const workers: Worker[] = [
     email: createEmailProvider(env),
     appUrl: env.APP_URL,
   }),
+  createNotificationWorker(env.REDIS_URL, { database, push: createPushProvider(env) }),
 ];
 
 const observability = new Observability({
@@ -98,6 +101,7 @@ for (const schedule of [
   scheduleBillingRounds,
   schedulePrivacyRounds,
   scheduleReminderRounds,
+  scheduleNotificationRounds,
 ]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {

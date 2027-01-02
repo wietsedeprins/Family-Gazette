@@ -241,6 +241,7 @@ describe('a copy of your data', () => {
       families: [{ name: 'Familie Peeters', role: 'editor' }],
       messages: [{ body: 'Van Karim zelf.', photos: [{ id: photo }] }],
       chatMessages: [{ body: 'Wie haalt oma op?' }],
+      notifications: { messages: true, chat: false },
     });
     const page = files.get('lees-mij.html')?.toString() ?? '';
     expect(page).toContain('Van Karim zelf.');
@@ -295,9 +296,16 @@ describe('the end of an account', () => {
     await database.familyMember.create({
       data: { familyId: family.familyId, userId: karim.id, role: 'editor' },
     });
+    const phone = randomUUID();
     await database.session.create({
-      data: { userId: karim.id, expiresAt: new Date(Date.now() + DAY) },
+      data: {
+        userId: karim.id,
+        expiresAt: new Date(Date.now() + DAY),
+        pushDevice: { create: { token: phone } },
+      },
     });
+    await database.notificationPreference.create({ data: { userId: karim.id, chat: true } });
+    await database.pushNotification.create({ data: { userId: karim.id, subject: 'message:1' } });
     await database.accountToken.create({
       data: {
         userId: karim.id,
@@ -377,6 +385,9 @@ describe('the end of an account', () => {
     });
     const left = { where: { userId: karim.id } };
     expect(await database.session.count(left)).toBe(0);
+    expect(await database.pushDevice.count({ where: { token: phone } })).toBe(0);
+    expect(await database.notificationPreference.count(left)).toBe(0);
+    expect(await database.pushNotification.count(left)).toBe(0);
     expect(await database.familyMember.count(left)).toBe(0);
     expect(await database.invitation.count({ where: { email: karim.email } })).toBe(0);
     const body = async (messageId: string) =>
@@ -562,6 +573,12 @@ describe('what was kept long enough', () => {
         },
       });
     const tomorrow = new Date(Date.now() + DAY);
+    await database.pushNotification.createMany({
+      data: [
+        { userId: lotte.id, subject: 'message:oud', createdAt: old },
+        { userId: lotte.id, subject: 'message:nieuw' },
+      ],
+    });
     const links = [await link(null, old), await link(old, tomorrow), await link(null, tomorrow)];
     const visitorId = randomUUID();
     const visit = { visitorId, kind: 'page', page: 'start' };
@@ -587,6 +604,8 @@ describe('what was kept long enough', () => {
 
     const proofs = await database.withdrawal.findMany({ where: { email: withdrawn } });
     expect(proofs.map(({ purchase }) => purchase)).toEqual(['729 dagen geleden']);
+    const told = await database.pushNotification.findMany({ where: { userId: lotte.id } });
+    expect(told.map(({ subject }) => subject)).toEqual(['message:nieuw']);
     const left = await database.accountToken.findMany({ where: { userId: lotte.id } });
     expect(left.map(({ id }) => id)).toEqual([links[2]?.id]);
     expect(await database.visitEvent.count({ where: { visitorId } })).toBe(1);

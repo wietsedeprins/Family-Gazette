@@ -29,6 +29,8 @@ export interface Template {
   darkroomTop: number | null;
   /** How many birthdays fit on the page with the cake and on one after it, or null without them. */
   birthdays: { first: number; next: number } | null;
+  /** How many bells hang on the page with what is coming, or null without that page. */
+  bells: number | null;
   /** Whether the last page tells who made the gazette. */
   colophon: boolean;
   /** From the last message to the bottom edge, with the page number in it. */
@@ -82,6 +84,7 @@ const gazette: Template = {
   top: 31,
   darkroomTop: null,
   birthdays: null,
+  bells: null,
   colophon: false,
   bottom: 19,
   entriesPerPage: 12,
@@ -122,6 +125,9 @@ const onWall: Template = {
   wall,
 };
 
+/** Version 6 tells what is coming, with room to answer, design "De beiaard". */
+const withBelfry: Template = { ...onWall, version: 6, bells: 3 };
+
 /** The kiosk on the cover of a yearbook, with family photos on the papers in its rack. */
 export const coverKiosk: Rect = { x: 33, y: 49, w: 144, h: 144 / kioskAspectRatio };
 const onCover = ({ x, y, w, h }: Rect): Rect => ({
@@ -149,6 +155,8 @@ export const templates: readonly Template[] = [
   { ...withColophon, publicationType: 'special' },
   { ...onWall, publicationType: 'special' },
   onWall,
+  { ...withBelfry, publicationType: 'special' },
+  withBelfry,
   yearbook,
   { ...yearbook, version: 2, styles: wallStyles, wall: { ...wall, top: 14, bottom: 22 } },
 ];

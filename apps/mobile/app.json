@@ -15,6 +15,13 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#D99A4E",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "ios": {

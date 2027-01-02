@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Action } from '../../components/action';
 import { PostScreen } from '../../components/post-screen';
+import { isBellQuestionOpen } from '../../lib/bells';
 import { useSession } from '../../lib/session';
 
 const paint = [colors.mailbox, colors.door, colors.night];
@@ -21,6 +22,7 @@ interface Letterbox {
   id: string;
   name: string;
   role: string;
+  isFamily: boolean;
   open: () => void;
 }
 
@@ -64,12 +66,14 @@ export default function FamiliesScreen() {
         id: familyId,
         name,
         role: ownFamilyRoleDescriptions[role],
+        isFamily: true,
         open: () => router.push({ pathname: '/families/[familyId]', params: { familyId } }),
       })),
       ...organizations.data.items.map(({ id: organizationId, legalName, role }) => ({
         id: organizationId,
         name: legalName,
         role: describeOwnWork(role),
+        isFamily: false,
         open: () =>
           router.push({
             pathname: '/organisaties/[organizationId]',
@@ -83,6 +87,22 @@ export default function FamiliesScreen() {
     useCallback(() => {
       void load();
     }, [load]),
+  );
+
+  // Asked once, and only to somebody who has a family to hear about.
+  const hasFamily = boxes?.some(({ isFamily }) => isFamily) ?? false;
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFamily) return undefined;
+      let here = true;
+      isBellQuestionOpen().then(
+        (open) => open && here && router.push('/families/klok-luiden'),
+        () => undefined,
+      );
+      return () => {
+        here = false;
+      };
+    }, [hasFamily]),
   );
 
   const confirm = async () => {
@@ -151,6 +171,11 @@ export default function FamiliesScreen() {
         label="Ik kreeg een cadeau"
         tone="link"
         onPress={() => router.push('/families/cadeau')}
+      />
+      <Action
+        label="Waarvoor luiden we?"
+        tone="link"
+        onPress={() => router.push('/families/klokken')}
       />
       <Action label="Je aankopen" tone="link" onPress={() => router.push('/families/aankopen')} />
       <Action label="Jouw gegevens" tone="link" onPress={() => router.push('/families/gegevens')} />

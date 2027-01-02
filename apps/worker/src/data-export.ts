@@ -7,7 +7,13 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { PrivacyEnv } from '@fgos/config';
 import type { PrismaClient } from '@fgos/database';
-import { dataExportKey, originalKey, originalType, variantKey } from '@fgos/domain';
+import {
+  dataExportKey,
+  defaultNotificationPreferences,
+  originalKey,
+  originalType,
+  variantKey,
+} from '@fgos/domain';
 import { type EmailProvider, letter, type ObjectStorage } from '@fgos/integrations';
 import { type KeepsakeSheet, keepsakeSheetHtml, keepsakeSheetSpec } from '@fgos/publication';
 import { ZipFile } from 'yazl';
@@ -228,6 +234,7 @@ async function collectData(database: PrismaClient, userId: string) {
     birthdays,
     sessions,
     activity,
+    notifications,
   ] = await Promise.all([
     database.user.findUniqueOrThrow({
       where: { id: userId },
@@ -363,6 +370,10 @@ async function collectData(database: PrismaClient, userId: string) {
       orderBy: { id: 'asc' },
       select: { action: true, resourceType: true, createdAt: true },
     }),
+    database.notificationPreference.findUnique({
+      where: { userId },
+      select: { closing: true, birthdays: true, messages: true, chat: true, gazette: true },
+    }),
   ]);
   return {
     madeAt: new Date(),
@@ -393,5 +404,6 @@ async function collectData(database: PrismaClient, userId: string) {
     birthdays: birthdays.map(({ families: { name: family }, ...row }) => ({ family, ...row })),
     sessions,
     activity,
+    notifications: notifications ?? defaultNotificationPreferences,
   };
 }

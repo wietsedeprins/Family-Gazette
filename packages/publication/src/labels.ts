@@ -16,6 +16,13 @@ interface Labels {
     /** Behind the day, when it is the birthday of who reads it. */
     you: string;
   };
+  belfry: {
+    title: string;
+    closes: string;
+    /** Above the lines to write on, for who has no phone to answer with. */
+    question: string;
+    text: string;
+  };
   colophon: {
     title: string;
     mat: string;
@@ -65,6 +72,12 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           ? `${name} ${isOver ? 'was' : 'is'} jarig`
           : `${name} ${isOver ? 'werd' : 'wordt'} ${age}`,
       you: 'Dat ben jij!',
+    },
+    belfry: {
+      title: 'Luister wat eraan komt',
+      closes: 'De volgende krant sluit',
+      question: 'Zelf nieuws?',
+      text: 'Schrijf het hier op. Wie op bezoek komt, hangt het voor je aan de waslijn.',
     },
     colophon: {
       title: 'Wie woont er achter deze krant?',
@@ -120,6 +133,12 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           : `${name} ${isOver ? 'a eu' : 'aura'} ${age} ${age === 1 ? 'an' : 'ans'}`,
       you: 'C’est toi !',
     },
+    belfry: {
+      title: 'Écoutez ce qui arrive',
+      closes: 'Le prochain journal se termine',
+      question: 'Des nouvelles à raconter ?',
+      text: 'Écrivez-les ici. Votre prochaine visite les accrochera pour vous à la corde à linge.',
+    },
     colophon: {
       title: 'Qui habite derrière ce journal ?',
       mat: 'bienvenue',
@@ -174,6 +193,12 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           : `${name} ${isOver ? 'wurde' : 'wird'} ${age}`,
       you: 'Das bist du!',
     },
+    belfry: {
+      title: 'Hör, was kommt',
+      closes: 'Die nächste Zeitung schließt',
+      question: 'Selbst Neuigkeiten?',
+      text: 'Schreib sie hier auf. Wer zu Besuch kommt, hängt sie für dich an die Wäscheleine.',
+    },
     colophon: {
       title: 'Wer wohnt hinter dieser Zeitung?',
       mat: 'willkommen',
@@ -227,6 +252,12 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
           ? `${name} ${isOver ? 'had' : 'has'} a birthday`
           : `${name} ${isOver ? 'turned' : 'turns'} ${age}`,
       you: 'That is you!',
+    },
+    belfry: {
+      title: 'Listen, what is coming',
+      closes: 'The next gazette closes',
+      question: 'News of your own?',
+      text: 'Write it down here. Whoever visits you will hang it on the washing line for you.',
     },
     colophon: {
       title: 'Who lives behind this gazette?',

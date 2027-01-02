@@ -104,6 +104,16 @@ A family whose payment arrives after the family was deleted gets nothing: the pa
 ## Reminders
 The worker looks every half hour which gazettes close within three days, and mails who did not write yet, between 9 and 20 hours for the family. To see one now, set the closing day of a family to tomorrow (`PATCH /families/{familyId}` with `closingDay`) for a family with a recipient, restart the worker, and open Mailpit. Nobody gets a second mail for the same closing day; delete the row in `closing_reminders` to try again.
 
+## Notifications on phones
+- `PUSH_PROVIDER`: `mock`, `expo` or `none`. Production refuses `mock`. `none` sends nothing; what a phone plans by itself goes on.
+- `EXPO_ACCESS_TOKEN`: only for an Expo project that asks for it.
+
+The worker looks every half minute what is new, and is silent between 21 and 8 hours for the family. Nobody hears the same thing twice: `push_notifications` holds what was told. Expo says later whether a phone is gone, and then its address is deleted.
+
+Before `expo` works: an Apple developer account, an app of our own made with EAS, and its project id in `extra.eas.projectId` of `apps/mobile/app.json`. The app gives its address only then. Nothing of this was tried with a real phone yet. Take Expo up in the list of companies that handle data, with its terms.
+
+What a phone plans by itself can be tried in Expo Go on an iPhone: put a birthday of tomorrow on the calendar, or press "Laat de klok eens horen". Expo Go on Android cannot do it.
+
 ## Running the platform
 The demo account `beheer@demo.local` runs the platform, on the website at `/beheer`. The same by hand, with its token:
 

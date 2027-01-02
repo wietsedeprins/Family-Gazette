@@ -239,6 +239,7 @@ describe('composing', () => {
     const birthdays = [
       { name: 'Noor', date: '2027-01-11', age: 6 },
       { name: 'Oma Jeanne', date: '2027-01-19', age: null },
+      { name: 'Karim', date: '2027-02-19', age: 41 },
     ];
     const gazette = await composing([message()], 'gazette', birthdays);
     const yearbook = await composing([message()], 'yearbook', birthdays);
@@ -250,7 +251,11 @@ describe('composing', () => {
     expect(drawn).toHaveLength(1);
     expect(JSON.stringify(drawn)).toContain('Noor');
     expect(JSON.stringify(drawn)).toContain('Oma Jeanne');
-    expect((await pages(yearbook)).some(({ kind }) => kind === 'birthdays')).toBe(false);
+    const bells = (await pages(gazette)).find(({ kind }) => kind === 'belfry')?.bells;
+    expect(bells).toEqual([{ when: '19 februari', title: 'Karim wordt 41' }]);
+    for (const kind of ['birthdays', 'belfry']) {
+      expect((await pages(yearbook)).some((page) => page.kind === kind)).toBe(false);
+    }
     // The birthdays, and after them who made the gazette.
     expect((await pages(gazette)).at(-1)?.kind).toBe('colophon');
     const { file } = await documentOf(gazette, 'preview');

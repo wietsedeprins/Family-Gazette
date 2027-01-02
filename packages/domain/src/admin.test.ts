@@ -25,5 +25,5 @@ it('ends support access by itself', () => {
 });
 
 it('watches every queue once', () => {
-  expect(new Set(workQueues).size).toBe(7);
+  expect(new Set(workQueues).size).toBe(8);
 });

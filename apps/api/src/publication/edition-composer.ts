@@ -1,6 +1,13 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@fgos/database';
-import { addDays, celebrationsBetween, type PublicationType, sameLanguage } from '@fgos/domain';
+import {
+  addDays,
+  celebrationsBetween,
+  closingOf,
+  type PublicationType,
+  sameLanguage,
+  todayIn,
+} from '@fgos/domain';
 import {
   type ContentBirthday,
   type ContentMessage,
@@ -50,6 +57,16 @@ export interface EditionPlan {
 
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
+/** Of the first gazette after this one that is still open. */
+function nextClosing(
+  { publicationType, periodEnd }: EditionPlan,
+  { closingDay, timezone }: { closingDay: number | null; timezone: string },
+): string | null {
+  if (closingDay === null || publicationType === 'yearbook') return null;
+  const [today, after] = [todayIn(timezone), addDays(toDay(periodEnd), 1)];
+  return closingOf(closingDay, today > after ? today : after).closesOn;
+}
+
 /** Copies what the family wrote into a snapshot. From then on the edition needs nothing else. */
 @Injectable()
 export class EditionComposer {
@@ -67,7 +84,7 @@ export class EditionComposer {
 
     const family = await tx.family.findUniqueOrThrow({
       where: { id: familyId },
-      select: { name: true },
+      select: { name: true, closingDay: true, timezone: true },
     });
     const rows = await tx.message.findMany({
       where: { id: { in: found.map(({ id }) => id) } },
@@ -120,6 +137,7 @@ export class EditionComposer {
       grouping: plan.grouping,
       messages,
       birthdays: await this.birthdays(tx, plan),
+      nextClosing: nextClosing(plan, family),
       publisher: this.publisher(),
       choices: await this.choices(tx, plan, messages),
     });

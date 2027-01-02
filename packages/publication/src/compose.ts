@@ -5,6 +5,7 @@ import type { ContentBirthday, ContentMessage, ContentSnapshot } from './content
 import { Frames } from './frames.js';
 import { Gallery } from './gallery.js';
 import {
+  dayLabel,
   labelsFor,
   listLabel,
   monthLabel,
@@ -12,7 +13,7 @@ import {
   periodLabel,
   weekdayLabel,
 } from './labels.js';
-import type { Arrangement, LayoutSnapshot, Page, PlacedBirthday } from './layout.js';
+import type { Arrangement, LayoutSnapshot, Page, PlacedBell, PlacedBirthday } from './layout.js';
 import type { PrintSpec } from './spec.js';
 import { type Template, templateFor } from './template.js';
 
@@ -346,6 +347,26 @@ function birthdayWords({ birthdays, familyName, locale }: ContentSnapshot) {
   return { title: labels.title(named), from: labels.from(birthdays.length, familyName) };
 }
 
+/** The next birthdays and the day on which the next gazette closes, in the order of the calendar. */
+function belfryPages({ template, content }: Context): Loose[] {
+  const { birthdays, nextClosing, periodEnd, locale } = content;
+  if (!template.bells) return [];
+  const labels = labelsFor(locale);
+  const coming = birthdays
+    .filter(({ date }) => date > periodEnd)
+    // The day to close always has a bell: that is the one to do something for.
+    .slice(0, template.bells - (nextClosing ? 1 : 0))
+    .map(({ name, date, age }) => ({ date, title: labels.birthdays.turns(name, age, false) }));
+  const all = nextClosing
+    ? [...coming, { date: nextClosing, title: labels.belfry.closes }]
+    : coming;
+  if (all.length === 0) return [];
+  const bells = all
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ date, title }): PlacedBell => ({ when: dayLabel(date, locale), title }));
+  return [{ ...blank('belfry'), bells }];
+}
+
 /** Names in the order in which they wrote, as many as fit on the last page. */
 const NAMES = { max: 12, letters: 95 };
 
@@ -403,7 +424,7 @@ export function composeLayout(
   const pages =
     content.publicationType === 'yearbook'
       ? yearbookPages(context, spec)
-      : [...gazettePages(context, spec), ...birthdayPages(context)];
+      : [...gazettePages(context, spec), ...birthdayPages(context), ...belfryPages(context)];
   // The colophon is the back of the gazette, so pages to write on come before it.
   const last = template.colophon ? [blank('colophon')] : [];
   while ((pages.length + last.length) % spec.pageMultiple !== 0) pages.push(blank('notes'));
@@ -425,6 +446,13 @@ export function composeLayout(
         darkroom: { title: labels.darkroom.title, from: labels.darkroom.from(familyName) },
       }),
       ...(pages.some(({ kind }) => kind === 'birthdays') && { birthdays: birthdayWords(content) }),
+      ...(pages.some(({ kind }) => kind === 'belfry') && {
+        belfry: {
+          title: labels.belfry.title,
+          question: labels.belfry.question,
+          text: labels.belfry.text,
+        },
+      }),
       ...(template.colophon && { colophon: colophonWords(content) }),
     },
     pages: pages.map((page, at) => ({ ...page, number: at + 1 })),

@@ -7,7 +7,7 @@ const draw = (
   change: Parameters<typeof content>[0],
   bleed = false,
   missing: string[] = [],
-  version = 5,
+  version = 6,
 ) => {
   const snapshot = content(change);
   const layout = composeLayout(snapshot, spec, templateFor('gazette', 'kiosk', version));
@@ -96,6 +96,21 @@ it('puts a cake on the counter for every birthday, and a long name on two lines'
   expect(page).not.toMatch(/<i>|Gradient|filter:|<image/);
   const sizes = [...page.matchAll(/font-size:([\d.]+)pt/g)].map(([, size]) => Number(size));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+});
+
+it('rings for what is coming, and leaves room to write back', () => {
+  const long = 'Oudtante <i>Marie-Antoinette Vandenbroucke-De Smedt van de Kust';
+  const birthdays = ['Noor', long].map((name) => ({ name, date: '2027-02-11', age: 6 }));
+  for (const locale of ['nl-BE', 'fr-BE', 'de-BE', 'en-GB']) {
+    const { html, layout } = draw({ locale, birthdays, nextClosing: '2027-02-28' });
+    const title = layout.words.belfry?.question.slice(0, 8) ?? 'niets';
+    const page = html.split('<section').find((part) => part.includes(title)) ?? '';
+    expect(page).toContain('&#60;i&#62;Marie-Antoinette');
+    expect(page).not.toMatch(/<i>|Gradient|filter:|<image/);
+    const lines = [...page.matchAll(/class="line[^>]*top:([\d.]+)mm[^>]*font-size:([\d.]+)pt/g)];
+    expect(Math.min(...lines.map(([, , size]) => Number(size)))).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...lines.map(([, top]) => Number(top)))).toBeLessThanOrEqual(284);
+  }
 });
 
 it('ends with our front door, on which nothing runs off its place', () => {

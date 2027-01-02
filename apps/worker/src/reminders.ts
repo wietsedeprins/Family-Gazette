@@ -1,4 +1,10 @@
-import { messagesForClosing, type Prisma, type PrismaClient } from '@fgos/database';
+import {
+  gazetteNameOf,
+  gazetteReaderFields,
+  messagesForClosing,
+  type Prisma,
+  type PrismaClient,
+} from '@fgos/database';
 import {
   type Closing,
   closingNoticeDays,
@@ -6,6 +12,7 @@ import {
   type FamilyRole,
   familyRoles,
   hasFamilyPermission,
+  hourIn,
   todayIn,
 } from '@fgos/domain';
 import { type EmailProvider, letter, oneLine } from '@fgos/integrations';
@@ -26,23 +33,12 @@ const writers = familyRoles.filter((role: FamilyRole) =>
 );
 
 const familyFields = {
+  ...gazetteReaderFields,
   id: true,
-  name: true,
   timezone: true,
   closingDay: true,
-  recipients: { where: { status: 'active' }, select: { displayName: true }, take: 2 },
-  residentFamilyLinks: {
-    where: { status: 'active', recipients: { status: 'active' } },
-    select: { recipients: { select: { displayName: true } } },
-    take: 2,
-  },
 } satisfies Prisma.FamilySelect;
 type FamilyRow = Prisma.FamilyGetPayload<{ select: typeof familyFields }>;
-
-const hourIn = (timeZone: string, now: Date) =>
-  Number(
-    new Intl.DateTimeFormat('en', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now),
-  );
 
 const when = (daysLeft: number) =>
   daysLeft === 0 ? 'vandaag' : daysLeft === 1 ? 'morgen' : `over ${daysLeft} dagen`;
@@ -85,13 +81,9 @@ async function remindFamily(
   if (closingDay === null || hour < firstHour || hour > lastHour) return;
   const closing = closingOf(closingDay, todayIn(timezone, now));
   if (closing.daysLeft > closingNoticeDays) return;
-  const readers = [
-    ...family.recipients,
-    ...family.residentFamilyLinks.map(({ recipients }) => recipients),
-  ];
   // Nobody gets a gazette, so there is nothing to be in time for.
-  const [reader, another] = readers;
-  if (!reader) return;
+  const gazetteName = gazetteNameOf(family);
+  if (gazetteName === null) return;
 
   const closesOn = new Date(closing.closesOn);
   const members = await database.familyMember.findMany({
@@ -112,7 +104,7 @@ async function remindFamily(
   if (members.length === 0) return;
   const written = await messagesForClosing(database, familyId, closing);
   const waiting = [...written.values()].reduce((total, count) => total + count, 0);
-  const name = oneLine(another ? family.name : reader.displayName);
+  const name = oneLine(gazetteName);
   let failure: unknown;
   for (const { userId, users } of members) {
     // Whoever wrote already did what we would ask.

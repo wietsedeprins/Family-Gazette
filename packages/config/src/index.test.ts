@@ -90,6 +90,7 @@ describe('providers of translations and suggestions', () => {
       TRANSLATION_PROVIDER: 'none',
       PRINT_PROVIDER: 'in_house',
       EMAIL_PROVIDER: 'smtp',
+      PUSH_PROVIDER: 'none',
     };
     expect(() => loadWorkerEnv(production)).toThrow(/AI_PROVIDER/);
     expect(loadWorkerEnv({ ...production, AI_PROVIDER: 'none' }).TRANSLATION_PROVIDER).toEqual([]);
@@ -125,6 +126,7 @@ describe('printers', () => {
       TRANSLATION_PROVIDER: 'none',
       AI_PROVIDER: 'none',
       EMAIL_PROVIDER: 'smtp',
+      PUSH_PROVIDER: 'none',
     };
     expect(() => loadWorkerEnv(production)).toThrow(/PRINT_PROVIDER/);
     const external = { ...production, ...outside, PRINT_PROVIDER: 'external' };
@@ -171,6 +173,7 @@ describe('loadApiEnv', () => {
         ...api,
         ...noMocks,
         EMAIL_PROVIDER: 'smtp',
+        PUSH_PROVIDER: 'none',
         NODE_ENV: 'production',
         JWT_ACCESS_SECRET,
       }),
@@ -180,7 +183,13 @@ describe('loadApiEnv', () => {
   it('has no metrics without a token, and no local token in production', () => {
     expect(loadApiEnv({ ...api, METRICS_TOKEN: '' }).METRICS_TOKEN).toBeUndefined();
     expect(() => loadApiEnv({ ...api, METRICS_TOKEN: 'kort' })).toThrow(/METRICS_TOKEN/);
-    const production = { ...api, ...noMocks, EMAIL_PROVIDER: 'smtp', NODE_ENV: 'production' };
+    const production = {
+      ...api,
+      ...noMocks,
+      EMAIL_PROVIDER: 'smtp',
+      PUSH_PROVIDER: 'none',
+      NODE_ENV: 'production',
+    };
     const METRICS_TOKEN = 'local_dev_metrics_change_me';
     expect(() => loadApiEnv({ ...production, METRICS_TOKEN })).toThrow(/METRICS_TOKEN/);
   });
@@ -193,9 +202,12 @@ describe('loadApiEnv', () => {
   });
 
   it('refuses a mail provider that delivers nothing in production', () => {
-    const production = { ...api, ...noMocks, NODE_ENV: 'production' };
+    const production = { ...api, ...noMocks, PUSH_PROVIDER: 'none', NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
     expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
+    const mock = { ...production, EMAIL_PROVIDER: 'smtp', PUSH_PROVIDER: 'mock' };
+    expect(() => loadApiEnv(mock)).toThrow(/PUSH_PROVIDER/);
+    expect(loadApiEnv({ ...mock, PUSH_PROVIDER: 'expo' }).PUSH_PROVIDER).toBe('expo');
   });
 });
 
@@ -209,6 +221,7 @@ describe('payments', () => {
     AI_PROVIDER: 'none',
     PRINT_PROVIDER: 'in_house',
     EMAIL_PROVIDER: 'smtp',
+    PUSH_PROVIDER: 'none',
   };
 
   it('are pretended on a computer of our own, with the plans of this repository', () => {
