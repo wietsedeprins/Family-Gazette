@@ -39,6 +39,8 @@ export async function fits(page: Page) {
     );
     expect(overflow, `${path} at ${width}px`).toBe(0);
   }
+  // After a link the title can come a moment later than the page. Without one this still fails.
+  await expect(page, path).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations, path).toEqual([]);
 }
