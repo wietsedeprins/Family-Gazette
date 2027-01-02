@@ -414,13 +414,14 @@ components:
         status: { type: string, enum: [active, paused, archived] }
     Family:
       type: object
-      required: [id, tenantId, name, timezone, status, updatedAt, role]
+      required: [id, tenantId, name, timezone, status, createdAt, updatedAt, role]
       properties:
         id: { type: string, format: uuid }
         tenantId: { type: string, format: uuid }
         name: { type: string }
         timezone: { type: string }
         status: { type: string, enum: [active, paused, archived] }
+        createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         role: { type: string, enum: [family_admin, editor, contributor, reader] }
     FamilyPage:

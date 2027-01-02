@@ -145,3 +145,11 @@ Sizes and margins come from `printSpecFor(provider, type)`, chosen with `PRINT_P
 
 ## ADR-034: The worker has an image of its own
 It needs Chromium in the version that belongs to `playwright-core`, so it starts from the Playwright image of Microsoft. That image is large, and the API stays small without it. Outside Docker, `pnpm browser:install` downloads the same browser. Publication has a queue of its own that makes one edition at a time, so a large yearbook does not hold up photos or translations.
+
+## ADR-035: De krantenkiosk is the design of gazettes and yearbooks
+Chosen out of five designs on 2027-01-02. Gazettes hang on pegs below a striped awning, on the website, in the app, on paper and on the cover of a yearbook.
+- The drawings are functions in `packages/design`, and the print template, the website and the app all use them.
+- The print template is called `kiosk`. It replaces `basis`, which only existed during development. Editions that were composed with `basis` keep their files. What was not rendered yet has to be composed again.
+- Words on the screens live in `packages/contracts/src/edition-forms.ts`, so the website and the app say the same.
+- The app offers whole months and years. Other days are for the website.
+- Everyone in the family sees the kiosk. Who only reads finds approved editions there, because the API leaves out the rest.

@@ -144,7 +144,7 @@ function photoHeights({ content }: Context, photos: readonly ContentPhoto[], wid
     const natural = (width * first.height) / first.width;
     const ideal = Math.min(Math.max(natural, width * 0.5), width * 1.05) * factor;
     return {
-      min: Math.min(ideal, width * 0.45),
+      min: Math.min(ideal, width * 0.4),
       ideal,
       max: Math.max(ideal, Math.min(natural * 1.3, width * 1.25)),
     };
@@ -300,9 +300,9 @@ export function place(
         padding / 2,
       )
     : [];
-  const top = beside
-    ? at.y + (at.h - text) / 2
-    : at.y + padding + (photos.length > 0 ? photoHeight + padding : 0);
+  // Words without a photo hang in the middle, like a poster.
+  const centred = beside || photos.length === 0;
+  const top = centred ? at.y + (at.h - text) / 2 : at.y + padding + photoHeight + padding;
   const lineWidth = beside ? column - padding : columns.length > 1 ? column : inner;
   const lines = columns.flatMap((lines, index): PlacedLine[] => {
     let y = top;

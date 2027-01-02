@@ -1,5 +1,6 @@
 import { describeDay, describePrint, localeLabels } from '@fgos/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { changePrinting, stopWriting } from '../../../../../../lib/family-actions';
 import { loadFamily, loadLinkedResident } from '../../../../../../lib/family-api';
 import { Confirm, HousePage, Pane } from '../../../../../(house)/house-page';
@@ -32,6 +33,13 @@ export default async function LinkedResidentPage(props: {
           {family.name} schrijft voor {displayName} sinds {describeDay(resident.linkedAt)}. De krant
           komt in het {localeLabels[resident.locale] ?? resident.locale}.
         </p>
+        {family.status !== 'archived' && (
+          <p>
+            <Link href={`/families/${family.id}/krant/${id}`} className={street.button}>
+              Krant klaarmaken
+            </Link>
+          </p>
+        )}
       </section>
       <section className={street.option}>
         <h2>{describePrint(organizationMayPrint)}</h2>

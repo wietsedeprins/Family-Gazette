@@ -125,6 +125,16 @@ export default function StreetOfFamily() {
               })
             }
           />
+          <Action
+            label="Naar de kiosk"
+            tone="lamp"
+            onPress={() =>
+              router.push({
+                pathname: '/families/[familyId]/kiosk',
+                params: { familyId: family.id },
+              })
+            }
+          />
         </View>
       }
       street={
@@ -134,7 +144,7 @@ export default function StreetOfFamily() {
               <Plate key={recipient.id} recipient={recipient} manages={manages} open={open} />
             ))}
             {linked.map((resident) => (
-              <LinkedPlate key={resident.id} familyId={family.id} resident={resident} />
+              <LinkedPlate key={resident.id} familyId={family.id} resident={resident} open={open} />
             ))}
             {manages && <NewPlate familyId={family.id} />}
           </View>
@@ -249,10 +259,20 @@ function Plate({
           {manages && <Text style={styles.plateLink}>Aanpassen</Text>}
         </View>
       </Pressable>
+      <Gazettes familyId={familyId} id={id} name={displayName} open={open} />
+    </View>
+  );
+}
+
+/** What was made for this house, and the next one. */
+function Gazettes(props: { familyId: string; id: string; name: string; open: boolean }) {
+  const { familyId, id, name, open } = props;
+  return (
+    <View style={styles.gazettes}>
       {open && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Krant klaarmaken: ${displayName}`}
+          accessibilityLabel={`Krant klaarmaken: ${name}`}
           onPress={() =>
             router.push({
               pathname: '/families/[familyId]/krant',
@@ -264,38 +284,55 @@ function Plate({
           <Text style={styles.plateLink}>Krant klaarmaken</Text>
         </Pressable>
       )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Gazetten: ${name}`}
+        onPress={() =>
+          router.push({
+            pathname: '/families/[familyId]/kiosk',
+            params: { familyId, recipientId: id, name },
+          })
+        }
+        style={styles.gazette}
+      >
+        <Text style={styles.plateLink}>Gazetten</Text>
+      </Pressable>
     </View>
   );
 }
 
 /** Someone who lives in a care home: a lit window in its wall instead of a house. */
-function LinkedPlate({ familyId, resident }: { familyId: string; resident: LinkedResident }) {
+function LinkedPlate(props: { familyId: string; resident: LinkedResident; open: boolean }) {
+  const { familyId, resident, open } = props;
   const width = useHouseWidth();
   const wall = { width: width * 0.78, height: (width * 0.78) / houseAspectRatio };
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() =>
-        router.push({
-          pathname: '/families/[familyId]/bewoner',
-          params: { familyId, residentId: resident.id },
-        })
-      }
-      style={[styles.lot, { width }]}
-    >
-      <View style={[styles.wall, wall]}>
-        <Pane families={1} width={width * 0.58} />
-      </View>
-      <View style={styles.plate}>
-        <Text style={styles.plateName}>{resident.displayName}</Text>
-        <Text style={styles.plateText}>
-          Woont in {resident.siteName}
-          {'\n'}
-          {resident.organizationName}
-        </Text>
-        <Text style={styles.plateLink}>Bekijk het raam</Text>
-      </View>
-    </Pressable>
+    <View style={[styles.lot, { width }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() =>
+          router.push({
+            pathname: '/families/[familyId]/bewoner',
+            params: { familyId, residentId: resident.id },
+          })
+        }
+        style={styles.home}
+      >
+        <View style={[styles.wall, wall]}>
+          <Pane families={1} width={width * 0.58} />
+        </View>
+        <View style={styles.plate}>
+          <Text style={styles.plateName}>{resident.displayName}</Text>
+          <Text style={styles.plateText}>
+            Woont in {resident.siteName}
+            {'\n'}
+            {resident.organizationName}
+          </Text>
+          <Text style={styles.plateLink}>Bekijk het raam</Text>
+        </View>
+      </Pressable>
+      <Gazettes familyId={familyId} id={resident.id} name={resident.displayName} open={open} />
+    </View>
   );
 }
 
@@ -326,12 +363,11 @@ const styles = StyleSheet.create({
   houses: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 24, paddingBottom: 20 },
   lot: { alignItems: 'center' },
   home: { width: '100%', flexGrow: 1, alignItems: 'center' },
+  gazettes: { width: '100%', backgroundColor: colors.lamp },
   gazette: {
-    width: '100%',
     minHeight: 46,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    backgroundColor: colors.lamp,
   },
   wall: {
     alignItems: 'center',

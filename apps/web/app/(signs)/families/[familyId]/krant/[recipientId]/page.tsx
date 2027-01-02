@@ -1,4 +1,4 @@
-import { describeSign, lastMonth, languageName, previewPage } from '@fgos/contracts';
+import { describeSign, languageName, previewPage, suggestPeriod } from '@fgos/contracts';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -7,7 +7,8 @@ import {
   loadMentioned,
   loadTranslations,
 } from '../../../../../../lib/assistance-api';
-import { loadFamily, loadRecipient } from '../../../../../../lib/family-api';
+import { loadReceiver } from '../../../../../../lib/edition-api';
+import { loadFamily } from '../../../../../../lib/family-api';
 import { Layout, OutsideHelp, SignsPage, Wall } from '../../../../signs';
 
 export const metadata: Metadata = { title: 'De krant klaarmaken | Family Gazette' };
@@ -24,7 +25,7 @@ export default async function PrepareGazette(props: {
   const cursor = typeof na === 'string' ? na : undefined;
   const family = await loadFamily(familyId);
   if (family.role !== 'family_admin' && family.role !== 'editor') notFound();
-  const recipient = await loadRecipient(family.id, recipientId);
+  const recipient = await loadReceiver(family.id, recipientId);
   const { locale, displayName } = recipient;
   const [page, settings, { run }] = await Promise.all([
     loadTranslations(family.id, locale, cursor),
@@ -69,7 +70,7 @@ export default async function PrepareGazette(props: {
           recipient={recipient}
           run={run}
           messages={messages}
-          period={run ?? lastMonth()}
+          period={run ?? suggestPeriod('gazette', family.createdAt)}
         />
       )}
       <OutsideHelp settings={settings} />

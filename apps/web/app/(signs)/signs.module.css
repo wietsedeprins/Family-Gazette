@@ -552,6 +552,26 @@
   cursor: pointer;
 }
 
+.toKiosk {
+  margin-top: 22px;
+}
+
+.toKiosk a {
+  display: inline-block;
+  padding: 14px 26px;
+  border-radius: 12px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font-size: 1.19rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.toKiosk a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* An A4 page. */
 .preview {
   display: flex;

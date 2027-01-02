@@ -16,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fgos/design": "workspace:*",
     "@fgos/domain": "workspace:*",
     "zod": "catalog:"
   },

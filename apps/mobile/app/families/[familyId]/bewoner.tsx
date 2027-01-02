@@ -57,6 +57,7 @@ export default function LinkedResidentScreen() {
   const { family, resident } = data;
   const { displayName, siteName, organizationName, organizationMayPrint, updatedAt } = resident;
   const manages = family.role === 'family_admin';
+  const makes = (manages || family.role === 'editor') && family.status !== 'archived';
 
   const changePrinting = async () => {
     const result = await client.request(path, {
@@ -96,6 +97,28 @@ export default function LinkedResidentScreen() {
         {family.name} schrijft voor {displayName} sinds {describeDay(resident.linkedAt)}. De krant
         komt in het {localeLabels[resident.locale] ?? resident.locale}.
       </Text>
+      {makes && (
+        <Action
+          label="Krant klaarmaken"
+          tone="lamp"
+          onPress={() =>
+            router.push({
+              pathname: '/families/[familyId]/krant',
+              params: { familyId, recipientId: residentId },
+            })
+          }
+        />
+      )}
+      <Action
+        label={`Gazetten van ${displayName}`}
+        tone="dashed"
+        onPress={() =>
+          router.push({
+            pathname: '/families/[familyId]/kiosk',
+            params: { familyId, recipientId: residentId, name: displayName },
+          })
+        }
+      />
       <Text accessibilityRole="header" style={houseText.heading}>
         {describePrint(organizationMayPrint)}
       </Text>

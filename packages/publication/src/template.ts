@@ -1,3 +1,4 @@
+import { kioskAspectRatio, kioskPapers } from '@fgos/design';
 import type { PublicationType } from '@fgos/domain';
 import type { Rect, TextStyle } from './layout.js';
 import { type Face, points } from './text.js';
@@ -44,23 +45,32 @@ const styles: Template['styles'] = {
 
 export const leadingOf = ({ styles }: Template, style: TextStyle) => points(styles[style].leading);
 
-/** Filled in per design; a change of any measure is a new version, or old editions would shift. */
+/** Design "De krantenkiosk". A change of any measure is a new version, or old editions would shift. */
 const gazette: Template = {
-  name: 'basis',
+  name: 'kiosk',
   version: 1,
   publicationType: 'gazette',
-  margin: 14,
-  gutter: 6,
+  margin: 13,
+  gutter: 5.5,
   rowGap: 9,
   padding: 4,
-  frontTop: 84,
+  frontTop: 83,
   chapterTop: 62,
-  top: 30,
-  bottom: 20,
+  top: 31,
+  bottom: 19,
   entriesPerPage: 12,
   coverPhotos: [],
   styles,
 };
+
+/** The kiosk on the cover of a yearbook, with family photos on the papers in its rack. */
+export const coverKiosk: Rect = { x: 33, y: 49, w: 144, h: 144 / kioskAspectRatio };
+const onCover = ({ x, y, w, h }: Rect): Rect => ({
+  x: coverKiosk.x + x * coverKiosk.w,
+  y: coverKiosk.y + y * coverKiosk.h,
+  w: w * coverKiosk.w,
+  h: h * coverKiosk.h,
+});
 
 export const templates: readonly Template[] = [
   gazette,
@@ -68,8 +78,8 @@ export const templates: readonly Template[] = [
   {
     ...gazette,
     publicationType: 'yearbook',
-    chapterTop: 58,
-    coverPhotos: [0, 1, 2, 3, 4, 5].map((at) => ({ x: 56.5 + at * 16.4, y: 168, w: 14, h: 14 })),
+    chapterTop: 56,
+    coverPhotos: kioskPapers.map(onCover),
   },
 ];
 

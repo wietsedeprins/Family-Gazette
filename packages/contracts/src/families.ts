@@ -55,6 +55,7 @@ export const familySchema = z.strictObject({
   name: z.string(),
   timezone: z.string(),
   status: lifecycleSchema,
+  createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   /** The role of the person who asks. */
   role: familyRoleSchema,

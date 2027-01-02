@@ -27,6 +27,7 @@ interface FamilyRow {
   tenantId: string;
   name: string;
   timezone: string;
+  createdAt: Date;
   status: string;
   updatedAt: Date;
 }
@@ -34,7 +35,8 @@ interface FamilyRow {
 function toFamily(row: FamilyRow, role: FamilyRole): Family {
   const { id, tenantId, name, timezone } = row;
   const status = row.status as FamilyStatus;
-  return { id, tenantId, name, timezone, status, updatedAt: row.updatedAt.toISOString(), role };
+  const [createdAt, updatedAt] = [row.createdAt.toISOString(), row.updatedAt.toISOString()];
+  return { id, tenantId, name, timezone, status, createdAt, updatedAt, role };
 }
 
 /** Refuses an edit that started from an older version than the stored one. */

@@ -1,13 +1,19 @@
 import { expect, it } from 'vitest';
 import {
   airmailSvg,
+  awningSvg,
   basketSvg,
   closedWindowSvg,
   cobblesSvg,
   colors,
   gableSvgs,
+  goodSvg,
   houseIndex,
   houseSvgs,
+  kioskColors,
+  kioskPapers,
+  kioskSvg,
+  lookSvg,
   neighbourCount,
   neighbourIndex,
   neighbourSvg,
@@ -66,6 +72,7 @@ it.each([
   ['neighbours', neighbours.join('') + closedWindowSvg],
   ['facing houses', Object.values(gableSvgs).join('') + cobblesSvg + pavedSvg(3, 2)],
   ['screws of a sign', screwSvg + screwHoleSvg],
+  ['kiosk', kioskSvg() + awningSvg(4, kioskColors.red) + goodSvg + lookSvg],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
@@ -100,4 +107,12 @@ it.each([
 it('puts one figure per family behind the window', () => {
   const figures = (drawing: string) => drawing.match(/<circle/g)?.length ?? 0;
   expect(Object.values(windowSvgs).map(figures)).toEqual([0, 0, 1, 2, 3]);
+});
+
+it('leaves room in the rack of the kiosk for six pictures', () => {
+  expect(kioskPapers).toHaveLength(6);
+  kioskPapers.forEach(({ x, y, w, h }, at) => {
+    expect(x).toBeGreaterThan(at === 0 ? 0 : (kioskPapers[at - 1]?.x ?? 0) + w);
+    expect(Math.max(x + w, y + h)).toBeLessThan(1);
+  });
 });
