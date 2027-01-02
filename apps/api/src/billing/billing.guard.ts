@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { enterScope } from '../common/request-context.js';
 import type { AuthenticatedRequest } from '../identity/auth.guard.js';
 import { type BillingAccess, BillingAccessService } from './billing-access.service.js';
 
@@ -54,6 +55,7 @@ export class BillingGuard implements CanActivate {
       throw new ForbiddenException('Only who manages the account can do this.');
     }
     request.billingAccess = access;
+    enterScope(access);
     return true;
   }
 }

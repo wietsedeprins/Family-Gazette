@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { hasSitePermission, type SitePermission } from '@fgos/domain';
+import { enterScope } from '../common/request-context.js';
 import type { AuthenticatedRequest } from '../identity/auth.guard.js';
 import {
   assertManages,
@@ -68,6 +69,7 @@ export class OrganizationGuard implements CanActivate {
     if (!access) throw notFound();
     if (this.reflector.get<string>(NEED, context.getHandler()) === 'manager') assertManages(access);
     request.organizationAccess = access;
+    enterScope({ tenantId: access.tenantId });
     return true;
   }
 }
@@ -89,6 +91,7 @@ export class ResidentGuard implements CanActivate {
     if (!access) throw notFound();
     if (!hasSitePermission(access.siteRole, permission)) throw forbidden();
     request.residentAccess = access;
+    enterScope({ tenantId: access.tenantId });
     return true;
   }
 }

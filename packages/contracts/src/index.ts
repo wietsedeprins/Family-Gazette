@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export * from './admin.js';
 export * from './assistance.js';
 export * from './assistance-forms.js';
 export * from './edition-forms.js';
@@ -17,6 +18,7 @@ export * from './organization-forms.js';
 export * from './organizations.js';
 export * from './print-forms.js';
 export * from './printing.js';
+export * from './privacy.js';
 export * from './tenancy.js';
 
 export const dependencyStatusSchema = z.enum(['up', 'down']);

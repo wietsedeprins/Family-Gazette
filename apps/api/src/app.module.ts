@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AdminController } from './admin/admin.controller.js';
+import { AdminListService } from './admin/admin-list.service.js';
+import { AdminOverviewService } from './admin/admin-overview.service.js';
+import { QueueMonitor } from './admin/queue-monitor.js';
+import { SupportController, SupportVisitController } from './admin/support.controller.js';
+import { SupportService } from './admin/support.service.js';
 import { AssistanceQueue } from './assistance/assistance-queue.js';
 import { LayoutController } from './assistance/layout.controller.js';
 import { LayoutService } from './assistance/layout.service.js';
@@ -22,6 +28,7 @@ import { ChatModerationController } from './chat/chat-moderation.controller.js';
 import { ChatModerationService } from './chat/chat-moderation.service.js';
 import { ChatService } from './chat/chat.service.js';
 import { InvitationMailer } from './common/invitation-mailer.js';
+import { PlatformGuard } from './common/platform.guard.js';
 import { RateLimiter } from './common/rate-limiter.js';
 import { MediaController } from './content/media.controller.js';
 import { MediaQueue } from './content/media-queue.js';
@@ -37,6 +44,7 @@ import { RecipientController } from './families/recipient.controller.js';
 import { RecipientService } from './families/recipient.service.js';
 import { HealthController } from './health/health.controller.js';
 import { HealthService } from './health/health.service.js';
+import { Metrics, MetricsController } from './health/metrics.js';
 import { AccessTokens } from './identity/access-tokens.js';
 import { AuthGuard } from './identity/auth.guard.js';
 import { IdentityController } from './identity/identity.controller.js';
@@ -54,13 +62,15 @@ import { ResidentController } from './organizations/resident.controller.js';
 import { ResidentService } from './organizations/resident.service.js';
 import { StaffController } from './organizations/staff.controller.js';
 import { StaffService } from './organizations/staff.service.js';
-import { PlatformGuard } from './printing/platform.guard.js';
 import { PrintOrderController } from './printing/print-order.controller.js';
 import { PrintOrderService } from './printing/print-order.service.js';
 import { PrintQueue } from './printing/print-queue.js';
 import { PrintWebhookController } from './printing/print-webhook.controller.js';
 import { ProductionController } from './printing/production.controller.js';
 import { ProductionService } from './printing/production.service.js';
+import { DataQueue } from './privacy/data-queue.js';
+import { PrivacyController } from './privacy/privacy.controller.js';
+import { PrivacyService } from './privacy/privacy.service.js';
 import { EditionComposer } from './publication/edition-composer.js';
 import { EditionController } from './publication/edition.controller.js';
 import { EditionService } from './publication/edition.service.js';
@@ -71,8 +81,8 @@ import { TenancyController } from './tenancy/tenancy.controller.js';
 import { TenantService } from './tenancy/tenant.service.js';
 
 @Module({
-  providers: [RateLimiter, InvitationMailer, EntitlementService],
-  exports: [RateLimiter, InvitationMailer, EntitlementService],
+  providers: [RateLimiter, InvitationMailer, EntitlementService, PlatformGuard],
+  exports: [RateLimiter, InvitationMailer, EntitlementService, PlatformGuard],
 })
 class CommonModule {}
 
@@ -130,7 +140,7 @@ class PublicationModule {}
 @Module({
   imports: [CommonModule, FamiliesModule],
   controllers: [PrintOrderController, ProductionController, PrintWebhookController],
-  providers: [PrintOrderService, ProductionService, PrintQueue, PlatformGuard],
+  providers: [PrintOrderService, ProductionService, PrintQueue],
 })
 class PrintingModule {}
 
@@ -174,6 +184,20 @@ class ChatModule {}
 class OrganizationsModule {}
 
 @Module({
+  imports: [CommonModule, FamiliesModule],
+  controllers: [AdminController, SupportController, SupportVisitController],
+  providers: [AdminOverviewService, AdminListService, SupportService, QueueMonitor],
+})
+class AdminModule {}
+
+@Module({
+  imports: [CommonModule],
+  controllers: [PrivacyController],
+  providers: [PrivacyService, DataQueue],
+})
+class PrivacyModule {}
+
+@Module({
   imports: [
     InfrastructureModule,
     IdentityModule,
@@ -186,8 +210,10 @@ class OrganizationsModule {}
     BillingModule,
     ChatModule,
     OrganizationsModule,
+    AdminModule,
+    PrivacyModule,
   ],
-  controllers: [HealthController],
-  providers: [HealthService],
+  controllers: [HealthController, MetricsController],
+  providers: [HealthService, Metrics],
 })
 export class AppModule {}

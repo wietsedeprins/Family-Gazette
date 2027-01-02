@@ -103,6 +103,9 @@ services:
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://storage:8333
       SMTP_HOST: mailpit
+      WORKER_PORT: 3002
+    ports:
+      - '127.0.0.1:${WORKER_PORT:-3002}:3002'
     depends_on:
       postgres:
         condition: service_healthy

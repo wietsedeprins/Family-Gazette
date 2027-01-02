@@ -122,7 +122,34 @@ const billingSchema = z.object({
   SELLER_VAT_NUMBER: z.string().default(''),
 });
 
+const days = (fallback: number, min = 1) =>
+  z.coerce.number().int().min(min).max(3_650).default(fallback);
+
+/** How long things are kept. docs/PRIVACY.md explains each of them. */
+const privacySchema = z.object({
+  // Between asking to delete an account and doing it.
+  ACCOUNT_DELETION_DAYS: days(30),
+  // How long the file with somebody's own data can be fetched.
+  DATA_EXPORT_DAYS: days(7),
+  // What was deleted, and reports that were settled.
+  RETENTION_DELETED_DAYS: days(30),
+  RETENTION_SESSION_DAYS: days(30),
+  RETENTION_INVITATION_DAYS: days(90),
+  // The audit log, support access and what providers of texts were asked.
+  RETENTION_LOG_DAYS: days(730, 30),
+});
+export type PrivacyEnv = z.infer<typeof privacySchema>;
+
+const observabilitySchema = z.object({
+  // Who reads /metrics shows this as a bearer token. Without it there are no metrics.
+  METRICS_TOKEN: filled(z.string().min(16)),
+  // The worker answers /health, /ready and /metrics here. 0 turns that off.
+  WORKER_PORT: z.coerce.number().int().min(0).max(65535).default(3002),
+});
+
 export type WorkerEnv = Env &
+  PrivacyEnv &
+  z.infer<typeof observabilitySchema> &
   StorageEnv &
   z.infer<typeof assistanceSchema> &
   z.infer<typeof publicationSchema> &
@@ -157,6 +184,8 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
     ...parse(publicationSchema, source),
     ...parse(printApiSchema, source),
     ...parse(emailSchema, source),
+    ...parse(privacySchema, source),
+    ...parse(observabilitySchema, source),
     ...billing,
     catalogue: readCatalogue(billing.PLANS_FILE),
   };
@@ -184,6 +213,9 @@ export function loadWorkerEnv(source: Source = process.env): WorkerEnv {
     throw new Error('MOLLIE_API_KEY: is needed when PAYMENT_PROVIDER is mollie');
   }
   if (env.NODE_ENV === 'production') {
+    if (env.METRICS_TOKEN?.includes(LOCAL_SECRET_MARKER)) {
+      throw new Error('METRICS_TOKEN: uses the local-only secret in production');
+    }
     if (env.PAYMENT_PROVIDER === 'mock') {
       throw new Error('PAYMENT_PROVIDER: mock takes no money; use mollie');
     }

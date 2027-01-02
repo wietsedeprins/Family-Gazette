@@ -12,13 +12,15 @@ import type { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { createBillingWorker, scheduleBillingRounds } from './billing-queue.js';
 import { createAssistanceWorker, scheduleRelease } from './assistance-queue.js';
+import { createDataWorker, schedulePrivacyRounds } from './data-queue.js';
 import { createMediaWorker, scheduleCleanUp } from './media-queue.js';
 import { hasBrowser } from './browser.js';
+import { type Log, Observability } from './observability.js';
 import { createPrintWorker, schedulePrintRounds } from './printing-queue.js';
 import { createPublicationWorker, scheduleEditionRelease } from './publication-queue.js';
 import { createSystemWorker } from './system-queue.js';
 
-const log = (level: string, message: string, extra: object = {}) =>
+const log: Log = (level, message, extra = {}) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), level, message, ...extra }));
 
 const env = loadWorkerEnv();
@@ -63,22 +65,30 @@ const workers: Worker[] = [
     appUrl: env.APP_URL,
     giftCodeSecret: env.GIFT_CODE_SECRET,
   }),
+  createDataWorker(env.REDIS_URL, {
+    database,
+    storage,
+    email: createEmailProvider(env),
+    appUrl: env.APP_URL,
+    periods: env,
+  }),
 ];
 
-for (const worker of workers) {
-  const queue = worker.name;
-  worker.on('ready', () => log('info', 'worker ready', { queue }));
-  worker.on('failed', (job, error) =>
-    log('error', 'job failed', { queue, jobId: job?.id, job: job?.name, error: error.name }),
-  );
-  worker.on('error', (error) => log('error', 'worker error', { queue, error: error.name }));
-}
+const observability = new Observability({
+  database,
+  redis,
+  redisUrl: env.REDIS_URL,
+  token: env.METRICS_TOKEN,
+});
+for (const worker of workers) observability.watch(worker, log);
+if (env.WORKER_PORT > 0) observability.listen(env.WORKER_PORT, log);
 for (const schedule of [
   scheduleCleanUp,
   scheduleRelease,
   scheduleEditionRelease,
   schedulePrintRounds,
   scheduleBillingRounds,
+  schedulePrivacyRounds,
 ]) {
   schedule(env.REDIS_URL).catch((error: unknown) =>
     log('error', 'clean-up not scheduled', {
@@ -92,7 +102,7 @@ if (!hasBrowser(env.PDF_BROWSER_PATH)) {
 }
 
 async function stop(): Promise<void> {
-  await Promise.all(workers.map((worker) => worker.close()));
+  await Promise.all([observability.close(), ...workers.map((worker) => worker.close())]);
   redis.disconnect();
   await database.$disconnect();
   process.exit(0);

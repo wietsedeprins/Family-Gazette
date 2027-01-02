@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Param,
-  Post,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import {
   type AssignPrinterRequest,
   assignPrinterRequestSchema,
@@ -23,11 +13,11 @@ import {
 import { UuidPipe } from '../common/uuid.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { StorageOrigin } from '../content/storage-origin.js';
-import { Operator, PlatformGuard } from './platform.guard.js';
+import { Operator, RequireProduction } from '../common/platform.guard.js';
 import { ProductionService } from './production.service.js';
 
 @Controller('admin/print-orders')
-@UseGuards(PlatformGuard)
+@RequireProduction()
 export class ProductionController {
   constructor(@Inject(ProductionService) private readonly production: ProductionService) {}
 

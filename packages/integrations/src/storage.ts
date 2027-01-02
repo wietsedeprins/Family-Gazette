@@ -2,10 +2,13 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface UploadRequest {
@@ -30,8 +33,12 @@ export interface ObjectStorage {
   size(key: string): Promise<number | undefined>;
   read(key: string, range?: { bytes: number }): Promise<Uint8Array>;
   write(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  /** For what is too large to keep in memory. The largest file is 5 GB. */
+  writeFile(key: string, path: string, contentType: string): Promise<void>;
   /** Files that do not exist are fine. */
   remove(keys: string[]): Promise<void>;
+  /** Everything under a folder, whose name ends with a slash. */
+  removeFolder(folder: string): Promise<void>;
 }
 
 /** The variables that `@fgos/config` checks. */
@@ -146,6 +153,20 @@ export class S3ObjectStorage implements ObjectStorage {
     );
   }
 
+  async writeFile(key: string, path: string, contentType: string): Promise<void> {
+    const { size } = await stat(path);
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.options.bucket,
+        Key: key,
+        Body: createReadStream(path),
+        ContentLength: size,
+        ContentType: contentType,
+        CacheControl: 'private, no-store',
+      }),
+    );
+  }
+
   async remove(keys: string[]): Promise<void> {
     const { Errors } = await this.client.send(
       new DeleteObjectsCommand({
@@ -154,6 +175,19 @@ export class S3ObjectStorage implements ObjectStorage {
       }),
     );
     if (Errors?.length) throw new Error(`The storage kept ${Errors.length} files.`);
+  }
+
+  async removeFolder(folder: string): Promise<void> {
+    // Without the slash, `editions/1` would take `editions/10` along.
+    if (!/^[^/].*\/$/.test(folder)) throw new Error('The name of a folder ends with a slash.');
+    for (;;) {
+      const { Contents = [], IsTruncated } = await this.client.send(
+        new ListObjectsV2Command({ Bucket: this.options.bucket, Prefix: folder }),
+      );
+      const keys = Contents.flatMap(({ Key }) => (Key ? [Key] : []));
+      if (keys.length > 0) await this.remove(keys);
+      if (!IsTruncated || keys.length === 0) return;
+    }
   }
 
   /** The host is part of the signature, so each origin needs a client of its own. */

@@ -19,7 +19,44 @@ model AuditLog {
   users        User?    @relation(fields: [actorUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants      Tenant?  @relation(fields: [tenantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@index([createdAt], map: "idx_audit_logs_created")
+  @@index([tenantId, id(sort: Desc)], map: "idx_audit_logs_tenant")
   @@map("audit_logs")
+}
+
+model DataRequest {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  kind          String
+  status        String
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  scheduledFor  DateTime? @map("scheduled_for") @db.Timestamptz(6)
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  storageKey    String?   @unique @map("storage_key")
+  fileSizeBytes BigInt?   @map("file_size_bytes")
+  users         User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId, createdAt(sort: Desc)], map: "idx_data_requests_user")
+  @@map("data_requests")
+}
+
+model SupportAccess {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  familyId   String    @map("family_id") @db.Uuid
+  operatorId String    @map("operator_id") @db.Uuid
+  reason     String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  endedAt    DateTime? @map("ended_at") @db.Timestamptz(6)
+  families   Family    @relation(fields: [familyId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  operator   User      @relation(fields: [operatorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([familyId, createdAt(sort: Desc)], map: "idx_support_access_family")
+  @@index([operatorId, createdAt(sort: Desc)], map: "idx_support_access_operator")
+  @@map("support_access")
 }
 
 model ChatMessage {
@@ -178,6 +215,7 @@ model Family {
   mediaAssets         MediaAsset[]
   recipients          Recipient[]
   residentFamilyLinks ResidentFamilyLink[]
+  supportAccess       SupportAccess[]
   payments            Payment[]
   subscriptions       Subscription[]
 
@@ -796,6 +834,7 @@ model Tenant {
   publicationTemplates PublicationTemplate[]
   recipients           Recipient[]
   subscriptions        Subscription[]
+  supportAccess        SupportAccess[]
   tenantMemberships    TenantMembership[]
 
   @@map("tenants")
@@ -838,6 +877,9 @@ model User {
   consentRecordings       Recipient[]
   linkConsents            ResidentFamilyLink[]     @relation("LinkConsenter")
   linkRevocations         ResidentFamilyLink[]     @relation("LinkRevoker")
+
+  dataRequests  DataRequest[]
+  supportAccess SupportAccess[]
 
   createdEditions  Edition[]    @relation("EditionCreator")
   approvedEditions Edition[]    @relation("EditionApprover")

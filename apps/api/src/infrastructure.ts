@@ -1,6 +1,6 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { type ApiEnv, loadApiEnv } from '@fgos/config';
-import { createDatabase, type PrismaClient } from '@fgos/database';
+import { createDatabase, type PrismaClient, withScope } from '@fgos/database';
 import {
   createEmailProvider,
   createPaymentProviders,
@@ -12,6 +12,7 @@ import {
   S3ObjectStorage,
 } from '@fgos/integrations';
 import { Redis } from 'ioredis';
+import { currentScope } from './common/request-context.js';
 
 export const ENV = Symbol('ENV');
 export const DATABASE = Symbol('DATABASE');
@@ -28,7 +29,7 @@ export const PAYMENTS = Symbol('PAYMENTS');
     {
       provide: DATABASE,
       inject: [ENV],
-      useFactory: (env: ApiEnv) => createDatabase(env.DATABASE_URL),
+      useFactory: (env: ApiEnv) => withScope(createDatabase(env.DATABASE_URL), currentScope),
     },
     {
       provide: REDIS,

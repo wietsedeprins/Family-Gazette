@@ -6,6 +6,8 @@ Base URL: `/api/v1`. JSON requests and responses. Bearer access token except reg
 - `GET /health` (public) -> 200 `{status:"ok"|"degraded",dependencies:{database,redis}}`
 - `GET /ready` (public) -> same body; 503 when a dependency is down
 
+- `GET /metrics` -> Prometheus text, with `METRICS_TOKEN` as the bearer token; otherwise 404
+
 Every response carries `x-correlation-id`.
 
 ## Authentication
@@ -17,6 +19,14 @@ Every response carries `x-correlation-id`.
 - `PATCH /me` `{displayName?,locale?}`
 
 Passwords have 12 to 128 characters. A refresh token works once. A second use within 10 seconds counts as a retry and gets a new token; a later one ends the session. Login, registration and refresh answer 429 past their rate limit.
+
+## Your own data
+See `PRIVACY.md` for what is in the copy and what deleting does.
+- `GET /me/data` -> `{export,deletion,blockers:[{reason,name}],goesAlong:[name],deletionDays}`: the newest request of each kind, what stands in the way of deleting, and which accounts would go along
+- `POST /me/data-requests` `{kind:"export"}` -> 201. While one is being made, asking again gives that one. Five a day.
+- `POST /me/data-requests` `{kind:"deletion",password}` -> 201 with `scheduledFor`; 403 for a wrong password; 409 when others would be left without anybody in charge; 429 after five tries in 15 minutes
+- `POST /me/data-requests/{requestId}/cancel` -> 200, keeps the account
+- `GET /me/data-requests/{requestId}/file` -> `{url}` of the ZIP, for its owner, until `expiresAt`
 
 ## Tenants
 A tenant is an account: a family or a care organization. Roles: owner, admin, editor, member, viewer, care_staff.
@@ -232,9 +242,18 @@ Presents. Anyone with an account can buy one.
 **402** means that the plan of the family does not have this: one more recipient, photo, message, gazette or copy, or another kind of publication. A larger plan takes it away.
 
 ## Admin
-- `GET /admin/overview`
-- `GET /admin/editions?status=`
-- `GET /admin/audit-logs`
+For an owner or admin of the tenant of type `platform`. To everybody else, the printing house included, these routes are 404. No answer holds a message, a photo, a title or a word of the chat.
+- `GET /admin/overview` -> `{counts,attention,queues}`. `queues` is null when Redis does not answer.
+- `GET /admin/users`, `/admin/tenants`, `/admin/families`, `/admin/editions`, `/admin/subscriptions`, each with `?q=&status=&cursor=&limit=` -> newest first. `q` is an id or part of a name; for people also a whole e-mail address. Addresses are shown as `l•••@voorbeeld.be`.
+- `GET /admin/audit-logs?action=&tenantId=&actorId=&cursor=&limit=` -> `action` is `support.started`, or `support` for all of them
+
+Support access: looking along with one family, for a while and for a reason. The family gets a mail.
+- `POST /admin/support-access` `{familyId,reason,minutes:30|60|240}` -> 201; 409 when this operator has one for this family
+- `GET /admin/support-access?cursor=&limit=` -> of everybody
+- `GET /admin/support-access/{supportId}/family` -> members, recipients with addresses, gazettes, orders, subscription and payments. Only for who asked; 403 when it is over. Every call is in the audit log.
+- `POST /admin/support-access/{supportId}/end` -> 200, by any operator
+- `GET /families/{familyId}/support-access` -> for the family itself: who looked along, when and why
+
 
 The production board is for an owner, admin or editor of the tenant of type `platform`, which only the database can make. To everybody else these routes are 404. Every change, and every opened package, is in the audit log of the family's account.
 - `GET /admin/print-orders?group=&provider=&cursor=&limit=` -> newest first, with `counts` per group: `to_print`, `printing`, `printed`, `shipped`, `delivered`, `failed`. An order shows its number, city and pages, and no names, titles or streets.

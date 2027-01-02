@@ -196,3 +196,31 @@ A family without a subscription has the free limits. That includes every family 
 People lose paper, so the buyer has to be able to print a voucher twice. A random code would then have to be stored. Instead the code is an HMAC of the id of the present with `GIFT_CODE_SECRET`, and the database has its SHA-256 to find it by. Who steals the database has no codes, and who steals the secret has no ids. The price is that the secret cannot change while codes are out.
 
 The code is typed over from paper: 16 signs without I, L, O and U, in groups of four, and small letters, spaces and an O for a 0 are forgiven. That is 80 bits, with a limit on attempts. In a mail it stands behind the `#` of a link, which browsers do not send to a server.
+
+## ADR-044: Running the platform is a job of its own, and looking at a family is an exception
+An owner or admin of the `platform` tenant sees lists: who, how many, in which state. An editor there is the printing house and sees orders only, as before. The lists show no word that a family wrote, and hide most of an e-mail address. Searching works with the whole address, because with a part of it the rest could be guessed letter by letter.
+
+More than that needs support access: one family, one reason, at most four hours. It is a row that the database refuses to change, except to end it. It gives no membership, so every route of the family stays closed; it opens one page that only reads. The family is told at once, because a log that only we can read protects nobody but us.
+
+There is no "log in as this customer". It would put words in somebody's mouth, and open the chat.
+
+## ADR-045: The database checks the family once more
+Every query names its family, and tests prove it for the routes that exist. One forgotten condition in a new one would still show a family to a stranger. So once a guard has found the access, `withScope` runs each query of that request as the role `fgos_scoped`, with the tenant and family as settings of the transaction. Policies on every table with family content hide the rest.
+- It is a second lock and not the first. The guards and conditions stay.
+- The role is taken per transaction, so a connection goes back to the pool as it was.
+- The side effect is a transaction around each single query, about 3 to 4 ms. Setting it once per request would hold a connection for the whole request, also while it waits for the storage or for a mail.
+- Both sides of a link between a resident and a family can read what they share, through functions that run as the owner.
+- What works for everybody runs as the owner: signing in, invitations, the admin pages, webhooks and the worker. A separate role for the worker would need rights on everything anyway.
+- `createMany` writes the audit log, because `create` reads its row back, and the scope may not see the log of the other side.
+
+## ADR-046: Deleting a person empties the row and keeps the gazettes
+Messages, editions and payments point to people. Deleting the row would take along what belongs to others. So the row stays without a name, an address or a password, and the database checks that it is empty. Approved gazettes keep their words and the name under them: they are printed, and never change.
+
+An account with nobody else in it goes completely. With others in it, somebody has to be in charge first, and the answer says where. Thirty days lie in between, because a family paper is not something to lose in an angry minute, and because whoever finds an unlocked phone could ask for it. That period also makes restoring a backup safe: the request is in it.
+
+The worker does it in one transaction and removes the files before the commit. When the storage fails, nothing is deleted and the next round tries again.
+
+The ZIP of an export is written to disk and sent from there, so the photos of ten years do not have to fit in memory.
+
+## ADR-047: Metrics are pulled, and the worker has a small server for them
+Prometheus text is what every hosting company reads, and it needs no agent or account. The worker had no port at all, so nothing could tell whether it was alive. It now answers three addresses with the HTTP server of Node. Counts that are in the database or Redis are counted when somebody looks, and not kept twice.

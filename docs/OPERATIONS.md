@@ -13,6 +13,7 @@
 - API: http://localhost:3001
 - S3 storage: http://localhost:9000
 - Mailpit: http://localhost:8025
+- Worker: http://localhost:3002/ready
 - PostgreSQL: localhost:5432
 - Redis: localhost:6379
 
@@ -94,6 +95,90 @@ Look at these: `SELECT status, count(*) FROM subscriptions GROUP BY 1;` and paym
 A worker that was away for a month charges the periods that it missed one after the other, a minute apart. Move `current_period_end` first when that is not wanted.
 
 A family whose payment arrives after the family was deleted gets nothing: the payment is there without a family, and has to be given back at the payment company.
+
+## Running the platform
+The demo account `beheer@demo.local` runs the platform. By hand, with its token:
+
+```sh
+curl localhost:3001/api/v1/admin/overview -H "authorization: Bearer $TOKEN"
+curl "localhost:3001/api/v1/admin/families?q=Peeters" -H "authorization: Bearer $TOKEN"
+curl -X POST localhost:3001/api/v1/admin/support-access -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"familyId":"'$FAMILY'","reason":"De krant van oma kwam niet aan.","minutes":30}'
+```
+
+What needs attention, and what to do:
+- `failedPrintOrders`, `failedEditions`: see the parts above.
+- `openPayments`: open for more than a day. Look at the payment company.
+- `pastDueSubscriptions`: the worker tries again by itself and mails the family.
+- `scheduledDeletions`: nothing to do. People leave in 30 days.
+- `failedExports`: the person can ask again. Look in the log of the worker for the reason.
+- `failed` of a queue: work that used up its attempts in the last week. It is kept a week to look at.
+
+In production the first person is made in the database: a tenant of type `platform` and a membership with the role `owner`. Give the printing house `editor`.
+
+## Health, metrics and logs
+| | API | Worker |
+| --- | --- | --- |
+| Lives | `/api/v1/health` | `:3002/health` |
+| Can work, else 503 | `/api/v1/ready` | `:3002/ready` |
+| Prometheus | `/api/v1/metrics` | `:3002/metrics` |
+
+Metrics need `authorization: Bearer $METRICS_TOKEN`. Keep the port of the worker inside the network. When the port is taken the worker says so in its log and works on.
+
+Worth an alert:
+- `http_request_duration_seconds` with a status of 500 or more, or a 95th percentile above half a second.
+- `queue_jobs{state="waiting"}` that keeps growing, or no `job_duration_seconds` at all: no worker runs.
+- `queue_jobs{state="failed"}` that grows.
+- `print_orders{status="failed"}` above zero, and `print_turnaround_seconds` above what was promised.
+- `provider_cost_micros` near the budget.
+
+Logs are one JSON object per line. Every answer of the API has `x-correlation-id`. That id is `correlation_id` in the log of the API and of the work that the request started in the worker, so one search finds both. Callers can send their own.
+
+## Backup and restore
+Two things hold everything: PostgreSQL and the file storage. Redis holds work that is going on, and every part of the worker looks for lost work by itself, so Redis can start empty.
+
+**Backup.** In production:
+- The managed database with point-in-time recovery, encrypted, in the EU, kept for 14 days, and one copy a day in another account or region.
+- The bucket with versioning, and deleted versions removed after 14 days. Otherwise a deleted photo would stay for ever.
+- Keep both periods shorter than `ACCOUNT_DELETION_DAYS`. See the last step below for the reason.
+- The secrets in a secret manager. Without `GIFT_CODE_SECRET` the codes that are out are lost.
+
+By hand: `pg_dump --format custom "$DATABASE_URL" > backup.dump`.
+
+**Test.** `scripts/check-backup.sh` makes a backup of the local database, puts it back on an empty server of its own, and compares the rows of every table and the policies. CI does the same. Do it with a real backup every quarter, and write down how long it took.
+
+**Restore.**
+1. Stop the API and the worker. A worker on an old database would charge and mail again what was done since.
+2. Make an empty database, and first the role that is in no backup: `CREATE ROLE fgos_scoped NOLOGIN; GRANT fgos_scoped TO <user of the application>;`
+3. `pg_restore --exit-on-error --no-owner --dbname "$DATABASE_URL" backup.dump`
+4. `pnpm db:migrate`, when the code is newer than the backup.
+5. Empty Redis.
+6. Compare with the payment company and the printer before the worker starts: what was paid, charged or ordered after the backup is not in it. An order has the same reference there, and a charge the same key, so a second try gives no second parcel or payment as long as the company remembers them.
+7. Start the API, look at `/ready`, sign in, open a gazette with photos. Then start the worker.
+8. Accounts that were deleted after the backup are back, with their request still `scheduled`. Their date has passed, so the first round of the worker deletes them again. That works because a request is 30 days older than the deletion, and so is in every backup that is younger than that. Requests that were called off or made after the backup are lost: tell people who did that.
+
+Rows that point to a file that is gone show a broken photo and nothing worse. An export leaves it out.
+
+## Before going live
+Besides the lists in `SECURITY.md`, `PRIVACY.md` and `BILLING.md`:
+- [ ] Hosting in the EU: PostgreSQL, Redis, private bucket, containers for API, worker and website, TLS.
+- [ ] `NODE_ENV=production`. The applications then refuse to start with mocks, local secrets or http addresses.
+- [ ] The user of the database may be the owner of the tables, and no superuser. It has to be a member of `fgos_scoped`, and may make that role during the first migration.
+- [ ] A mail company, with SPF, DKIM and DMARC on the domain.
+- [ ] A printing house and a payment company, tried with real orders and small amounts.
+- [ ] Alerts from the list above, and somebody who gets them.
+- [ ] Two restores that worked, one of them by somebody who did not write this.
+- [ ] A second factor for our own people.
+- [ ] A load test at the size of the first year. There is none yet.
+- [ ] The app built for the stores. Until now it runs in Expo Go.
+
+## Known limits
+- The worker is not covered by the row level security.
+- A scoped query takes about 3 to 4 ms more than without, because the role is set in a transaction of its own (measured locally: 1.7 ms without, 5 ms with).
+- Support access is for families. For a care home somebody has to look in the database.
+- A care organization, and the company itself, cannot be deleted by its owner.
+- One file can be 5 GB at most, so an export above that fails.
+- A customer at the payment company is deleted there by hand.
 
 ## Production guidance
 Do not deploy the local compose file unchanged. Use managed PostgreSQL, private S3 storage, managed Redis, secret manager, TLS ingress, separate worker scaling, database backups, object versioning, alerting, and EU-region providers. Use a real print partner only after validating their API, print specification, service-level agreement, data-processing terms and webhook security.
