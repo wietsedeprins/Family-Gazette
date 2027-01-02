@@ -173,7 +173,7 @@ Translations, readable by whoever reads the messages. Asking and reviewing is fo
 
 Layout suggestions, for an editor and an admin:
 - `POST /families/{familyId}/layout-suggestions` `{recipientId,periodStart,periodEnd}` -> 202, both days included and at most a year. 409 when there are no messages.
-- `GET /families/{familyId}/layout-suggestions?recipientId=` -> `{run}`, the latest for that recipient, or null. Each suggestion is a `template`, `grouping`, `crop` or `headline`.
+- `GET /families/{familyId}/layout-suggestions?recipientId=` -> `{run}`, the latest for that recipient, or null. Each suggestion is a `template`, `grouping` or `headline`; runs from before ADR-058 may hold a `crop`, which nothing follows any more.
 - `POST /layout-suggestions/{suggestionId}/accept` and `/reject` -> the run. 409 when the run is `outdated`, or when a headline no longer stands in the message or its approved translation.
 
 Accepting records a choice. Composing an edition for the same recipient and the same days follows it, unless the run is `outdated` by then.
@@ -211,7 +211,9 @@ Everyone in the family reads an edition once it is finished (`editions:read`); b
 - `POST /editions/{editionId}/render` -> 202. Tries again to make the files of an approved edition that is `failed`.
 - `POST /editions/{editionId}/cancel` -> 200, before approval only
 - `POST /editions/{editionId}/reopen` (family_admin, audited) -> 201, a `draft` of the next version. The old version is withdrawn, unless it was already `shipped` or `delivered`. 409 while it is being printed.
-- `GET /editions/{editionId}/preview` -> `{url,pages[{number,url}]}`, the PDF and a picture of each page, for who makes the edition
+- `GET /editions/{editionId}/preview` -> `{url,pages[{number,url,canArrange}]}`, the PDF and a picture of each page, for who makes the edition
+- `GET /editions/{editionId}/pages/{page}/arrangements` -> how that page looks in every arrangement that fits (`wall`, `mixed`, `down`, `large`, `reading`), as shapes in millimetres, with what it has now and what the gazette would take itself. 404 for a page that has no choice, such as the front.
+- `PUT /editions/{editionId}/pages/{page}/arrangement` `{arrangement,updatedAt}` (audited) -> 202. Makes the next version from the same messages and photos, with only that page changed. `arrangement: null` lets the gazette choose again. 409 when the edition changed since it was read, or when the page does not fit that way.
 - `GET /editions/{editionId}/digital` -> the same for the finished edition, with its size and SHA-256, and the words in `articles` to read larger or have read aloud. 409 until it is ready.
 
 Addresses of files are signed and work for 20 minutes at most. `canCompose`, `canCancel`, `canApprove`, `canRender`, `canReopen` and `canPrint` say what the caller can do now.

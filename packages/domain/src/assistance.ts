@@ -30,7 +30,7 @@ export type LayoutProposal =
   | { kind: 'template'; template: LayoutTemplate }
   /** Ids of messages that share a page. */
   | { kind: 'grouping'; pages: string[][] }
-  /** The point that stays in view when the photo is cut, from 0 to 1. */
+  /** What stays in view when a photo is cut, from 0 to 1. Pages show photos whole now, so only old runs have it. */
   | { kind: 'crop'; messageId: string; mediaId: string; focusX: number; focusY: number }
   | { kind: 'headline'; messageId: string; text: string };
 
@@ -134,14 +134,6 @@ export function suggestLayoutByRules(messages: readonly LayoutMessage[]): Layout
     const pages = [[opening]];
     for (let at = 0; at < others.length; at += 2) pages.push(others.slice(at, at + 2));
     proposals.push({ kind: 'grouping', pages });
-  }
-
-  // People stand in the upper half of a tall photo, and a frame on the page is wide.
-  for (const { id, photos } of withPhoto) {
-    const tall = photos.find(({ width, height }) => height > width * 1.2);
-    if (!tall) continue;
-    proposals.push({ kind: 'crop', messageId: id, mediaId: tall.id, focusX: 0.5, focusY: 0.35 });
-    break;
   }
   return proposals;
 }

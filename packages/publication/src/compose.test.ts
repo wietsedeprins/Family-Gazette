@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { composeLayout } from './compose.js';
+import { composeLayout, rearrangePage } from './compose.js';
 import { type ContentSnapshot, contentSnapshotSchema } from './content.js';
 import { content, idOf, longText, message, photo } from './fixtures.js';
 import { inspectLayout } from './inspect.js';
-import { layoutSnapshotSchema, type LayoutSnapshot } from './layout.js';
+import { type Arrangement, layoutSnapshotSchema, type LayoutSnapshot } from './layout.js';
 import { printSpecFor } from './spec.js';
 import { templateFor } from './template.js';
 
@@ -39,6 +39,12 @@ function expectTidy(layout: LayoutSnapshot) {
       expect(card.x).toBeGreaterThanOrEqual(safeAreaMm);
       expect(card.x + card.w).toBeLessThanOrEqual(trimWidthMm - safeAreaMm);
       expect(card.y + card.h, `page ${number}`).toBeLessThanOrEqual(trimHeightMm - safeAreaMm);
+      for (const { frame, ...photo } of card.photos.filter((photo) => photo.frame)) {
+        expect(frame?.x).toBeLessThanOrEqual(photo.x);
+        expect(frame?.y).toBeLessThanOrEqual(photo.y);
+        expect((frame?.x ?? 0) + (frame?.w ?? 0)).toBeGreaterThanOrEqual(photo.x + photo.w - 0.01);
+        expect((frame?.y ?? 0) + (frame?.h ?? 0)).toBeGreaterThanOrEqual(photo.y + photo.h - 0.01);
+      }
       for (const { y } of card.lines) expect(y).toBeLessThan(card.y + card.h);
       for (const frame of card.photos) expect(Math.min(frame.w, frame.h)).toBeGreaterThan(15);
       for (const other of cards.slice(at + 1)) {
@@ -91,6 +97,11 @@ describe('a layout', () => {
           expect(textOf(layout, id)).toBe(text);
           if (original) expect(textOf(layout, id, ['original'])).toBe(original.text.trim());
           const placed = cardsOf(layout).filter(({ messageId }) => messageId === id);
+          for (const { mediaId, w, h } of placed.flatMap((card) => card.photos)) {
+            const { width = 0, height = 1 } =
+              photos.find((photo) => photo.mediaId === mediaId) ?? {};
+            expect(w / h, 'the shape of the photo').toBeCloseTo(width / height, 3);
+          }
           expect(placed.flatMap((card) => card.photos.map(({ mediaId }) => mediaId))).toEqual(
             photos.map(({ mediaId }) => mediaId),
           );
@@ -115,26 +126,30 @@ describe('a layout', () => {
   });
 
   it('follows the suggestions that were accepted', () => {
-    const layout = compose({
+    const input = content({
       choices: {
         template: 'photo_first',
         pages: [[1, 2].map(idOf), [3].map(idOf), [4].map(idOf)],
         headline: { messageId: idOf(2), text: 'De parasol is verder geraakt' },
         crops: [{ mediaId: idOf(102), focusX: 0.2, focusY: 0.9 }],
+        arrangements: [],
       },
     });
+    const layout = composeLayout(input, a4);
     const ids = layout.pages.map(({ cards }) => cards.map(({ messageId }) => messageId));
     expect(ids).toEqual([[2, 1].map(idOf), [idOf(3)], [idOf(4)], []]);
     const [opening] = cardsOf(layout);
     expect(opening?.lines[0]).toMatchObject({ style: 'headline' });
-    expect(opening?.photos[0]).toMatchObject({ focusX: 0.2, focusY: 0.9 });
+    // Only a design that cuts photos asks which part of it stays.
+    const before = composeLayout(input, a4, templateFor('gazette', 'kiosk', 4));
+    expect(cardsOf(before)[0]?.photos[0]).toMatchObject({ focusX: 0.2, focusY: 0.9 });
   });
 
   it('gives photos more room when photos come first', () => {
     const area = (template: ContentSnapshot['choices']['template']) =>
       compose({
         messages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => message(n, { photos: [photo(50 + n)] })),
-        choices: { template, pages: null, headline: null, crops: [] },
+        choices: { template, pages: null, headline: null, crops: [], arrangements: [] },
       }).pages.length;
     expect(area('photo_first')).toBeGreaterThanOrEqual(area('text_first'));
   });
@@ -160,6 +175,8 @@ describe('a layout', () => {
 });
 
 describe('the darkroom', () => {
+  const composeBefore = (change: Partial<ContentSnapshot>) =>
+    composeLayout(content(change), a4, templateFor('gazette', 'kiosk', 4));
   const many = (photos: (at: number) => number) =>
     Array.from({ length: 14 }, (_, at) =>
       message(at + 1, {
@@ -169,7 +186,7 @@ describe('the darkroom', () => {
   const kinds = (layout: LayoutSnapshot) => layout.pages.map(({ kind }) => kind);
 
   it('takes the first page after the front on which every message has a photo', () => {
-    const layout = compose({ messages: many(() => 1) });
+    const layout = composeBefore({ messages: many(() => 1) });
     expect(kinds(layout).slice(0, 2)).toEqual(['front', 'darkroom']);
     expect(kinds(layout).filter((kind) => kind === 'darkroom')).toHaveLength(1);
     expect(layout.words.darkroom).toEqual({
@@ -182,7 +199,7 @@ describe('the darkroom', () => {
   });
 
   it('is not there when words hang between the photos', () => {
-    const layout = compose({ messages: many((at) => at % 2) });
+    const layout = composeBefore({ messages: many((at) => at % 2) });
     expect(kinds(layout)).not.toContain('darkroom');
     expect(layout.words.darkroom).toBeUndefined();
   });
@@ -194,7 +211,7 @@ describe('the darkroom', () => {
     expect(kinds(before)).not.toContain('darkroom');
     const onPages = (layout: LayoutSnapshot) =>
       layout.pages.map(({ cards }) => cards.map(({ messageId }) => messageId));
-    expect(onPages(composeLayout(input, a4))).toEqual(onPages(before));
+    expect(onPages(composeBefore(input))).toEqual(onPages(before));
   });
 });
 
@@ -210,8 +227,8 @@ describe('the birthdays', () => {
     expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
     expect(layout.pages.map(({ kind }) => kind)).toEqual([
       'front',
+      'wall',
       'birthdays',
-      'notes',
       'colophon',
     ]);
     expect(layout.words.birthdays).toEqual({
@@ -356,5 +373,83 @@ describe('a yearbook', () => {
       'Verjaardagen',
       'Huisdieren',
     ]);
+  });
+});
+
+describe('a wall of photos', () => {
+  const shapes = [
+    [4_000, 3_000],
+    [3_000, 4_000],
+    [3_000, 3_000],
+    [6_000, 2_200],
+  ] as const;
+  const messages = Array.from({ length: 23 }, (_, at) =>
+    message(at + 1, {
+      text: at % 8 === 7 ? longText.slice(0, 600).trim() : `Bericht ${at}. Flip wacht op jou.`,
+      photos: at % 5 === 4 ? [] : [photo(100 + at, ...(shapes[at % 4] ?? [1, 1]))],
+    }),
+  );
+  const input = content({ messages });
+  const layout = composeLayout(input, a4);
+  const choose = (number: number, arrangement: Arrangement) => {
+    const cards = layout.pages[number - 1]?.cards ?? [];
+    const choice = {
+      messageIds: cards.map(({ messageId }) => messageId),
+      part: cards[0]?.part ?? 0,
+      arrangement,
+    };
+    const choices = { ...input.choices, arrangements: [choice] };
+    return composeLayout({ ...input, choices }, a4);
+  };
+
+  it('picks an arrangement for every page, and says which others fit', () => {
+    const hangings = layout.pages.flatMap(({ hanging }) => hanging ?? []);
+    expect(layout.template).toEqual({ name: 'kiosk', version: 5 });
+    expect(new Set(hangings.map(({ arrangement }) => arrangement)).size).toBeGreaterThan(2);
+    expect(hangings.some(({ options }) => options.length > 2)).toBe(true);
+    for (const { arrangement, automatic, options } of hangings) {
+      expect(arrangement).toBe(automatic);
+      expect(options).toContain(arrangement);
+    }
+    expect(layout.pages.map(({ kind }) => kind)).not.toContain('darkroom');
+  });
+
+  it('changes only the page that a person arranges, and shows beforehand how', () => {
+    let changed = 0;
+    for (const { number, hanging } of layout.pages) {
+      for (const option of hanging?.options ?? []) {
+        const after = choose(number, option);
+        expectTidy(after);
+        expect(after.pages[number - 1]).toEqual(rearrangePage(layout, input, number, option));
+        expect(after.pages.filter((page) => page.number !== number)).toEqual(
+          layout.pages.filter((page) => page.number !== number),
+        );
+        if (option !== hanging?.automatic) changed += 1;
+        expect(after.pages[number - 1]?.hanging).toMatchObject({
+          arrangement: option,
+          automatic: hanging?.automatic,
+        });
+      }
+    }
+    expect(changed).toBeGreaterThan(3);
+  });
+
+  it('forgets a choice for a page that is no longer the same', () => {
+    const arrangements = [{ messageIds: [idOf(2)], part: 0, arrangement: 'down' as const }];
+    const choices = { ...input.choices, arrangements };
+    expect(composeLayout({ ...input, choices }, a4)).toEqual(layout);
+  });
+
+  it('offers nothing for a page without messages, or in a design that cuts photos', () => {
+    expect(rearrangePage(layout, input, layout.pages.length, 'wall')).toBeUndefined();
+    const before = composeLayout(input, a4, templateFor('gazette', 'kiosk', 4));
+    expect(rearrangePage(before, input, 2, 'wall')).toBeUndefined();
+  });
+
+  it('shows even a panorama whole, with more white around it', () => {
+    const wide = compose({ messages: [message(1, { photos: [photo(1, 12_000, 1_500)] })] });
+    const [placed] = cardsOf(wide).flatMap(({ photos }) => photos);
+    expect((placed?.w ?? 0) / (placed?.h ?? 1)).toBeCloseTo(8, 1);
+    expect((placed?.frame?.w ?? 0) / (placed?.frame?.h ?? 1)).toBeLessThan(3.5);
   });
 });

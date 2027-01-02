@@ -14,10 +14,16 @@ import {
   doorMatMiddle,
   doorSvg,
   dryingLineSvg,
+  frameColors,
   kioskAspectRatio,
   kioskSvg,
   pegAspectRatio,
   pegSvg,
+  stringAspectRatio,
+  stringSvg,
+  wallColors,
+  wallpapers,
+  wallpaperSvg,
 } from '@fgos/design';
 import type { ContentSnapshot } from './content.js';
 import type {
@@ -34,11 +40,11 @@ import { coverKiosk, type Template, templateFor } from './template.js';
 import { box, escape, families, fontLinks, inFace, picture, shape, words } from './markup.js';
 import { type Face, fitSize, measure, points, typeset, wrap } from './text.js';
 
-const INK = '#17355F';
-const WHITE = '#FFFFFF';
-const CREAM = '#FFF4DF';
-const RED = '#C4262A';
-const GREEN = '#2F7D6B';
+export const INK = '#17355F';
+export const WHITE = '#FFFFFF';
+export const CREAM = '#FFF4DF';
+export const RED = '#C4262A';
+export const GREEN = '#2F7D6B';
 const YELLOW = '#F2B544';
 const APRICOT = '#F7B38D';
 const DAWN = '#FBD08F';
@@ -47,6 +53,9 @@ const LAMP = '#FFD36B';
 const POSTERS = ['#FFD36B', '#BFD9E8', '#F9C9B0', '#FFFFFF', '#F6C6CD'] as const;
 /** Of the chapters, on the contents page and above the chapter itself. */
 const CHAPTERS = [RED, GREEN, INK, YELLOW] as const;
+/** Of the night sky above the kiosk on the front page, and of the awning below it. */
+export const FRONT_BAND = 50;
+export const AWNING_TOP = 47;
 const PEG = { w: 9 * pegAspectRatio, h: 9 };
 /** In degrees, for the narrow cards of the darkroom. */
 const TILTS = [-0.7, 0.6, -0.4, 0.7] as const;
@@ -55,6 +64,10 @@ const RAIL = { above: 2.6, h: 2.1 };
 const RACK = { top: 39, h: 33, gap: 4.8 };
 /** The counter with the other birthdays, two across. */
 const COUNTER = { row: 25, padding: 8, edge: 4 };
+/** Of one stripe of the wallpaper, and of the board at the bottom of the wall. */
+export const STRIPE = 5.8;
+export const SKIRTING = { h: 16.5, edge: 2.6 };
+const STRING = { w: 4.2 * stringAspectRatio, h: 4.2 };
 const rackBottom = (papers: number) => RACK.top + Math.ceil(papers / 3) * (RACK.h + RACK.gap);
 
 export interface HtmlOptions {
@@ -63,6 +76,14 @@ export interface HtmlOptions {
   /** Photos that are not in the storage; an empty frame takes their place. */
   missing: ReadonlySet<string>;
 }
+
+const onDark: ReadonlySet<Page['kind']> = new Set(['front', 'darkroom', 'birthdays', 'wall']);
+
+/** What a card is made of when it hangs on a page of the kiosk, or a poster on the wall. */
+export const paperOf = ({ photos, tone }: Card, mixed = true): string => {
+  if (photos.length === 0) return POSTERS[tone % POSTERS.length] ?? WHITE;
+  return mixed && tone % 2 === 1 ? CREAM : WHITE;
+};
 
 const oneLine = (text: string, locale: string) => typeset(text, locale).join(' ');
 
@@ -170,7 +191,7 @@ ${styles.join('')}
     const cards = page.cards.map((card) => this.card(page, card)).join('');
     return (
       `<section class="sheet" data-page="${page.number}" style="background:${this.ground(page)}">` +
-      `<div class="page">${this.head(page)}${this.rails(page)}${cards}${this.rest(page)}${this.foot(page)}</div></section>`
+      `<div class="page">${this.wall(page)}${this.head(page)}${this.rails(page)}${cards}${this.rest(page)}${this.foot(page)}</div></section>`
     );
   }
 
@@ -178,7 +199,32 @@ ${styles.join('')}
     return this.publicationType !== 'yearbook';
   }
 
-  private ground({ kind, number }: Page): string {
+  /** The wall behind the frames: paper with stripes, panelling on some pages, and a skirting. */
+  private wall({ hanging }: Page): string {
+    const wall = hanging?.wall;
+    if (!wall) return '';
+    const { trimWidthMm, trimHeightMm, bleedMm } = this.layout.spec;
+    const pairs = Math.ceil((trimWidthMm + 2 * bleedMm) / (2 * STRIPE));
+    const floor = trimHeightMm - SKIRTING.h;
+    const paper = {
+      x: (trimWidthMm - pairs * 2 * STRIPE) / 2,
+      y: -bleedMm,
+      w: pairs * 2 * STRIPE,
+      h: floor + bleedMm,
+    };
+    return (
+      picture(paper, wallpaperSvg(wall.color, pairs)) +
+      (wall.panel === null
+        ? ''
+        : this.band(wall.panel, floor - wall.panel, wallColors.panel) +
+          this.band(wall.panel, 3.4, wallColors.edge)) +
+      this.band(floor - SKIRTING.edge, SKIRTING.edge, wallColors.edge) +
+      this.band(floor, SKIRTING.h + bleedMm, wallColors.skirting)
+    );
+  }
+
+  private ground({ kind, number, hanging }: Page): string {
+    if (hanging?.wall) return wallpapers[hanging.wall.color].dark;
     if (kind === 'front') return GREEN;
     if (kind === 'darkroom') return darkroomColors.wall;
     if (kind === 'birthdays') return DAWN;
@@ -222,11 +268,11 @@ ${styles.join('')}
       case 'front': {
         const half = { y: 8, w: row.w / 2 - 2 };
         return (
-          `${this.band(edge, 50 - edge, INK)}<div style="color:${WHITE}">` +
+          `${this.band(edge, FRONT_BAND - edge, INK)}<div style="color:${WHITE}">` +
           words('p', text.period, { ...half, x: margin }, 'strong', 13) +
           words('p', from, { ...half, x: margin + row.w / 2 + 2 }, 'strong', 13, 'right') +
           `${words('h1', title, { ...row, y: 18 }, 'display', 56, 'center')}</div>` +
-          this.awning(47, 10, RED)
+          this.awning(AWNING_TOP, 10, RED)
         );
       }
       case 'cover': {
@@ -261,6 +307,15 @@ ${styles.join('')}
         );
       case 'colophon':
         return this.colophon(row);
+      case 'wall': {
+        if (!page.chapter) return '';
+        const { title: name, headline } = page.chapter;
+        const color = wallpapers[page.hanging?.wall?.color ?? 'sky'].words;
+        return (
+          `<div style="color:${color}">${words('h2', name, { ...row, y: 13 }, 'display', 42)}` +
+          `${headline ? words('p', oneLine(headline, locale), { ...row, y: 32 }, 'strong', 14) : ''}</div>`
+        );
+      }
       case 'stories': {
         const odd = page.number % 2 === 1;
         if (!page.chapter) {
@@ -471,6 +526,7 @@ ${styles.join('')}
 
   /** The bar that a row of cards hangs from. The first ones on the front hang from the awning. */
   private rails({ kind, cards }: Page): string {
+    if (kind === 'wall') return '';
     const rows = [...new Set(cards.map(({ y }) => y))].slice(kind === 'front' ? 1 : 0);
     if (kind === 'darkroom') return rows.map((y) => this.dryingLine(y)).join('');
     return rows.map((y) => this.band(y - RAIL.above, RAIL.h, INK)).join('');
@@ -521,7 +577,7 @@ ${styles.join('')}
     const w = (spec.trimWidthMm - 2 * margin) / 4;
     const y = spec.trimHeightMm - bottom + 6;
     return (
-      `<div style="color:${kind === 'front' || kind === 'darkroom' || kind === 'birthdays' ? WHITE : INK}">` +
+      `<div style="color:${onDark.has(kind) ? WHITE : INK}">` +
       words('p', 'Family Gazette', { x: margin, y, w }, 'strong', 12) +
       words('p', text.period, { x: margin + w, y, w: 2 * w }, 'strong', 12, 'center') +
       `${words('p', String(number), { x: margin + 3 * w, y, w }, 'strong', 12, 'right')}</div>`
@@ -532,11 +588,10 @@ ${styles.join('')}
     const from =
       page.photos.length +
       page.cards.slice(0, page.cards.indexOf(card)).flatMap(({ photos }) => photos).length;
-    const poster = POSTERS[card.tone % POSTERS.length] ?? WHITE;
+    if (page.kind === 'wall') return this.hung(page, card, from);
     const mixed = page.kind === 'front' || page.kind === 'darkroom';
-    const paper = mixed && card.tone % 2 === 1 ? CREAM : WHITE;
     const drawn =
-      shape(card, card.photos.length > 0 ? paper : poster) +
+      shape(card, paperOf(card, mixed)) +
       `<article data-message="${card.messageId}">` +
       card.photos.map((photo, index) => this.photo(page, photo, from + index)).join('') +
       `${textOf(card.lines, this.template.styles)}</article>${pegs(card)}`;
@@ -545,6 +600,37 @@ ${styles.join('')}
     const tilt = card.w > 100 ? -0.5 : (TILTS[card.tone % TILTS.length] ?? 0);
     const origin = `${card.x + card.w / 2}mm ${card.y}mm`;
     return `<div class="tilted" style="transform-origin:${origin};transform:rotate(${tilt}deg)">${drawn}</div>`;
+  }
+
+  /** Photos in frames with their words on the wall, or words alone in a frame, as a poster. */
+  private hung(page: Page, card: Card, from: number): string {
+    const { template } = this;
+    const frame = (at: Rect, tone: number, paper: string) => {
+      const color = frameColors[tone % frameColors.length] ?? INK;
+      const border = template.wall?.border ?? 0;
+      const inner = {
+        x: at.x + border,
+        y: at.y + border,
+        w: at.w - 2 * border,
+        h: at.h - 2 * border,
+      };
+      const string = { x: at.x + (at.w - STRING.w) / 2, y: at.y - STRING.h, ...STRING };
+      return picture(string, stringSvg) + shape(at, color) + shape(inner, paper);
+    };
+    // Words of a long message stand on the wall itself, and short ones without a photo on paper.
+    const onPaper = card.poster === true;
+    const color = onPaper ? INK : wallpapers[page.hanging?.wall?.color ?? 'sky'].words;
+    return (
+      (onPaper ? frame(card, card.tone, paperOf(card)) : '') +
+      card.photos
+        .map((photo, index) =>
+          photo.frame ? frame(photo.frame, card.tone + index, wallColors.mat) : '',
+        )
+        .join('') +
+      `<article data-message="${card.messageId}" style="color:${color}">` +
+      card.photos.map((photo, index) => this.photo(page, photo, from + index)).join('') +
+      `${textOf(card.lines, template.styles)}</article>`
+    );
   }
 
   private photo(page: Page, photo: PlacedPhoto, index: number): string {

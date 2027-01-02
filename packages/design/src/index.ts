@@ -71,6 +71,7 @@ export {
 export {
   awningHeight,
   awningSvg,
+  goodLampSvg,
   goodSvg,
   kioskAspectRatio,
   kioskColors,
@@ -113,6 +114,15 @@ export {
 } from './post.js';
 export { roadColor, screwHoleSvg, screwSvg, type SignColor, signColors } from './signs.js';
 export { streetAspectRatio, streetSvg } from './street.js';
+export {
+  frameColors,
+  stringAspectRatio,
+  stringSvg,
+  wallColors,
+  type Wallpaper,
+  wallpapers,
+  wallpaperSvg,
+} from './wall.js';
 
 /** The Ochtendronde palette. Text pairs are checked against WCAG AA in the tests. */
 export const colors = {

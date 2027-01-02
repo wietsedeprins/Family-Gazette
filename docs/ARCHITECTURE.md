@@ -47,7 +47,7 @@ Chat: family rooms, membership, messages, attachments, reporting and moderation.
 Subscriptions: plans, recurring billing, gift subscriptions, payment webhooks.
 Translation: source locale, translation jobs, versioned translations, review state.
 AI layout: optional layout recommendations; deterministic layout fallback is mandatory.
-Publication: editions, immutable snapshots, templates, preview and PDF generation.
+Publication: editions, immutable snapshots, templates with an automatic arrangement per page, preview and PDF generation.
 Print: in-house and external provider routing, order idempotency, production status.
 Delivery: shipping labels, tracking and delivery state.
 Notifications: email, push, in-app notifications and user preferences.

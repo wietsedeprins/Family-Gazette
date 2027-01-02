@@ -45,6 +45,7 @@ export interface EditionPlan {
   locale: string;
   periodStart: Date;
   periodEnd: Date;
+  arrangements: ContentSnapshot['choices']['arrangements'];
 }
 
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -159,6 +160,7 @@ export class EditionComposer {
       pages: null,
       headline: null,
       crops: [],
+      arrangements: plan.arrangements,
     };
     for (const proposal of accepted) {
       if (proposal.kind === 'template') choices.template = proposal.template;

@@ -37,6 +37,23 @@ export interface Template {
   /** Where the cover shows photos, if there are any. */
   coverPhotos: readonly Rect[];
   styles: Readonly<Record<TextStyle, StyleRule>>;
+  /** How whole photos hang in frames on a wall, or null for a design that cuts them to fit. */
+  wall: WallRules | null;
+}
+
+/** The measures of design "De fotomuur". */
+export interface WallRules {
+  /** Where the frames start, below the edge of the page or below the title of a chapter. */
+  top: number;
+  chapterTop: number;
+  /** From the last frame to the bottom edge, with the skirting board in it. */
+  bottom: number;
+  /** The frame around a photo, and the white between the frame and the photo. */
+  border: number;
+  mat: number;
+  /** Between two frames next to each other, and below each other: a frame hangs from a string. */
+  gapX: number;
+  gapY: number;
 }
 
 const styles: Template['styles'] = {
@@ -70,6 +87,7 @@ const gazette: Template = {
   entriesPerPage: 12,
   coverPhotos: [],
   styles,
+  wall: null,
 };
 
 /** Version 2 hangs one page with only photos in the darkroom, design "De donkere kamer". */
@@ -81,6 +99,29 @@ const withBirthdays: Template = { ...withDarkroom, version: 3, birthdays: { firs
 /** Version 4 tells on the last page who made it, design "De voordeur". */
 const withColophon: Template = { ...withBirthdays, version: 4, colophon: true };
 
+const wall: WallRules = {
+  top: 15,
+  chapterTop: 52,
+  bottom: 23,
+  border: 2.9,
+  mat: 3,
+  gapX: 6,
+  gapY: 8.5,
+};
+const wallStyles: Template['styles'] = {
+  ...styles,
+  lead: { ...styles.lead, size: 28, leading: 31 },
+};
+
+/** Version 5 shows every photo whole, in frames on a wall, design "De fotomuur". */
+const onWall: Template = {
+  ...withColophon,
+  version: 5,
+  darkroomTop: null,
+  styles: wallStyles,
+  wall,
+};
+
 /** The kiosk on the cover of a yearbook, with family photos on the papers in its rack. */
 export const coverKiosk: Rect = { x: 33, y: 49, w: 144, h: 144 / kioskAspectRatio };
 const onCover = ({ x, y, w, h }: Rect): Rect => ({
@@ -89,6 +130,13 @@ const onCover = ({ x, y, w, h }: Rect): Rect => ({
   w: w * coverKiosk.w,
   h: h * coverKiosk.h,
 });
+
+const yearbook: Template = {
+  ...gazette,
+  publicationType: 'yearbook',
+  chapterTop: 56,
+  coverPhotos: kioskPapers.map(onCover),
+};
 
 export const templates: readonly Template[] = [
   gazette,
@@ -99,12 +147,10 @@ export const templates: readonly Template[] = [
   { ...withDarkroom, publicationType: 'special' },
   { ...withBirthdays, publicationType: 'special' },
   { ...withColophon, publicationType: 'special' },
-  {
-    ...gazette,
-    publicationType: 'yearbook',
-    chapterTop: 56,
-    coverPhotos: kioskPapers.map(onCover),
-  },
+  { ...onWall, publicationType: 'special' },
+  onWall,
+  yearbook,
+  { ...yearbook, version: 2, styles: wallStyles, wall: { ...wall, top: 14, bottom: 22 } },
 ];
 
 /** The newest version, or the one that an older edition was made with. */

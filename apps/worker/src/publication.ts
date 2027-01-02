@@ -43,13 +43,19 @@ const MM_PER_INCH = 25.4;
 const sharpness = { screen: 150, print: 300 } as const;
 const PDF = 'application/pdf';
 
-/** Cuts the photo to its frame here, so the file holds no pixels that nobody sees. */
+/** Cuts the photo to its place here, if the design does, so the file holds no pixels that nobody sees. */
 async function cut(photo: Uint8Array, frame: PlacedPhoto, dpi: number): Promise<Uint8Array> {
   const image = sharp(photo);
   const { width = 1, height = 1 } = await image.metadata();
+  const size = {
+    width: Math.max(1, Math.round((frame.w / MM_PER_INCH) * dpi)),
+    withoutEnlargement: true,
+  };
   const ratio = frame.w / frame.h;
-  const across = Math.max(1, Math.min(width, Math.round(height * ratio)));
-  const down = Math.max(1, Math.min(height, Math.round(width / ratio)));
+  // A photo that is shown whole keeps its last row of pixels, which rounding would cut off.
+  const isWhole = frame.frame !== undefined;
+  const across = isWhole ? width : Math.max(1, Math.min(width, Math.round(height * ratio)));
+  const down = isWhole ? height : Math.max(1, Math.min(height, Math.round(width / ratio)));
   const start = (size: number, part: number, focus: number) =>
     Math.round(Math.min(size - part, Math.max(0, size * focus - part / 2)));
   return image
@@ -59,10 +65,7 @@ async function cut(photo: Uint8Array, frame: PlacedPhoto, dpi: number): Promise<
       width: across,
       height: down,
     })
-    .resize({
-      width: Math.max(1, Math.round((frame.w / MM_PER_INCH) * dpi)),
-      withoutEnlargement: true,
-    })
+    .resize(size)
     .toColourspace('srgb')
     .jpeg({ quality: dpi >= 300 ? 95 : 86, chromaSubsampling: dpi >= 300 ? '4:4:4' : '4:2:0' })
     .toBuffer();

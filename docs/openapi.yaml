@@ -355,7 +355,36 @@ components:
       required: [url, pages]
       properties:
         url: { type: string, format: uri }
-        pages: { type: array, items: { type: object, required: [number, url], properties: { number: { type: integer }, url: { type: string, format: uri } } } }
+        pages: { type: array, items: { type: object, required: [number, url, canArrange], properties: { number: { type: integer }, url: { type: string, format: uri }, canArrange: { type: boolean, description: "Whether the page also fits in another arrangement" } } } }
+    PageArrangement: { type: string, enum: [wall, mixed, down, large, reading] }
+    PageSketch:
+      type: object
+      description: A page in flat shapes, in millimetres from its top left corner
+      required: [ground, shapes, photos, texts]
+      properties:
+        ground: { type: string }
+        shapes: { type: array, items: { type: object, required: [x, y, w, h, color], properties: { x: { type: number }, y: { type: number }, w: { type: number }, h: { type: number }, color: { type: string } } } }
+        photos: { type: array, items: { type: object, required: [x, y, w, h, mediaId], properties: { x: { type: number }, y: { type: number }, w: { type: number }, h: { type: number }, mediaId: { type: string, format: uuid } } } }
+        texts: { type: array, items: { type: object, required: [x, y, w, text, size, color, large], properties: { x: { type: number }, y: { type: number, description: "The line that the letters stand on" }, w: { type: number }, text: { type: string }, size: { type: number }, color: { type: string }, large: { type: boolean } } } }
+    EditionPageArrangements:
+      type: object
+      required: [page, pageCount, widthMm, heightMm, photoCount, arrangement, automatic, options, photos]
+      properties:
+        page: { type: integer }
+        pageCount: { type: integer }
+        widthMm: { type: number }
+        heightMm: { type: number }
+        photoCount: { type: integer }
+        arrangement: { $ref: "#/components/schemas/PageArrangement" }
+        automatic: { $ref: "#/components/schemas/PageArrangement" }
+        options: { type: array, items: { type: object, required: [arrangement, sketch], properties: { arrangement: { $ref: "#/components/schemas/PageArrangement" }, sketch: { $ref: "#/components/schemas/PageSketch" } } } }
+        photos: { type: array, items: { type: object, required: [mediaId, url], properties: { mediaId: { type: string, format: uuid }, url: { type: string, format: uri } } } }
+    ArrangePage:
+      type: object
+      required: [arrangement, updatedAt]
+      properties:
+        arrangement: { anyOf: [{ $ref: "#/components/schemas/PageArrangement" }, { type: "null" }], description: "Null lets the gazette choose again" }
+        updatedAt: { type: string, format: date-time }
     DigitalEdition:
       type: object
       required: [url, pageCount, sizeBytes, checksumSha256, pages, articles]
@@ -3106,6 +3135,43 @@ paths:
         "403": { description: "Role not sufficient" }
         "404": { description: "Not found, or not visible to the caller" }
         "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/pages/{page}/arrangements:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: page, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: A page in every arrangement that fits what is on it
+      responses:
+        "200":
+          description: A page in every arrangement that fits what is on it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionPageArrangements" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+  /editions/{editionId}/pages/{page}/arrangement:
+    parameters:
+      - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: page, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    put:
+      summary: Hang one page in another way
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArrangePage" }
+      responses:
+        "202":
+          description: Hang one page in another way
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EditionDetail" }
+        "400": { description: "Validation error" }
+        "403": { description: "Role not sufficient" }
+        "404": { description: "Not found, or not visible to the caller" }
+        "409": { description: "Conflicts with the current state" }
+        "429": { description: "Too many requests" }
   /editions/{editionId}/digital:
     parameters:
       - { name: editionId, in: path, required: true, schema: { type: string, format: uuid } }

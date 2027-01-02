@@ -1,11 +1,16 @@
 import { expect, it } from 'vitest';
 import { content, idOf, message, photo } from './fixtures.js';
-import { composeLayout, editionHtml, photosOn, printSpecFor } from './index.js';
+import { composeLayout, editionHtml, photosOn, printSpecFor, templateFor } from './index.js';
 
 const spec = printSpecFor('mock', 'gazette');
-const draw = (change: Parameters<typeof content>[0], bleed = false, missing: string[] = []) => {
+const draw = (
+  change: Parameters<typeof content>[0],
+  bleed = false,
+  missing: string[] = [],
+  version = 5,
+) => {
   const snapshot = content(change);
-  const layout = composeLayout(snapshot, spec);
+  const layout = composeLayout(snapshot, spec, templateFor('gazette', 'kiosk', version));
   return { layout, html: editionHtml(layout, snapshot, { bleed, missing: new Set(missing) }) };
 };
 
@@ -40,7 +45,12 @@ it('is the same every time', () => {
 });
 
 it('hangs the cards on a bar and says nothing about the drawings to a screen reader', () => {
-  const { html, layout } = draw({ messages: [1, 2, 3, 4, 5, 6].map((at) => message(at)) });
+  const { html, layout } = draw(
+    { messages: [1, 2, 3, 4, 5, 6].map((at) => message(at)) },
+    false,
+    [],
+    4,
+  );
   const cards = layout.pages.flatMap((page) => page.cards);
   const pegs = cards.reduce((total, { w }) => total + (w > 100 ? 2 : 1), 0);
   const notes = layout.pages.filter(({ kind }) => kind === 'notes').length;
@@ -64,7 +74,7 @@ it('hangs a page of photos from white lines in the darkroom', () => {
   const messages = Array.from({ length: 14 }, (_, at) =>
     message(at + 1, { photos: [photo(100 + at)] }),
   );
-  const { html, layout } = draw({ messages, familyName: '<i>Peeters' });
+  const { html, layout } = draw({ messages, familyName: '<i>Peeters' }, false, [], 4);
   const page = html.split('<section').find((part) => part.includes('Vers ontwikkeld')) ?? '';
   expect(page).toContain('background:#7C1A22');
   expect(page).toContain('Uit de donkere kamer van &#60;i&#62;Peeters');
@@ -109,5 +119,23 @@ it('ends with our front door, on which nothing runs off its place', () => {
     const lines = [...page.matchAll(/class="line[^>]*top:([\d.]+)mm[^>]*font-size:([\d.]+)pt/g)];
     expect(Math.max(...lines.map(([, top]) => Number(top)))).toBeLessThanOrEqual(284);
     expect(Math.min(...lines.map(([, , size]) => Number(size)))).toBeGreaterThanOrEqual(12);
+  }
+});
+
+it('hangs whole photos in frames on striped wallpaper, each from its own string', () => {
+  const messages = Array.from({ length: 12 }, (_, at) =>
+    message(at + 1, { photos: at % 4 === 3 ? [] : [photo(100 + at)] }),
+  );
+  const { html, layout } = draw({ messages });
+  const pages = html.split('<section').slice(1);
+  for (const { number, cards, hanging } of layout.pages.filter(({ kind }) => kind === 'wall')) {
+    const page = pages[number - 1] ?? '';
+    const framed = cards.reduce((total, { photos }) => total + Math.max(1, photos.length), 0);
+    expect(page.match(/viewBox="0 0 52 16"/g)).toHaveLength(framed);
+    expect(page).toContain('preserveAspectRatio="none"');
+    expect(page).toContain('background:#4E2A1C');
+    expect(page.includes('color:#FFFFFF')).toBe(true);
+    expect(hanging?.wall).toBeDefined();
+    expect(page).not.toMatch(/gradient|filter:|<image/i);
   }
 });

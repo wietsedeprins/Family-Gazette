@@ -56,7 +56,8 @@ export async function readReceiver(
 export interface Sheets {
   /** The PDF, at an address that works for a short while. */
   url: string;
-  pages: { number: number; url: string }[];
+  /** `canArrange` is there in a proof, for a page that can hang in another way too. */
+  pages: { number: number; url: string; canArrange?: boolean }[];
   /** The same words without the pages, for who reads them larger. A proof has none yet. */
   articles: DigitalEdition['articles'];
 }

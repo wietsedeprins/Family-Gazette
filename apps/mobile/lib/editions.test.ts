@@ -27,6 +27,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const id = '0b6f7c1e-4a63-4b7e-9a53-0d4f5f0d7a11';
 const sheets = { url: 'http://s/a.pdf', pages: [{ number: 1, url: 'http://s/1.jpg' }] };
+const proof = { ...sheets, pages: sheets.pages.map((page) => ({ ...page, canArrange: true })) };
 const articles = [
   { id, authorName: 'Karim', date: '2027-01-14', text: 'Oostende gehaald.', locale: 'nl-BE' },
 ];
@@ -43,9 +44,9 @@ it('looks in the care home only when nobody in the street has this id', async ()
 });
 
 it('shows the approved pages to the family, and the proof before that', async () => {
-  const asked = answer({ '/preview': sheets, '/digital': digital });
+  const asked = answer({ '/preview': proof, '/digital': digital });
   expect(await readPages(client(), { id, status: 'review', pageCount: 1 })).toEqual({
-    ...sheets,
+    ...proof,
     articles: [],
   });
   expect(await readPages(client(), { id, status: 'rendered', pageCount: 1 })).toEqual({

@@ -22,6 +22,8 @@ const photoSchema = z.strictObject({
   /** The point that stays in view when the photo is cut, from 0 to 1. */
   focusX: z.number(),
   focusY: z.number(),
+  /** What hangs around a photo that is shown whole. Absent where a photo fills its place. */
+  frame: rectSchema.optional(),
 });
 export type PlacedPhoto = z.infer<typeof photoSchema>;
 
@@ -43,6 +45,8 @@ const cardSchema = z.strictObject({
   part: z.number().int(),
   /** Counts the cards, so a design can vary their colour. */
   tone: z.number().int(),
+  /** Words alone, on paper of their own in a frame. */
+  poster: z.literal(true).optional(),
   photos: z.array(photoSchema),
   lines: z.array(lineSchema),
 });
@@ -55,6 +59,27 @@ const birthdaySchema = z.strictObject({
 });
 export type PlacedBirthday = z.infer<typeof birthdaySchema>;
 
+/** The arrangements of a page, in the order in which a person sees them. */
+export const arrangements = ['wall', 'mixed', 'down', 'large', 'reading'] as const;
+export type Arrangement = (typeof arrangements)[number];
+const arrangementSchema = z.enum(arrangements);
+
+const hangingSchema = z.strictObject({
+  arrangement: arrangementSchema,
+  /** What the gazette itself would take. */
+  automatic: arrangementSchema,
+  /** All that fit what is on this page, the one that is used included. */
+  options: z.array(arrangementSchema).min(1),
+  /** Of the wall, and where its panelling starts. Absent on the front page. */
+  wall: z
+    .strictObject({
+      color: z.enum(['green', 'blue', 'apricot', 'sky']),
+      panel: z.number().nullable(),
+    })
+    .optional(),
+});
+export type Hanging = z.infer<typeof hangingSchema>;
+
 const pageSchema = z.strictObject({
   number: z.number().int(),
   kind: z.enum([
@@ -66,6 +91,7 @@ const pageSchema = z.strictObject({
     'darkroom',
     'birthdays',
     'colophon',
+    'wall',
   ]),
   /** On the first page of a chapter: its name and words quoted from it. */
   chapter: z.strictObject({ title: z.string(), headline: z.string().nullable() }).nullable(),
@@ -79,6 +105,8 @@ const pageSchema = z.strictObject({
   birthdays: z
     .strictObject({ first: birthdaySchema.nullable(), others: z.array(birthdaySchema) })
     .optional(),
+  /** How the messages hang. Only on pages of a design that shows photos whole. */
+  hanging: hangingSchema.optional(),
   /** What stays empty below the cards, for a drawing. */
   rest: rectSchema.nullable(),
 });

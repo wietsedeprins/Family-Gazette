@@ -4,6 +4,7 @@ import {
   editionDetailSchema,
   type EditionPage,
   editionPageSchema,
+  editionPageArrangementsSchema,
   editionPreviewSchema,
   digitalEditionSchema,
   isPublished,
@@ -83,4 +84,16 @@ export async function loadPages(edition: Pick<Edition, 'id' | 'status' | 'pageCo
   }
   const found = await callAsUser(`${path}/preview`, editionPreviewSchema);
   return found.ok ? { ...found.data, articles: [] } : undefined;
+}
+
+/** Nothing for a page that hangs in one way only, or while the pages are being made. */
+export async function findArrangements(id: string, page: number) {
+  const path = `/editions/${part(id)}/pages/${page}/arrangements`;
+  const found = await callAsUser(path, editionPageArrangementsSchema);
+  return found.ok ? found.data : undefined;
+}
+
+export async function loadProof(id: string) {
+  const found = await callAsUser(`/editions/${part(id)}/preview`, editionPreviewSchema);
+  return found.ok ? found.data.pages : [];
 }
