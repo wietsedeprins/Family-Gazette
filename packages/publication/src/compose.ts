@@ -2,7 +2,14 @@ import { candlesFor } from '@fgos/design';
 import { suggestLayoutByRules } from '@fgos/domain';
 import { type Context, draft, type Draft, place, sizeOf, split } from './cards.js';
 import type { ContentBirthday, ContentMessage, ContentSnapshot } from './content.js';
-import { labelsFor, monthLabel, monthName, periodLabel, weekdayLabel } from './labels.js';
+import {
+  labelsFor,
+  listLabel,
+  monthLabel,
+  monthName,
+  periodLabel,
+  weekdayLabel,
+} from './labels.js';
 import type { LayoutSnapshot, Page, PlacedBirthday } from './layout.js';
 import type { PrintSpec } from './spec.js';
 import { type Template, templateFor } from './template.js';
@@ -306,6 +313,53 @@ function birthdayWords({ birthdays, familyName, locale }: ContentSnapshot) {
   return { title: labels.title(named), from: labels.from(birthdays.length, familyName) };
 }
 
+/** Names in the order in which they wrote, as many as fit on the last page. */
+const NAMES = { max: 12, letters: 95 };
+
+function writersOf({ messages, locale }: ContentSnapshot): string {
+  const names = [...new Set(messages.map(({ authorName }) => authorName.trim()))];
+  const { others } = labelsFor(locale).colophon;
+  const list = (count: number) =>
+    listLabel(
+      count < names.length
+        ? [...names.slice(0, count), others(names.length - count)]
+        : names.slice(0, count),
+      locale,
+    );
+  let count = Math.min(names.length, NAMES.max);
+  while (count > 1 && list(count).length > NAMES.letters) count -= 1;
+  return list(count);
+}
+
+/** Only says what we know: a way to reach us that is still missing is never printed as a gap. */
+function colophonWords(content: ContentSnapshot): LayoutSnapshot['words']['colophon'] {
+  const { publisher, recipientName, locale } = content;
+  const labels = labelsFor(locale).colophon;
+  const { phone = null, email = null } = publisher ?? {};
+  const reach = [
+    ...(email ? [labels.mail(email, phone !== null)] : []),
+    ...(publisher ? [labels.write(phone !== null || email !== null)] : [labels.ask]),
+  ];
+  return {
+    title: labels.title,
+    mat: labels.mat,
+    contact: { title: labels.ring, phone, text: reach.join(' ') },
+    publisher: publisher && {
+      label: labels.publisher,
+      name: publisher.name,
+      address: publisher.address,
+    },
+    makers: {
+      title: labels.makers,
+      rows: [
+        { label: labels.writtenBy, text: writersOf(content) },
+        { label: labels.madeFor, text: recipientName },
+      ],
+    },
+    privacy: labels.privacy,
+  };
+}
+
 /** The same content, template and print specification always give the same pages. */
 export function composeLayout(
   content: ContentSnapshot,
@@ -317,7 +371,10 @@ export function composeLayout(
     content.publicationType === 'yearbook'
       ? yearbookPages(context, spec)
       : [...gazettePages(context, spec), ...birthdayPages(context)];
-  while (pages.length % spec.pageMultiple !== 0) pages.push(blank('notes'));
+  // The colophon is the back of the gazette, so pages to write on come before it.
+  const last = template.colophon ? [blank('colophon')] : [];
+  while ((pages.length + last.length) % spec.pageMultiple !== 0) pages.push(blank('notes'));
+  pages.push(...last);
   const { locale, familyName, recipientName, title, periodStart, periodEnd } = content;
   const labels = labelsFor(locale);
   return {
@@ -335,6 +392,7 @@ export function composeLayout(
         darkroom: { title: labels.darkroom.title, from: labels.darkroom.from(familyName) },
       }),
       ...(pages.some(({ kind }) => kind === 'birthdays') && { birthdays: birthdayWords(content) }),
+      ...(template.colophon && { colophon: colophonWords(content) }),
     },
     pages: pages.map((page, at) => ({ ...page, number: at + 1 })),
   };

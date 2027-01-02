@@ -98,6 +98,7 @@ These are questions for an accountant and a lawyer. The product makes no claim a
   - Is a present a voucher for one purpose, with VAT at the sale, or for several?
 - [ ] **Invoices.** A receipt has our details and the VAT. A company that buys needs its own VAT number on an invoice, and Belgium asks for structured e-invoices between companies. Neither is here.
 - [ ] A credit note for money that was given back. Now the receipt only shows the date.
+- [ ] **A button to withdraw.** European rules ask for it on websites and apps that sell to consumers since 2026. There is none yet; the contact page is the only way. Have a lawyer confirm the words and the steps.
 - [ ] **Consumer law.** The right to withdraw within 14 days and what that means for a gazette that was already printed; a reminder before a yearly renewal; stopping as easily as starting; the smallest time that a gift voucher has to be valid.
 - [ ] How long payments and receipts are kept, and what goes when an account is deleted.
 - [ ] Terms, privacy notice and processor agreement with the payment company.

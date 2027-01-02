@@ -22,9 +22,13 @@ const textOf = (
     .map(({ text }) => text)
     .join(' ');
 
-it('still reads a gazette from before families kept birthdays', () => {
-  const earlier = Object.entries(content()).filter(([name]) => name !== 'birthdays');
-  expect(contentSnapshotSchema.parse(Object.fromEntries(earlier)).birthdays).toEqual([]);
+it('still reads a gazette from before the birthdays and the colophon', () => {
+  const later = ['birthdays', 'publisher'];
+  const earlier = Object.entries(content()).filter(([name]) => !later.includes(name));
+  expect(contentSnapshotSchema.parse(Object.fromEntries(earlier))).toMatchObject({
+    birthdays: [],
+    publisher: null,
+  });
 });
 
 /** Every card stays on the page, and no two cards touch. */
@@ -104,7 +108,7 @@ describe('a layout', () => {
     });
     expect(layout.pages.map(({ number, kind }) => [number, kind])).toEqual([
       [1, 'front'],
-      [2, 'notes'],
+      [2, 'colophon'],
     ]);
     expect(cardsOf(layout).map(({ messageId }) => messageId)).toEqual([2, 1, 3].map(idOf));
     expect(layout.words).toMatchObject({ title: 'Voor Oma Jeanne', period: 'Januari 2027' });
@@ -172,7 +176,7 @@ describe('the darkroom', () => {
       title: 'Vers ontwikkeld',
       from: 'Uit de donkere kamer van Familie Peeters',
     });
-    expect(layout.template).toEqual({ name: 'kiosk', version: 3 });
+    expect(layout.template).toEqual({ name: 'kiosk', version: 4 });
     for (const { y } of layout.pages[1]?.cards ?? []) expect(y).toBeGreaterThanOrEqual(53);
     expectTidy(layout);
   });
@@ -201,10 +205,15 @@ describe('the birthdays', () => {
   const pagesOf = (layout: LayoutSnapshot) =>
     layout.pages.filter(({ kind }) => kind === 'birthdays');
 
-  it('end the gazette, with the large cake for who comes next', () => {
+  it('stand before the last page, with the large cake for who comes next', () => {
     const layout = compose({ birthdays: [lotte, noor, jeanne] });
     expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
-    expect(layout.pages.at(-1)?.kind).toBe('birthdays');
+    expect(layout.pages.map(({ kind }) => kind)).toEqual([
+      'front',
+      'birthdays',
+      'notes',
+      'colophon',
+    ]);
     expect(layout.words.birthdays).toEqual({
       title: 'Taart in januari en februari',
       from: '3 keer feest bij Familie Peeters',
@@ -256,6 +265,61 @@ describe('the birthdays', () => {
     expect(inspectLayout(composeLayout(input, a4), input)).toContainEqual(
       expect.objectContaining({ code: 'unsupported_characters', messageId: null }),
     );
+  });
+});
+
+describe('the colophon', () => {
+  const publisher = { name: 'Krant BV', address: 'Dorp 1, 9000 Gent', phone: null, email: null };
+  const colophon = (change: Partial<ContentSnapshot> = {}) => compose(change).words.colophon;
+
+  it('is the last page, and tells who wrote the gazette and for whom', () => {
+    const names = ['Lotte', 'Bram', 'Lotte', 'Noor'];
+    const layout = compose({
+      messages: names.map((authorName, at) => message(at + 1, { authorName })),
+    });
+    expect(layoutSnapshotSchema.parse(layout)).toEqual(layout);
+    expect(layout.pages.at(-1)?.kind).toBe('colophon');
+    expect(layout.words.colophon?.makers.rows).toEqual([
+      { label: 'Geschreven door', text: 'Lotte, Bram en Noor' },
+      { label: 'Gemaakt voor', text: 'Oma Jeanne' },
+    ]);
+  });
+
+  it('counts who no longer fits', () => {
+    const messages = Array.from({ length: 30 }, (_, at) =>
+      message(at + 1, { authorName: `Nicht ${at + 1}` }),
+    );
+    const text = colophon({ messages })?.makers.rows[0]?.text;
+    expect(text).toMatch(/^Nicht 1, .*, Nicht \d+ en nog \d+ anderen$/);
+    const [shown, rest] = [text?.match(/Nicht/g)?.length, text?.match(/nog (\d+)/)?.[1]];
+    expect(Number(shown) + Number(rest)).toBe(30);
+  });
+
+  it('prints only the ways to reach us that we know', () => {
+    expect(colophon()).toMatchObject({
+      publisher: null,
+      contact: { phone: null, text: expect.stringContaining('Je familie helpt') },
+    });
+    expect(colophon({ publisher })).toMatchObject({
+      publisher: { name: 'Krant BV', address: 'Dorp 1, 9000 Gent' },
+      contact: { phone: null, text: 'Schrijf naar het adres hieronder.' },
+    });
+    const all = { ...publisher, phone: '09 000 00 00', email: 'hallo@krant.test' };
+    expect(colophon({ publisher: all })?.contact).toMatchObject({
+      phone: '09 000 00 00',
+      text: 'Of mail naar hallo@krant.test. Of schrijf naar het adres hieronder.',
+    });
+  });
+
+  it('is not in a yearbook or an edition of before', () => {
+    const input = content({ publisher });
+    for (const layout of [
+      composeLayout(input, a4, templateFor('gazette', 'kiosk', 3)),
+      composeLayout(content({ publicationType: 'yearbook' }), square),
+    ]) {
+      expect(layout.words.colophon).toBeUndefined();
+      expect(layout.pages.map(({ kind }) => kind)).not.toContain('colophon');
+    }
   });
 });
 

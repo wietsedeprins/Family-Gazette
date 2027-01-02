@@ -2,6 +2,8 @@ import { createTransport } from 'nodemailer';
 
 export interface EmailMessage {
   to: string;
+  /** Who gets the answer, when that is not us. */
+  replyTo?: string;
   subject: string;
   text: string;
   html: string;

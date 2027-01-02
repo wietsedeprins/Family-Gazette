@@ -44,3 +44,28 @@ export function letter(content: {
 </html>`,
   };
 }
+
+/** A question from the contact page, for ourselves. Answering the mail answers who asked it. */
+export function question(asked: {
+  to: string;
+  topic: string;
+  name: string;
+  email: string;
+  message: string;
+}): EmailMessage {
+  const { to, topic, email, message } = asked;
+  const name = oneLine(asked.name);
+  return {
+    to,
+    replyTo: email,
+    subject: `Vraag via de website: ${topic}`,
+    text: `${name} (${email}) schreef:\n\n${message}\n`,
+    html: `<!doctype html>
+<html lang="nl">
+<body style="margin:0;padding:24px;color:#17355F;font:18px/1.5 'Nunito Sans',Arial,sans-serif">
+<p><strong>${escape(name)}</strong> (${escape(email)}) schreef:</p>
+<p style="white-space:pre-wrap">${escape(message)}</p>
+</body>
+</html>`,
+  };
+}

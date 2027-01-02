@@ -285,6 +285,11 @@ The production board is for an owner, admin or editor of the tenant of type `pla
 - `POST /admin/print-orders/{orderId}/retry` -> 200. Takes a `failed` order up again. Asking twice gives one parcel.
 - `POST /admin/print-orders/{orderId}/assign` `{provider}` -> 200. Another printer takes over, until someone starts.
 
+## Contact
+
+- `GET /company` -> `{name,address,email,phone,vatNumber}`, from the configuration. `null` is not filled in yet. Public.
+- `POST /contact` `{topic,name,email,message}` -> 204, or 503 when the mail was not accepted. `topic` is `gazette`, `order`, `own-data`, `care-home` or `other`. Public, at most ten an hour per address. Nothing is stored: the mail to `CONTACT_EMAIL` is the only copy.
+
 ## Statistics of visitors
 All three are public, and for the website only. Call the first one only after somebody said yes to the cookie.
 - `POST /statistics/events` `{visitorId,events:[{kind,page,source?,loadMs?}]}` -> 204. `visitorId` is a random UUID from the cookie. `kind` is `page`, `account` or `error`. `page` is a name out of a fixed list, and anything else, such as an address or the text of an error, is refused.

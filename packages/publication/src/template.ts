@@ -29,6 +29,8 @@ export interface Template {
   darkroomTop: number | null;
   /** How many birthdays fit on the page with the cake and on one after it, or null without them. */
   birthdays: { first: number; next: number } | null;
+  /** Whether the last page tells who made the gazette. */
+  colophon: boolean;
   /** From the last message to the bottom edge, with the page number in it. */
   bottom: number;
   entriesPerPage: number;
@@ -63,6 +65,7 @@ const gazette: Template = {
   top: 31,
   darkroomTop: null,
   birthdays: null,
+  colophon: false,
   bottom: 19,
   entriesPerPage: 12,
   coverPhotos: [],
@@ -74,6 +77,9 @@ const withDarkroom: Template = { ...gazette, version: 2, darkroomTop: 53 };
 
 /** Version 3 ends with the birthdays of the family, design "De bakkerij". */
 const withBirthdays: Template = { ...withDarkroom, version: 3, birthdays: { first: 9, next: 16 } };
+
+/** Version 4 tells on the last page who made it, design "De voordeur". */
+const withColophon: Template = { ...withBirthdays, version: 4, colophon: true };
 
 /** The kiosk on the cover of a yearbook, with family photos on the papers in its rack. */
 export const coverKiosk: Rect = { x: 33, y: 49, w: 144, h: 144 / kioskAspectRatio };
@@ -88,9 +94,11 @@ export const templates: readonly Template[] = [
   gazette,
   withDarkroom,
   withBirthdays,
+  withColophon,
   { ...gazette, publicationType: 'special' },
   { ...withDarkroom, publicationType: 'special' },
   { ...withBirthdays, publicationType: 'special' },
+  { ...withColophon, publicationType: 'special' },
   {
     ...gazette,
     publicationType: 'yearbook',

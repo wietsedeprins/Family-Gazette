@@ -31,6 +31,15 @@ const birthdaySchema = z.strictObject({
 });
 export type ContentBirthday = z.infer<typeof birthdaySchema>;
 
+/** Who publishes the gazette. What is not known yet is null, and is then not printed. */
+const publisherSchema = z.strictObject({
+  name: z.string(),
+  address: z.string(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
+export type ContentPublisher = z.infer<typeof publisherSchema>;
+
 /**
  * Everything an edition says, copied out of the database when it is composed. Nothing that happens
  * to a message afterwards changes it.
@@ -52,6 +61,8 @@ export const contentSnapshotSchema = z.strictObject({
    * do snapshots that were stored then.
    */
   birthdays: z.array(birthdaySchema).default([]),
+  /** Null as long as we have no address, and in snapshots from before the colophon. */
+  publisher: publisherSchema.nullable().default(null),
   /** The layout suggestions that someone accepted. */
   choices: z.strictObject({
     template: z.enum(layoutTemplates),

@@ -194,7 +194,9 @@ describe('loadApiEnv', () => {
   it('refuses a mail provider that delivers nothing in production', () => {
     const production = { ...api, ...noMocks, NODE_ENV: 'production' };
     expect(() => loadApiEnv(production)).toThrow(/EMAIL_PROVIDER/);
-    expect(loadApiEnv({ ...production, EMAIL_PROVIDER: 'smtp' }).EMAIL_PROVIDER).toBe('smtp');
+    const sent = { ...production, EMAIL_PROVIDER: 'smtp', CONTACT_EMAIL: 'vragen@voorbeeld.be' };
+    expect(loadApiEnv(sent).EMAIL_PROVIDER).toBe('smtp');
+    expect(() => loadApiEnv({ ...sent, CONTACT_EMAIL: '' })).toThrow(/CONTACT_EMAIL/);
   });
 });
 

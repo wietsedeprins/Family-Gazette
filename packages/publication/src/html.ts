@@ -2,10 +2,17 @@ import {
   awningHeight,
   awningSvg,
   bakeryColors,
+  bricksSvg,
   cakeAspectRatio,
   cakeIcings,
   cakeSvg,
+  curtainsAspectRatio,
+  curtainsSvg,
   darkroomColors,
+  doorAspectRatio,
+  doorColors,
+  doorMatMiddle,
+  doorSvg,
   dryingLineSvg,
   kioskAspectRatio,
   kioskSvg,
@@ -25,7 +32,7 @@ import type {
 import { pageSizeWithBleed } from './spec.js';
 import { coverKiosk, type Template, templateFor } from './template.js';
 import { box, escape, families, fontLinks, inFace, picture, shape, words } from './markup.js';
-import { fitSize, measure, points, typeset, wrap } from './text.js';
+import { type Face, fitSize, measure, points, typeset, wrap } from './text.js';
 
 const INK = '#17355F';
 const WHITE = '#FFFFFF';
@@ -35,6 +42,7 @@ const GREEN = '#2F7D6B';
 const YELLOW = '#F2B544';
 const APRICOT = '#F7B38D';
 const DAWN = '#FBD08F';
+const LAMP = '#FFD36B';
 /** Of a message without a photo, which hangs there as a poster. */
 const POSTERS = ['#FFD36B', '#BFD9E8', '#F9C9B0', '#FFFFFF', '#F6C6CD'] as const;
 /** Of the chapters, on the contents page and above the chapter itself. */
@@ -174,6 +182,7 @@ ${styles.join('')}
     if (kind === 'front') return GREEN;
     if (kind === 'darkroom') return darkroomColors.wall;
     if (kind === 'birthdays') return DAWN;
+    if (kind === 'colophon') return doorColors.wall;
     if (kind === 'cover') return APRICOT;
     return this.isGazette && number % 2 === 1 ? APRICOT : CREAM;
   }
@@ -250,6 +259,8 @@ ${styles.join('')}
           words('p', oneLine(text.birthdays?.from ?? '', locale), { ...row, y: 46 }, 'strong', 15) +
           this.birthdays(page, row)
         );
+      case 'colophon':
+        return this.colophon(row);
       case 'stories': {
         const odd = page.number % 2 === 1;
         if (!page.chapter) {
@@ -326,6 +337,106 @@ ${styles.join('')}
       words('p', first.title, { ...row, y: start }, 'display', 44, 'center') +
       words('p', first.when, { ...row, y: start + 19 }, 'strong', 18, 'center') +
       picture({ x: row.x + (row.w - cake.w) / 2, y: top - h, ...cake }, cakeSvg(first.candles))
+    );
+  }
+
+  /** Our front door: how to reach us, who made the gazette, and the curtains closed. */
+  private colophon(row: { x: number; w: number }): string {
+    const { words: text, locale, spec } = this.layout;
+    const { colophon } = text;
+    if (!colophon) return '';
+    const { title, mat, contact, publisher, makers, privacy } = colophon;
+    const right = { x: 110, w: row.x + row.w - 110 };
+    const bricks = { w: 127, h: (127 * 352) / 480 };
+    const door = { x: row.x, y: 56, w: 88, h: 88 / doorAspectRatio };
+    const floor = 202;
+    const lines = (
+      value: string,
+      place: { x: number; y: number; w: number },
+      face: Face,
+      size: number,
+      max: number,
+    ) => {
+      const all = wrap(oneLine(value, locale), face, points(size), place.w);
+      const shown = all.slice(0, max);
+      if (all.length > max) shown.push(`${shown.pop()}…`);
+      const leading = points(size) * 1.36;
+      return {
+        html: shown
+          .map((line, at) => words('p', line, { ...place, y: place.y + at * leading }, face, size))
+          .join(''),
+        end: place.y + shown.length * leading,
+      };
+    };
+
+    const wall =
+      [0, 1, 2]
+        .flatMap((down) => [0, 1].map((across) => ({ down, across })))
+        .map(({ down, across }) =>
+          picture(
+            {
+              x: across * bricks.w - spec.bleedMm,
+              y: down * bricks.h - spec.bleedMm,
+              ...bricks,
+            },
+            bricksSvg,
+          ),
+        )
+        .join('') +
+      `<div style="color:${WHITE}">${wrap(oneLine(title, locale), 'display', points(42), row.w)
+        .map((line, at) => words('h2', line, { ...row, y: 12 + at * 17 }, 'display', 42))
+        .join('')}</div>` +
+      picture(door, doorSvg) +
+      `<div style="color:${doorColors.cream}">${words('p', mat, { ...door, y: door.y + door.h * doorMatMiddle - 3.2 }, 'display', 15, 'center')}</div>` +
+      picture(
+        { x: right.x - 1.5, y: 56, w: right.w + 3, h: (right.w + 3) / curtainsAspectRatio(680) },
+        curtainsSvg(680),
+      );
+
+    const card = { ...right, y: 108 };
+    const inner = { x: card.x + 7, w: card.w - 14 };
+    let below = card.y + 20;
+    let onCard = words('h2', contact.title, { ...inner, y: card.y + 7 }, 'display', 24);
+    if (contact.phone) {
+      onCard += words('p', contact.phone, { ...inner, y: below }, 'strong', 22);
+      below += 12;
+    }
+    const reach = lines(contact.text, { ...inner, y: below }, 'body', publisher ? 14 : 18, 4);
+    let end = reach.end;
+    onCard += reach.html;
+    if (publisher) {
+      const y = reach.end + 5;
+      const name = `${publisher.name}, ${publisher.address}`;
+      const by = lines(name, { ...inner, y: y + 5.6 }, 'body', 12, 3);
+      onCard += words('p', publisher.label, { ...inner, y }, 'strong', 12) + by.html;
+      end = by.end;
+    }
+
+    const left = { x: row.x, w: 98 };
+    const beside = { x: left.x + left.w + 10, w: row.w - left.w - 10 };
+    let y = floor + 21;
+    const rows = makers.rows.map((maker, at) => {
+      const line = shape({ ...left, y, h: 0.5 }, '#DFC79A');
+      const label = words('p', maker.label, { ...left, y: y + 3, w: 36 }, 'strong', 13);
+      const value = lines(
+        maker.text,
+        { x: left.x + 38, y: y + 3, w: left.w - 38 },
+        'body',
+        13,
+        at === 0 ? 5 : 3,
+      );
+      y = value.end + 3;
+      return line + label + value.html;
+    });
+    return (
+      wall +
+      `<div class="shape" style="${box({ ...card, h: end + 7 - card.y })};background:${LAMP};border-radius:3.5mm"></div>` +
+      onCard +
+      this.band(floor, spec.trimHeightMm + spec.bleedMm - floor, doorColors.cream) +
+      words('h2', makers.title, { ...left, y: floor + 9 }, 'display', 20) +
+      rows.join('') +
+      words('h2', privacy.title, { ...beside, y: floor + 9 }, 'display', 20) +
+      lines(privacy.text, { ...beside, y: floor + 21 }, 'body', 14, 7).html
     );
   }
 

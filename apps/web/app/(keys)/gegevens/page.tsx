@@ -7,6 +7,7 @@ import {
   scheduledText,
 } from '@fgos/contracts';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Waiting } from '../../(signs)/waiting';
 import { ActionButton } from '../../(street)/action-button';
 import { askExport, keepAccount } from '../../../lib/privacy-actions';
@@ -49,6 +50,9 @@ export default async function OwnDataPage() {
           <section aria-labelledby="mee">
             <h2 id="mee">Neem alles mee</h2>
             <p role="status">{copy.text}</p>
+            <p>
+              <Link href="/privacy">Zo gaan we met je gegevens om</Link>
+            </p>
             {copy.file && (
               <a href={`/gegevens/bestand/${copy.file}`} className={styles.button} rel="noreferrer">
                 Haal mijn gegevens op

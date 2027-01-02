@@ -192,6 +192,12 @@
   padding: 26px clamp(16px, 4vw, 40px);
 }
 
+.footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+
 .footer a {
   padding: 8px 0;
   color: inherit;

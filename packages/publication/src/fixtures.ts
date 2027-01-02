@@ -34,6 +34,7 @@ export const content = (change: Partial<ContentSnapshot> = {}): ContentSnapshot 
   grouping: 'month',
   messages: [1, 2, 3, 4].map((number) => message(number, { photos: [photo(100 + number)] })),
   birthdays: [],
+  publisher: null,
   choices: { template: 'even', pages: null, headline: null, crops: [] },
   ...change,
 });
