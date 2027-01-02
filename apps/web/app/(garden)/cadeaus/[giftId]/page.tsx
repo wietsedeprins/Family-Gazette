@@ -1,4 +1,4 @@
-import { describeGift, monthsText } from '@fgos/contracts';
+import { describeGift, monthsText, withdrawLabel } from '@fgos/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { loadGift, loadPayment } from '../../../../lib/billing-api';
@@ -44,6 +44,9 @@ export default async function GiftPage({ params }: { params: Promise<{ giftId: s
           )}
           {payment?.receiptNumber && (
             <Link href={`/betaling/${payment.id}/bewijs`}>Bekijk het betaalbewijs</Link>
+          )}
+          {payment?.status === 'paid' && (
+            <Link href={`/herroepen?aankoop=${payment.receiptNumber}`}>{withdrawLabel}</Link>
           )}
         </div>
       </div>

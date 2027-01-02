@@ -330,6 +330,7 @@ async function collectData(database: PrismaClient, userId: string) {
         receiptNumber: true,
         createdAt: true,
         paidAt: true,
+        withdrawal: { select: { receivedAt: true, name: true, email: true, purchase: true } },
       },
     }),
     database.printOrder.findMany({

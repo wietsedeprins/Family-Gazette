@@ -1,7 +1,7 @@
 import { authResponseSchema } from '@fgos/contracts';
 import { type NextRequest, NextResponse } from 'next/server';
 import { callApi } from './lib/api';
-import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies } from './lib/session-cookies';
+import { ACCESS_COOKIE, REFRESH_COOKIE, sessionCookies, wishCookie } from './lib/session-cookies';
 
 export const config = {
   matcher: [
@@ -12,13 +12,14 @@ export const config = {
     '/drukkerij/:path*',
     '/families/:path*',
     '/gegevens/:path*',
+    '/herroepen/:path*',
     '/organisaties/:path*',
     '/uitnodiging/:path*',
   ],
 };
 
-/** Whoever opens an invitation or a present may still have to make an account. */
-const isOpen = (path: string) => /^\/(uitnodiging|cadeau)(\/|$)/.test(path);
+/** Whoever opens an invitation or a present may still have no account. A form on paper needs none. */
+const isOpen = (path: string) => /^\/(uitnodiging|cadeau|herroepen\/formulier)(\/|$)/.test(path);
 
 /** Renews an expired session before the page renders; a page itself cannot set cookies. */
 export async function proxy(request: NextRequest) {
@@ -44,9 +45,12 @@ export async function proxy(request: NextRequest) {
 }
 
 function toLogin(request: NextRequest) {
-  const response = isOpen(request.nextUrl.pathname)
+  const { pathname } = request.nextUrl;
+  const response = isOpen(pathname)
     ? NextResponse.next()
     : NextResponse.redirect(new URL('/inloggen', request.url), 303);
   response.cookies.delete(REFRESH_COOKIE);
+  // So that they come back here, and the page to sign in says what to do when that fails.
+  if (pathname === '/herroepen') response.cookies.set(wishCookie({ kind: 'herroepen' }));
   return response;
 }

@@ -2,7 +2,7 @@ import type { Prisma } from '@fgos/database';
 
 export interface AuditEvent {
   tenantId?: string;
-  /** Absent when someone answers an invitation without signing in. */
+  /** Absent when someone answers an invitation, or withdraws, without signing in. */
   actorUserId?: string;
   action:
     | 'tenant.created'
@@ -54,6 +54,7 @@ export interface AuditEvent {
     | 'subscription.cancelled'
     | 'gift.bought'
     | 'gift.redeemed'
+    | 'payment.withdrawn'
     | 'chat_message.deleted'
     | 'chat_message.reported'
     | 'chat_report.resolved'
@@ -89,6 +90,7 @@ export interface AuditEvent {
     | 'edition'
     | 'print_order'
     | 'gift'
+    | 'payment'
     | 'chat_message'
     | 'resident_link'
     | 'resident_link_invitation'

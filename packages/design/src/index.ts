@@ -17,6 +17,14 @@ export {
   windowSvgs,
 } from './building.js';
 export {
+  calendarAspectRatio,
+  calendarLines,
+  calendarSvg,
+  leafAspectRatio,
+  leafSvgs,
+  tornEdgeSvg,
+} from './calendar.js';
+export {
   bathsSvg,
   cropCornerSvg,
   cropShapeSvg,

@@ -256,6 +256,9 @@ Presents. Anyone with an account can buy one.
 - `POST /gifts/preview` `{code}` (public) -> who gives what. 404 for a code that does not exist, 409 when it was used, 410 when it has expired.
 - `POST /gifts/redeem` `{code,familyId}` -> the overview of that family, for its family_admin or who manages the account (`canRedeem`). 409 also when the family has another plan.
 
+- `GET /me/purchases?cursor=&limit=` -> what the caller paid, newest first, with `lastDay` and `canWithdraw`.
+- `POST /withdrawals` `{name,email,purchase}` (at most ten an hour per person) -> `{receivedAt,purchase,email,refund}`. Always 200 when the form is complete, because sending it is what counts. `refund` has the amount and the last day when `purchase` holds the number of a receipt that the caller paid in the last 14 days, and is null when a person has to look it up. Sending the same again gives the first answer.
+
 `POST /webhooks/payments/{providerCode}` is for the payment company. Only the `id` in it is used, to ask the company how that payment is, so it needs no signature and repeating it changes nothing. 200 also for an id that we do not know; 503 asks to send it again.
 
 `GET` and `POST /mock-payments/{mockPaymentId}` are the page of the pretended payment company. They are 404 in production.

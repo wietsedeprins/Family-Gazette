@@ -22,6 +22,8 @@ import {
 import { PaymentService } from './billing/payment.service.js';
 import { SubscriptionController } from './billing/subscription.controller.js';
 import { SubscriptionService } from './billing/subscription.service.js';
+import { WithdrawalController } from './billing/withdrawal.controller.js';
+import { WithdrawalService } from './billing/withdrawal.service.js';
 import { BirthdayService } from './calendar/birthday.service.js';
 import { CalendarController } from './calendar/calendar.controller.js';
 import { ClosingService } from './calendar/closing.service.js';
@@ -164,8 +166,15 @@ class PrintingModule {}
     GiftController,
     PaymentWebhookController,
     MockPaymentController,
+    WithdrawalController,
   ],
-  providers: [BillingAccessService, PaymentService, SubscriptionService, GiftService],
+  providers: [
+    BillingAccessService,
+    PaymentService,
+    SubscriptionService,
+    GiftService,
+    WithdrawalService,
+  ],
 })
 class BillingModule {}
 

@@ -10,6 +10,7 @@ import {
   sendPaymentNews,
   submitRenewals,
 } from './billing.js';
+import { acknowledgeWithdrawals, handOverWithdrawals, refundWithdrawals } from './withdrawals.js';
 
 const ROUND = 'billing-round';
 
@@ -34,6 +35,10 @@ export function createBillingWorker(
  */
 export async function round(services: BillingServices, now = new Date()): Promise<void> {
   const parts = [
+    // Somebody waits for the proof that we received it.
+    acknowledgeWithdrawals,
+    refundWithdrawals,
+    handOverWithdrawals,
     followPayments,
     closeEmptyPayments,
     planRenewals,

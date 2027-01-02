@@ -1,0 +1,164 @@
+/* One sheet of A4. On a screen it lies on a table and shrinks with the page. */
+.page {
+  --mm: min(1mm, calc((100vw - 32px) / 210));
+
+  min-height: 100svh;
+  padding-bottom: 40px;
+  background: var(--apricot);
+  color: var(--night);
+}
+
+.bar {
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  background: var(--dawn);
+}
+
+.bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: clamp(16px, 4vw, 40px);
+}
+
+.bar button {
+  min-height: 52px;
+  padding: 10px 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bar :focus-visible {
+  outline-color: var(--night);
+}
+
+.sheet {
+  position: relative;
+  width: calc(210 * var(--mm));
+  height: calc(297 * var(--mm));
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--dawn);
+  font-size: calc(4.7 * var(--mm));
+  line-height: 1.4;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  height: calc(66 * var(--mm));
+  padding: calc(13 * var(--mm)) calc(13 * var(--mm)) 0;
+  background: var(--mailbox);
+  color: var(--paper);
+}
+
+.top h1 {
+  max-width: calc(110 * var(--mm));
+  font-size: calc(18 * var(--mm));
+  line-height: 1.04;
+}
+
+.top > div {
+  flex: none;
+  width: calc(48 * var(--mm));
+  margin-top: calc(-3 * var(--mm));
+}
+
+.letter {
+  position: relative;
+  margin: calc(13 * var(--mm)) calc(13 * var(--mm)) 0;
+  padding: calc(5 * var(--mm)) calc(9 * var(--mm)) calc(9 * var(--mm));
+  background: var(--paper);
+}
+
+.letter::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: calc(3 * var(--mm));
+  background: url('/drawings/torn-edge.svg') 0 100% / calc(5.75 * var(--mm)) calc(3 * var(--mm))
+    repeat-x;
+  content: '';
+}
+
+.letter > p {
+  margin-bottom: calc(3.5 * var(--mm));
+  overflow-wrap: anywhere;
+}
+
+.letter strong {
+  font-weight: 800;
+}
+
+.letter .line {
+  height: calc(19.5 * var(--mm));
+  margin: 0 0 calc(1.5 * var(--mm));
+  border-bottom: calc(0.5 * var(--mm)) solid var(--night);
+  font-size: calc(4.3 * var(--mm));
+  font-weight: 800;
+}
+
+.signing {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: calc(8 * var(--mm));
+}
+
+.signing .line {
+  height: calc(27 * var(--mm));
+}
+
+/* What nobody filled in yet: a remark on the screen, and on paper a line to write on. */
+.rule {
+  display: none;
+}
+
+.sheet footer {
+  position: absolute;
+  inset: auto calc(13 * var(--mm)) calc(7 * var(--mm));
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(4.3 * var(--mm));
+  font-weight: 800;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  .page {
+    --mm: 1mm;
+
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .bar,
+  .gap {
+    display: none;
+  }
+
+  .rule {
+    display: inline-block;
+    width: 150mm;
+    border-bottom: 0.5mm solid var(--night);
+  }
+
+  .sheet {
+    height: 296.5mm;
+  }
+}

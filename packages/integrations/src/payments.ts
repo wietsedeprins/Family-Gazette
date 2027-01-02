@@ -18,6 +18,11 @@ export interface CheckoutRequest extends PaymentRequest {
   customer: { id: string | null; name: string; email: string } | null;
 }
 
+export interface RefundRequest extends PaymentRequest {
+  /** What was paid. `reference` is our own id of the refund. */
+  providerPaymentId: string;
+}
+
 export interface Checkout {
   providerPaymentId: string;
   providerCustomerId: string | null;
@@ -40,6 +45,11 @@ export interface PaymentProvider {
   charge(
     request: PaymentRequest & { providerCustomerId: string },
   ): Promise<{ providerPaymentId: string }>;
+  /**
+   * Gives everything back to the account that it came from. Asking twice never gives it twice.
+   * Rejects with `PaymentRejected` when a person has to do it.
+   */
+  refund(request: RefundRequest): Promise<void>;
   /** Undefined when the payment company does not know it. */
   getPayment(providerPaymentId: string): Promise<PaymentNews | undefined>;
   /**
@@ -67,7 +77,7 @@ const mockPaymentSchema = z.object({
   description: z.string(),
   returnUrl: z.string().nullable(),
   providerCustomerId: z.string().nullable(),
-  status: z.enum(['pending', 'paid', 'failed', 'cancelled']),
+  status: z.enum(['pending', 'paid', 'failed', 'cancelled', 'refunded']),
   createdAt: z.number(),
 });
 type MockPayment = z.infer<typeof mockPaymentSchema>;
@@ -109,6 +119,15 @@ export class MockPaymentProvider implements PaymentProvider {
       await this.write(id, { ...request, returnUrl: null, providerCustomerId, status });
     }
     return { providerPaymentId: id };
+  }
+
+  async refund({ providerPaymentId: id, amountMinor }: RefundRequest): Promise<void> {
+    const payment = await this.find(id);
+    if (payment?.status === 'refunded') return;
+    if (payment?.status !== 'paid' || payment.amountMinor !== amountMinor) {
+      throw new PaymentRejected('There is nothing to give back.');
+    }
+    await this.store.set(`mock-payment:${id}`, JSON.stringify({ ...payment, status: 'refunded' }));
   }
 
   async getPayment(id: string): Promise<PaymentNews | undefined> {
@@ -234,6 +253,21 @@ export class MolliePaymentProvider implements PaymentProvider {
       customerId,
     });
     return { providerPaymentId: molliePaymentSchema.parse(answer).id };
+  }
+
+  /** Always the whole amount, so Mollie itself refuses a second one when the key is forgotten. */
+  async refund({ providerPaymentId, ...request }: RefundRequest): Promise<void> {
+    const { reference, amountMinor, currency, description } = request;
+    await this.ask(
+      'POST',
+      `/payments/${encodeURIComponent(providerPaymentId)}/refunds`,
+      reference,
+      {
+        amount: { currency, value: toValue(amountMinor) },
+        description,
+        metadata: { reference },
+      },
+    );
   }
 
   async getPayment(id: string): Promise<PaymentNews | undefined> {

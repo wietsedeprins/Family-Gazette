@@ -1185,6 +1185,45 @@ components:
       properties:
         items: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, paymentId: { type: [string, "null"], format: uuid }, planCode: { type: string }, planName: { type: string }, months: { type: integer }, amountMinor: { type: integer, minimum: 0 }, currency: { type: string, minLength: 3, maxLength: 3 }, senderName: { type: string }, recipientName: { type: string }, message: { type: string }, delivery: { type: string, enum: [print, email] }, recipientEmail: { type: [string, "null"] }, status: { type: string, enum: [pending, active, redeemed, expired, void] }, expiresAt: { type: [string, "null"], format: date-time }, redeemedAt: { type: [string, "null"], format: date-time }, createdAt: { type: string, format: date-time } }, required: [id, paymentId, planCode, planName, months, amountMinor, currency, senderName, recipientName, message, delivery, recipientEmail, status, expiresAt, redeemedAt, createdAt] } }
         nextCursor: { type: [string, "null"], format: uuid }
+    PurchasePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, purpose, planName, interval, months, amountMinor, currency, receiptNumber, forName, paidOn, lastDay, canWithdraw, withdrawnAt]
+            properties:
+              id: { type: string, format: uuid }
+              purpose: { type: string, enum: [start, renewal, change, gift] }
+              planName: { type: string }
+              interval: { type: string, enum: [month, year, once] }
+              months: { type: integer }
+              amountMinor: { type: integer, minimum: 0 }
+              currency: { type: string, minLength: 3, maxLength: 3 }
+              receiptNumber: { type: string }
+              forName: { type: [string, "null"] }
+              paidOn: { type: string, format: date }
+              lastDay: { type: [string, "null"], format: date, description: "Null for a renewal" }
+              canWithdraw: { type: boolean }
+              withdrawnAt: { type: [string, "null"], format: date-time }
+        nextCursor: { type: [string, "null"], format: uuid }
+    Withdrawal:
+      type: object
+      required: [receivedAt, purchase, email, refund]
+      properties:
+        receivedAt: { type: string, format: date-time }
+        purchase: { type: string }
+        email: { type: string }
+        refund:
+          description: Null when a person has to look up the purchase
+          type: [object, "null"]
+          required: [amountMinor, currency, latestOn]
+          properties:
+            amountMinor: { type: integer, minimum: 0 }
+            currency: { type: string, minLength: 3, maxLength: 3 }
+            latestOn: { type: string, format: date }
     GiftDetail:
       type: object
       required: [id, paymentId, planCode, planName, months, amountMinor, currency, senderName, recipientName, message, delivery, recipientEmail, status, expiresAt, redeemedAt, createdAt, code]
@@ -1235,7 +1274,7 @@ components:
         description: { type: string }
         amountMinor: { type: integer, minimum: 0 }
         currency: { type: string, minLength: 3, maxLength: 3 }
-        status: { type: string, enum: [pending, paid, failed, cancelled] }
+        status: { type: string, enum: [pending, paid, failed, cancelled, refunded] }
         recurring: { type: boolean }
         returnUrl: { type: [string, "null"], format: uri }
     MockPaymentComplete:
@@ -4133,6 +4172,36 @@ paths:
         "409": { description: "Conflicts with the current state" }
         "410": { description: "Expired" }
         "429": { description: "Too many requests" }
+  /me/purchases:
+    get:
+      summary: What the caller paid, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        "200":
+          description: What the caller paid, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PurchasePage" }
+        "400": { description: "Validation error" }
+  /withdrawals:
+    post:
+      summary: Withdraw from a purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name, email, purchase], properties: { name: { type: string, minLength: 1, maxLength: 80 }, email: { type: string, format: email, maxLength: 254 }, purchase: { type: string, minLength: 1, maxLength: 200 } } }
+      responses:
+        "200":
+          description: It was received, whether or not we found the purchase
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Withdrawal" }
+        "400": { description: "Validation error" }
+        "401": { description: "Not signed in" }
+        "429": { description: "Too many attempts" }
   /webhooks/payments/{providerCode}:
     parameters:
       - { name: providerCode, in: path, required: true, schema: { type: string, enum: [mock, mollie] } }

@@ -31,12 +31,14 @@ export const invitationCookie = ({ kind, token }: Invitation) => ({
   maxAge: 60 * 60,
 });
 
-/** Remembers the present that someone wants to give or unpack, for just as long. */
+/** Remembers what someone wanted to do before we asked who they are, for just as long. */
 export const WISH_COOKIE = 'fg_wish';
-export const wishCookie = (wish: { kind: 'geven' } | { kind: 'uitpakken'; code: string }) => ({
+export const wishCookie = (
+  wish: { kind: 'geven' | 'herroepen' } | { kind: 'uitpakken'; code: string },
+) => ({
   ...options,
   name: WISH_COOKIE,
-  value: wish.kind === 'geven' ? wish.kind : `${wish.kind}/${wish.code}`,
+  value: 'code' in wish ? `${wish.kind}/${wish.code}` : wish.kind,
   maxAge: 60 * 60,
 });
 

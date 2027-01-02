@@ -1,0 +1,322 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--dawn);
+  color: var(--night);
+}
+
+.page[data-done] {
+  background: var(--mailbox);
+  color: var(--paper);
+}
+
+.page main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.page :focus-visible {
+  outline-color: currentcolor;
+}
+
+.wide {
+  width: calc(100% - 2 * clamp(16px, 4vw, 40px));
+  max-width: 1152px;
+  margin-inline: auto;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 16px;
+}
+
+.header a {
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 800;
+}
+
+.header .logo {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.pair {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 30px clamp(28px, 6vw, 76px);
+  align-items: center;
+  justify-content: center;
+  padding-block: 20px 46px;
+}
+
+.pad {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.pad[data-tilted] {
+  padding-inline: 20px;
+  transform: rotate(7deg);
+}
+
+.words {
+  flex: 2 1 460px;
+  min-width: 0;
+}
+
+.words h1 {
+  font-size: clamp(2.7rem, 6.4vw, 5rem);
+  line-height: 1.04;
+  overflow-wrap: break-word;
+}
+
+.words h1:focus {
+  outline: none;
+}
+
+.words h1 + p {
+  margin: 10px 0 24px;
+  font-size: 1.3rem;
+}
+
+.calendar {
+  position: relative;
+  container-type: inline-size;
+}
+
+.calendar img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.calendar span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  font-family: var(--font-display), Georgia, serif;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.calendar .head {
+  color: var(--paper);
+  font-size: 12.5cqw;
+}
+
+.calendar .number {
+  color: var(--night);
+  font-size: 54cqw;
+}
+
+.calendar .foot {
+  color: var(--mailbox);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 8.6cqw;
+  font-weight: 800;
+}
+
+/* Paper that was torn from the pad. */
+.torn {
+  position: relative;
+  margin-top: 34px;
+  padding: 20px clamp(16px, 3vw, 30px) 30px;
+  background: var(--paper);
+  color: var(--night);
+}
+
+.torn::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: 11px;
+  background: url('/drawings/torn-edge.svg') 0 100% / 20px 11px repeat-x;
+  content: '';
+}
+
+.torn dl {
+  margin: 0 0 16px;
+}
+
+.torn dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  justify-content: space-between;
+  padding-block: 11px;
+  border-bottom: 2px solid #c9ced6;
+}
+
+.torn dt {
+  font-weight: 800;
+}
+
+.torn dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+}
+
+.form > :nth-last-child(-n + 2),
+.problem {
+  grid-column: 1 / -1;
+}
+
+.form label {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.form input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: 2px solid var(--night);
+  border-radius: 10px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
+.form [aria-invalid] {
+  border-color: var(--mailbox);
+  border-width: 3px;
+}
+
+.error {
+  padding-top: 6px;
+  color: var(--mailbox);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.problem {
+  padding: 14px 16px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font-weight: 800;
+}
+
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+}
+
+.send button {
+  min-height: 56px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mailbox);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.send button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.send button:focus-visible {
+  outline-color: var(--night);
+}
+
+.send span {
+  flex: 1 1 200px;
+  font-size: 1rem;
+}
+
+.days {
+  padding-block: 28px 34px;
+  background: var(--apricot);
+}
+
+.days .wide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.days h2 {
+  font-size: 1.7rem;
+  line-height: 1.15;
+}
+
+.days h3 {
+  margin-top: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.days ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days a {
+  display: inline-block;
+  padding-block: 8px;
+  color: inherit;
+  font-weight: 800;
+}
+
+.leaves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 10px;
+  max-width: 1152px;
+}
+
+.leaves span {
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 72 / 86;
+  padding-bottom: 12%;
+  background: url('/drawings/leaf.svg') 50% 0 / 100% auto no-repeat;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.3rem, 2.8vw, 2.1rem);
+  line-height: 1;
+}
+
+.leaves span[data-torn] {
+  background-image: url('/drawings/leaf-torn.svg');
+}
+
+@media (width < 760px) {
+  .leaves {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+
+  .pad:not([data-tilted]) {
+    flex-basis: 100%;
+    max-width: 190px;
+  }
+}

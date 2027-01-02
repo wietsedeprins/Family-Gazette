@@ -213,7 +213,7 @@ export class GiftService {
       if (current && isLive(current, now) && current.planCode !== gift.planCode) {
         throw new ConflictException('This family has another plan. Use the present when it ends.');
       }
-      const subscriptionId = await addPeriod(
+      const added = await addPeriod(
         tx,
         {
           familyId,
@@ -238,7 +238,8 @@ export class GiftService {
           redeemedAt: now,
           redeemedBy: user.id,
           startsAt: now,
-          subscriptionId: subscriptionId ?? null,
+          subscriptionId: added?.subscriptionId ?? null,
+          ...(added?.replaced && { replaced: added.replaced }),
           updatedAt: now,
         },
       });

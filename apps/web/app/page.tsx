@@ -1,3 +1,4 @@
+import { withdrawLabel } from '@fgos/contracts';
 import Link from 'next/link';
 import styles from './page.module.css';
 import { Mailbox, Page, Phone, Proof } from './step-drawings';
@@ -97,6 +98,7 @@ export default function LandingPage() {
           <Link href="/juridisch">Juridisch</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/koekjes">Koekjes</Link>
+          <Link href="/herroepen">{withdrawLabel}</Link>
         </nav>
       </footer>
     </>

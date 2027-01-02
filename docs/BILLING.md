@@ -1,6 +1,6 @@
 # Plans, payments and presents
 
-What a family can do follows from its plan. This page says what happens with the money, and what has to be decided before anybody really pays. The choices behind it are ADR-039 to ADR-042.
+What a family can do follows from its plan. This page says what happens with the money, and what has to be decided before anybody really pays. The choices behind it are ADR-039 to ADR-042 and ADR-057.
 
 ## Plans
 `packages/config/src/plans.ts` holds the plans, their prices and their limits. `PLANS_FILE` names a JSON file that takes its place, in the same shape, without a new build. The API and the worker need the same file, and stop at start-up when it is wrong.
@@ -40,7 +40,7 @@ What a family can do follows from its plan. This page says what happens with the
 2. **Renewal.** At the end of a period the worker charges the same person again, without asking. The new period follows the old one on the same day of the month; what starts on the 31st ends on the last day of a shorter month.
 3. **Failure.** The subscription becomes `past_due` and who pays gets a mail. We try again after 3 and after 7 days. After 14 days it ends. Who pays in between goes on from the old end date, so the days in between are not free. A bank that takes days to answer is not a failure.
 4. **Stopping.** It runs until the last day that was paid, and can be taken back until then by choosing the same plan again. A `past_due` subscription stops at once. An archived family is not charged again.
-5. **Money back.** Giving money back happens at the payment company. We hear about it, mark the payment as `refunded`, and do not charge again. The family keeps the period; end it by hand if that is not the intention. A payment that was only partly given back stays `paid`.
+5. **Money back.** After a withdrawal the software gives the money back, see below. Any other money back happens at the payment company. We hear about it, mark the payment as `refunded`, and do not charge again. The family keeps the period; end it by hand if that is not the intention. A payment that was only partly given back stays `paid`.
 
 One family has at most one subscription that runs; an index guarantees it. Who pays is the owner or an admin of the account. The family sees the plan and its limits, and no payments.
 
@@ -62,7 +62,18 @@ Somebody pays 3, 6 or 12 months of a plan once. Twelve months cost the price of 
 - An admin of the family can unpack it, and so can who manages the account.
 - A family without a plan gets this one, and it ends by itself. A family with the same plan gets the months added. A family with another plan has to wait until that ends.
 - On the website `/cadeau/geven` gives one, `/cadeau` opens one, and `/cadeaus` shows what somebody gave, with the voucher.
-- Money back makes a code that was not used invalid. A present that was unpacked stays.
+- Money back makes a code that was not used invalid. A present that was unpacked stays, except after a withdrawal.
+
+## Withdrawing
+A consumer can withdraw within 14 days without a reason. `/herroepen` on the website does that after signing in; a link with the words of the law leads there from the footer, the rules, the subscription and a present. The app has "Je aankopen", with a button for each purchase. Who cannot sign in is pointed to the form on paper and the contact page, which are open to everybody.
+
+1. **What somebody sends is always kept and confirmed**, also when it is late or when we cannot find the purchase. The mail with the day, the hour and the words is the proof. The worker sends it in its next round, within a minute, and tries until the mail server takes it.
+2. **We find the payment** by the number of the receipt, among what the person who is signed in paid. The address in the form is only where the proof goes. The day of payment does not count, and the last day is the fourteenth after it, until midnight in Belgium. A start, a change and a present have these days. A renewal goes on with the same agreement and has none.
+3. **The payment is undone at once.** A new subscription ends, and the family goes on with the free limits. After a change the plan of before is back, with its own end date. A present that was not unpacked loses its code, and one that was is taken from the family. Messages, photos and gazettes stay.
+4. **The whole amount goes back**, also when a gazette was printed meanwhile. That is our own choice and more than the law may ask. The worker asks the payment company and keeps asking until the payment is `refunded`. Nobody is ever charged because of a withdrawal: a plan of before whose end has passed meanwhile simply ends.
+5. **A person does the rest.** A mail goes to `CONTACT_EMAIL` when we did not find the payment, when the 14 days are over, when something else was bought on top of it since, or when the payment company refuses. It has to be settled within 14 days after the withdrawal.
+
+The form on paper is `/herroepen/formulier`, one A4. To try a refund with the mock, pay, withdraw, and wait a minute.
 
 ## Payments
 - No card or bank number ever reaches us: the page is the company's. We keep its ids for the payment and the customer.
@@ -98,8 +109,9 @@ These are questions for an accountant and a lawyer. The product makes no claim a
   - Is a present a voucher for one purpose, with VAT at the sale, or for several?
 - [ ] **Invoices.** A receipt has our details and the VAT. A company that buys needs its own VAT number on an invoice, and Belgium asks for structured e-invoices between companies. Neither is here.
 - [ ] A credit note for money that was given back. Now the receipt only shows the date.
-- [ ] **A button to withdraw.** European rules ask for it on websites and apps that sell to consumers since 2026. There is none yet; the contact page is the only way. Have a lawyer confirm the words and the steps.
-- [ ] **Consumer law.** The right to withdraw within 14 days and what that means for a gazette that was already printed; a reminder before a yearly renewal; stopping as easily as starting; the smallest time that a gift voucher has to be valid.
+- [ ] **The button to withdraw.** It is there. Have a lawyer confirm the words, the steps and the mail. **Ask first whether it may be behind signing in**: Wietse chose that, and the Dutch consumer association is reported to say that it may not. We know the Belgian law of 19 July 2026 only from what law firms write about it. Ask also about a last day in a weekend or on a holiday: we count 14 days, and what comes later goes to a person.
+- [ ] A withdrawal and a refund with a test key of Mollie.
+- [ ] **Consumer law.** A reminder before a yearly renewal; stopping as easily as starting; the smallest time that a gift voucher has to be valid.
 - [ ] How long payments and receipts are kept, and what goes when an account is deleted.
 - [ ] Terms, privacy notice and processor agreement with the payment company.
 - [ ] **The app stores.** Apple and Google have rules of their own about selling digital subscriptions in an app. The app shows a plan and unpacks a present, and paying is on the website. Check the rules of that day for the Belgian stores before the app is submitted, also about the link.

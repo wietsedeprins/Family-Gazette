@@ -18,6 +18,7 @@ import {
   type PaymentProvider,
   PaymentRejected,
   type PaymentRequest,
+  type RefundRequest,
 } from '@fgos/integrations';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import type { BillingServices } from '../src/billing.js';
@@ -31,6 +32,7 @@ let email: MockEmailProvider;
 let company: FakeCompany;
 let services: BillingServices;
 let userId: string;
+const testName = `Lotte ${randomUUID()}`;
 
 /** Long ago, so the subscriptions of everybody else in this database are never due. */
 const start = new Date('2020-01-31T10:00:00Z');
@@ -43,6 +45,8 @@ class FakeCompany implements PaymentProvider {
   readonly charged: PaymentRequest[] = [];
   readonly payments = new Map<string, PaymentNews>();
   next: PaymentStatus | Error = 'paid';
+  readonly refunded: RefundRequest[] = [];
+  nextRefund: Error | undefined;
 
   createCheckout(): Promise<never> {
     return Promise.reject(new Error('Not used here.'));
@@ -55,6 +59,12 @@ class FakeCompany implements PaymentProvider {
       this.payments.set(providerPaymentId, { ...request, status: this.next });
     }
     return { providerPaymentId };
+  }
+  async refund(request: RefundRequest) {
+    if (this.nextRefund) throw this.nextRefund;
+    this.refunded.push(request);
+    const payment = this.payments.get(request.providerPaymentId);
+    if (payment) this.payments.set(request.providerPaymentId, { ...payment, status: 'refunded' });
   }
   async getPayment(id: string) {
     return this.payments.get(id);
@@ -88,9 +98,11 @@ beforeEach(async () => {
     catalogue: defaultCatalogue,
     appUrl: 'http://localhost:3000/',
     giftCodeSecret: 'een-geheim-voor-de-cadeaucodes-in-de-test',
+    office: 'kantoor@voorbeeld.be',
   };
 });
 const cleanUp = async () => {
+  await database.withdrawal.deleteMany({ where: { name: testName } });
   await database.payment.deleteMany({ where: { payerUserId: userId } });
   await database.subscription.deleteMany({ where: { paidBy: userId } });
 };
@@ -329,4 +341,119 @@ it('mails a present once, with the code behind the #', async () => {
   expect(rest).toEqual([]);
   expect(mail?.text).toContain(`http://localhost:3000/cadeau#${code}`);
   expect(mail?.text).toContain('Voor bij de koffie.');
+});
+
+/** A month that was paid and then withdrawn from, as the API leaves it behind. */
+async function withdrawn(change: { paymentId?: null; byHand?: boolean } = {}) {
+  const {
+    familyId,
+    tenantId,
+    id: subscriptionId,
+    now,
+  } = await family({ currentPeriodEnd: at(60) });
+  const plan = findPlan(defaultCatalogue, 'op-papier');
+  if (!plan) throw new Error('No plan');
+  const id = randomUUID();
+  const number = String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  await database.payment.create({
+    data: {
+      ...paymentData(defaultCatalogue, {
+        plan,
+        interval: 'month',
+        months: 1,
+        purpose: 'start',
+        amountMinor: 1_295,
+      }),
+      id,
+      familyId,
+      tenantId,
+      subscriptionId,
+      payerUserId: userId,
+      provider: 'mollie',
+      providerPaymentId: `tr_${id}`,
+      idempotencyKey: id,
+      status: 'paid',
+      paidAt: at(0),
+      receiptNumber: `1999-${number}`,
+      createdAt: at(0),
+    },
+  });
+  const facts = { reference: id, amountMinor: 1_295, currency: 'EUR', providerCustomerId: null };
+  company.payments.set(`tr_${id}`, { ...facts, status: 'paid' });
+  const row = await database.withdrawal.create({
+    data: {
+      name: testName,
+      email: 'lotte@voorbeeld.be',
+      purchase: `Bon 1999-${number}`,
+      receivedAt: at(1),
+      paymentId: id,
+      byHand: false,
+      ...change,
+    },
+  });
+  return {
+    subscription: now,
+    payment: () => database.payment.findUniqueOrThrow({ where: { id } }),
+    withdrawal: () => database.withdrawal.findUniqueOrThrow({ where: { id: row.id } }),
+  };
+}
+
+it('mails the proof of a withdrawal once, and gives the money back once', async () => {
+  const { payment, subscription } = await withdrawn();
+  await Promise.all([round(services, at(1, 1)), round(services, at(1, 1))]);
+  await round(services, at(1, 2));
+  const [proof, ...rest] = email.sent;
+  expect(rest).toEqual([]);
+  expect(proof).toMatchObject({ to: 'lotte@voorbeeld.be' });
+  expect(proof?.text).toContain('1 maart 2020 om 11.00 uur');
+  expect(proof?.text).toContain('Bon 1999-');
+  expect(proof?.text).toMatch(/12,95, ten laatste op 15 maart/);
+  // Two workers can ask at the same moment: the company knows that it is the same refund.
+  expect(new Set(company.refunded.map(({ reference }) => reference)).size).toBe(1);
+  expect(company.refunded[0]).toMatchObject({ amountMinor: 1_295, currency: 'EUR' });
+  expect((await payment()).status).toBe('refunded');
+  // The API has put this one back already, so it goes on.
+  expect(await subscription()).toMatchObject({ status: 'active', cancelAtPeriodEnd: false });
+});
+
+it('tries again when the payment company or the mail is away', async () => {
+  const { payment, withdrawal } = await withdrawn();
+  company.nextRefund = new Error('Away');
+  const send = email.send.bind(email);
+  email.send = () => Promise.reject(new Error('No mail'));
+  await expect(round(services, at(1, 1))).rejects.toThrow('No mail');
+  expect(await withdrawal()).toMatchObject({ acknowledgedAt: null, refundAskedAt: null });
+  company.nextRefund = undefined;
+  email.send = send;
+  await round(services, at(1, 2));
+  expect(email.sent).toHaveLength(1);
+  expect((await payment()).status).toBe('refunded');
+});
+
+it('hands a refused refund to a person, unless the money was back already', async () => {
+  const refused = await withdrawn();
+  const done = await withdrawn();
+  company.nextRefund = new PaymentRejected('Not possible');
+  const { providerPaymentId } = await done.payment();
+  const known = company.payments.get(providerPaymentId ?? '');
+  if (!known) throw new Error('Not there');
+  company.payments.set(providerPaymentId ?? '', { ...known, status: 'refunded' });
+  await round(services, at(1, 1));
+  await round(services, at(1, 2));
+  expect(await refused.withdrawal()).toMatchObject({ byHand: true });
+  expect(await done.withdrawal()).toMatchObject({ byHand: false, reviewMailedAt: null });
+  const office = email.sent.filter(({ to }) => to === 'kantoor@voorbeeld.be');
+  expect(office).toHaveLength(1);
+  expect(office[0]?.text).toContain((await refused.payment()).receiptNumber);
+});
+
+it('asks a person to look up what was not found', async () => {
+  const { payment } = await withdrawn({ paymentId: null, byHand: true });
+  await round(services, at(1, 1));
+  await round(services, at(1, 2));
+  expect(email.sent.map(({ to }) => to)).toEqual(['lotte@voorbeeld.be', 'kantoor@voorbeeld.be']);
+  expect(email.sent[0]?.text).toContain('We zoeken je aankoop op');
+  expect(email.sent[1]).toMatchObject({ replyTo: 'lotte@voorbeeld.be' });
+  expect((await payment()).status).toBe('paid');
+  expect(company.refunded).toEqual([]);
 });

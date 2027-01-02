@@ -32,8 +32,8 @@ export const legalTexts: LegalText[] = [
     id: 'bedenktijd',
     title: 'Veertien dagen bedenktijd',
     text: [
-      'Kocht je iets als consument? Dan kun je je binnen 14 dagen bedenken, zonder te zeggen waarom. Laat het ons weten via de contactpagina.',
-      'Een krant wordt speciaal voor jullie gedrukt, met jullie eigen foto’s en woorden. Zodra je die laat drukken, kunnen we dat exemplaar niet meer terugnemen.',
+      'Kocht je iets als consument? Dan kun je je binnen 14 dagen bedenken, zonder te zeggen waarom. Dat doe je met de knop hieronder, nadat je bent ingelogd. Lukt inloggen niet? Dan kan het met het formulier op papier of via de contactpagina.',
+      'Je krijgt het volledige bedrag terug binnen 14 dagen, op de rekening waarmee je betaalde. Ook als er intussen al een krant gedrukt is. Die mag je houden.',
     ],
   },
   {
@@ -114,6 +114,7 @@ export const keptFor: { what: string; period: string }[] = [
   { what: 'Je account', period: '30 dagen na je vraag om te wissen' },
   { what: 'Verwijderde berichten', period: '30 dagen' },
   { what: 'De kopie van je gegevens', period: '7 dagen' },
+  { what: 'Een herroeping, als bewijs', period: '2 jaar' },
   { what: 'Bezoekcijfers, na je ja', period: '400 dagen' },
   { what: 'Wie wat deed in ons systeem', period: '2 jaar' },
   { what: 'Je vraag via de contactpagina', period: 'In onze mailbox, niet op de website' },

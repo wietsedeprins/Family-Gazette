@@ -34,6 +34,8 @@ export interface BillingServices {
   email: EmailProvider;
   appUrl: string;
   giftCodeSecret: string;
+  /** Our own mailbox, for what a person has to do. */
+  office: string;
 }
 
 const MINUTE = 60_000;
@@ -42,16 +44,17 @@ const DAY = 24 * HOUR;
 const BATCH = 50;
 
 const live = { in: [...liveSubscriptionStatuses] };
-const page = ({ appUrl }: BillingServices, path: string) => `${appUrl.replace(/\/$/, '')}/${path}`;
+export const page = ({ appUrl }: BillingServices, path: string) =>
+  `${appUrl.replace(/\/$/, '')}/${path}`;
 
-const providerOf = ({ providers }: BillingServices, code: string) => {
+export const providerOf = ({ providers }: BillingServices, code: string) => {
   const provider = providers.get(code as PaymentProviderCode);
   if (!provider) throw new Error(`The payment company ${code} is not configured.`);
   return provider;
 };
 
 /** One that goes wrong must not stop the others. The first error is told at the end. */
-async function each<T>(rows: T[], run: (row: T) => Promise<unknown>): Promise<void> {
+export async function each<T>(rows: T[], run: (row: T) => Promise<unknown>): Promise<void> {
   let failure: unknown;
   for (const row of rows) {
     await run(row).catch((error: unknown) => {

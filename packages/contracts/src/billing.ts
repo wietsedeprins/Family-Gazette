@@ -241,7 +241,7 @@ export const mockPaymentSchema = z.strictObject({
   description: z.string(),
   amountMinor: minorSchema,
   currency: currencySchema,
-  status: z.enum(['pending', 'paid', 'failed', 'cancelled']),
+  status: z.enum(['pending', 'paid', 'failed', 'cancelled', 'refunded']),
   /** Whether later payments follow without asking. */
   recurring: z.boolean(),
   returnUrl: z.url().nullable(),

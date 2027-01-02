@@ -572,8 +572,21 @@ describe('what was kept long enough', () => {
       ],
     });
 
+    const withdrawn = `${visitorId}@voorbeeld.be`;
+    await database.withdrawal.createMany({
+      data: [731, 729].map((age) => ({
+        name: 'Lotte',
+        email: withdrawn,
+        purchase: `${age} dagen geleden`,
+        byHand: true,
+        receivedAt: new Date(Date.now() - age * DAY),
+      })),
+    });
+
     await applyRetention(services);
 
+    const proofs = await database.withdrawal.findMany({ where: { email: withdrawn } });
+    expect(proofs.map(({ purchase }) => purchase)).toEqual(['729 dagen geleden']);
     const left = await database.accountToken.findMany({ where: { userId: lotte.id } });
     expect(left.map(({ id }) => id)).toEqual([links[2]?.id]);
     expect(await database.visitEvent.count({ where: { visitorId } })).toBe(1);

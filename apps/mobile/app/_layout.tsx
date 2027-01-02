@@ -41,6 +41,8 @@ function Screens() {
           {/* After signing in the router opens the screen with the shortest path: the letterboxes. */}
           <Stack.Screen name="families/cadeau" />
           <Stack.Screen name="families/gegevens" />
+          <Stack.Screen name="families/aankopen" />
+          <Stack.Screen name="families/herroepen" />
           <Stack.Screen name="families/[familyId]/index" />
           <Stack.Screen name="families/[familyId]/adres" />
           <Stack.Screen name="families/[familyId]/uitnodigen" />
