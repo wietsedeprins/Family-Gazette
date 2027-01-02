@@ -93,7 +93,6 @@ async function createPhoto({ tenantId, familyId }: Family, uploadedBy: string) {
       height: 1,
       checksumSha256: 'x',
       processingStatus: 'ready',
-      createdAt: new Date(Date.now() - 2 * DAY),
     },
   });
   for (const variant of variants) {
@@ -101,6 +100,13 @@ async function createPhoto({ tenantId, familyId }: Family, uploadedBy: string) {
   }
   return id;
 }
+
+/** Only once they are in use: the other tests clean up old photos that belong to nothing. */
+const makePhotosOld = (uploadedBy: string) =>
+  database.mediaAsset.updateMany({
+    where: { uploadedBy },
+    data: { createdAt: new Date(Date.now() - 2 * DAY) },
+  });
 
 async function createMessage(
   { tenantId, familyId }: Family,
@@ -358,6 +364,7 @@ describe('the end of an account', () => {
       },
     });
 
+    await makePhotosOld(karim.id);
     const { id } = await schedule(karim.id);
     await deleteDueAccounts(services);
 
