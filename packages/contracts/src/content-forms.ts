@@ -1,3 +1,4 @@
+import type { CropCorner, CropShape } from './photo-crop.js';
 import {
   type ContentLimits,
   type CreateUploadRequest,
@@ -129,8 +130,19 @@ export async function uploadPhoto(
   if (!(await steps.send(intent.data))) return { ok: false, problem: again };
 
   const { mediaId } = intent.data;
-  let answer = await steps.complete(mediaId);
-  // A lost connection is not the end: a later look may succeed. Every look waits a bit longer.
+  // Completing can be repeated, and does nothing when the first time did arrive.
+  const complete = () => steps.complete(mediaId);
+  return untilReady(await complete(), { ...steps, again: complete }, refused, pause);
+}
+
+/** Looks until the worker is done with a photo. A lost connection is not the end. */
+async function untilReady(
+  first: Answer<Media>,
+  steps: Pick<PhotoSteps, 'check'> & { again(): Promise<Answer<Media>> },
+  refused: (status: number | undefined) => PhotoResult,
+  pause: (milliseconds: number) => Promise<void>,
+): Promise<PhotoResult> {
+  let answer = first;
   for (let look = 0; look < 60; look++) {
     if (!answer.ok && answer.status !== undefined) return refused(answer.status);
     if (answer.ok) {
@@ -140,9 +152,57 @@ export async function uploadPhoto(
         return { ok: false, problem: rejections[rejection ?? 'unreadable'] };
       if (status === 'failed') return { ok: false, problem: again };
     }
+    // Every look waits a bit longer.
     await pause(Math.min(400 + look * 100, 2_500));
-    // Completing can be repeated, and does nothing when the first time did arrive.
-    answer = await (answer.ok ? steps.check(mediaId) : steps.complete(mediaId));
+    answer = await (answer.ok ? steps.check(answer.data.id) : steps.again());
   }
   return { ok: false, problem: again };
+}
+
+export const darkroomText =
+  'Knip weg wat stoort en zet het licht goed. De foto zoals ze was, blijft bewaard.';
+export const cropShapeLabels: Record<CropShape, string> = {
+  free: 'Vrij',
+  landscape: 'Liggend',
+  portrait: 'Staand',
+  square: 'Vierkant',
+};
+export const cropCornerLabels: Record<CropCorner, string> = {
+  topLeft: 'Hoek linksboven',
+  topRight: 'Hoek rechtsboven',
+  bottomRight: 'Hoek rechtsonder',
+  bottomLeft: 'Hoek linksonder',
+};
+export const photoLevels = [
+  ['brightness', 'Helderheid'],
+  ['contrast', 'Contrast'],
+  ['saturation', 'Kleur'],
+] as const;
+/** With a sign, because 0 is the photo as it was. */
+export const describeLevel = (value: number) =>
+  value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0';
+
+/** What can go wrong in the darkroom, by the status of the answer. */
+export const editProblems = {
+  400: 'Dit stuk is te klein om mooi te drukken. Neem een groter stuk.',
+  403: 'Je leest alleen mee, dus foto’s bewerken kan niet.',
+  404: 'Alleen wie de foto stuurde, kan ze bewerken.',
+  409: 'Deze foto kan nu niet bewerkt worden. Probeer het straks opnieuw.',
+  429: 'Dat waren veel foto’s na elkaar. Probeer het straks opnieuw.',
+} as const;
+
+/** Has an edited photo made out of the original, and waits until it is there. */
+export async function editPhoto(
+  make: () => Promise<Answer<Media>>,
+  check: PhotoSteps['check'],
+  pause: (milliseconds: number) => Promise<void> = wait,
+): Promise<PhotoResult> {
+  const refused = (status: number | undefined): PhotoResult => ({
+    ok: false,
+    problem: describeProblem(status, editProblems),
+  });
+  const first = await make();
+  if (!first.ok) return refused(first.status);
+  const look = () => check(first.data.id);
+  return untilReady(first, { check, again: look }, refused, pause);
 }

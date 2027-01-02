@@ -8,6 +8,16 @@ export {
   windowSvgs,
 } from './building.js';
 export {
+  bathsSvg,
+  cropCornerSvg,
+  cropShapeSvg,
+  darkroomColors,
+  dryingLineSvg,
+  enlargerAspectRatio,
+  enlargerSvg,
+  turnSvg,
+} from './darkroom.js';
+export {
   fenceSvg,
   flowersSvg,
   gardenColors,

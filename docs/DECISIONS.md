@@ -244,3 +244,25 @@ Chosen out of five designs on 2027-01-02. Every part of the platform is a key on
 - The app asks for a copy of the data and opens the website to fetch it. A ZIP is hard to use on a phone, and the address of the file then stays out of the app.
 - The ZIP has a page of plain HTML without scripts next to the JSON. People get something they can read, also when we no longer exist.
 - `journey.spec.ts` walks from a new account to a delivered gazette and a present, in the browser only. The other specs test one part each and may prepare things through the API.
+
+## ADR-049: The photo is kept as it was sent, without what it hides
+Changes ADR-022, which kept no more than 5000 pixels. Wietse asked on 2027-01-02 to keep photos in the highest possible quality. Next to the three versions that are shown and printed, `media/{id}/original` now holds the photo in full size:
+- A JPEG keeps its compressed picture byte for byte. Only the parts around it change: the place, the camera, the comments and hidden second pictures are cut out; the colour profile and the way up stay. Nothing is compressed again.
+- PNG and HEIC become a PNG without loss. For HEIC that is larger than what was sent, but everything can open it, and the worker needs the slow decoder only once.
+- The gazette for the printer now has its photos at JPEG quality 95 instead of 86.
+
+No address is ever given out for the original. It is there for editing, for the copy of somebody's own data, and for larger paper later. Photos from before this change were deleted in full size at the time; for those the print version is the best there is.
+
+## ADR-050: An edited photo is a photo of its own
+Editing makes a new row in `media_assets` with `source_media_id` and the settings in `edit`. It always starts from the original, so changing one's mind ten times costs no quality, and putting everything back gives the original itself.
+- The id of a photo keeps meaning the same pixels for ever. Nothing in a cache, a preview or an approved gazette can change under it, and the rules for changing a message (ADR-023) hold for photos without an exception.
+- Only who sent the photo can edit it or see what was cut off. For the family a cut photo is simply the photo.
+- The original stays as long as an edited photo in a message needs it. Once only a gazette holds the edited one, the clean-up of every hour lets the original go.
+- The settings are few on purpose: turn, cut, brightness, contrast, colour. Light and colour are one matrix in `packages/contracts/src/photo-edit.ts`, so the website, the app and the worker all show the same thing.
+
+## ADR-051: De donkere kamer is the design of editing a photo
+Chosen out of five designs on 2027-01-02. The photo hangs in a darkroom while it is cut and lit, over the message that is being written, so nothing of that message gets lost.
+- `packages/contracts/src/photo-crop.ts` has all that a crop can do, without a screen. Website and app only bring the finger or the arrow keys.
+- On the website the colours are an SVG filter, because the filters of CSS round in between and would show something else than the printer gives.
+- The app draws the photo with Skia (`@shopify/react-native-skia`, part of Expo Go). `react-native-svg` has the same filter, but on an iPhone it works in another colour space, and then the screen shows other light than the paper. Skia makes the app some megabytes larger.
+- The gazette gets a page "Vers ontwikkeld": the first page after the front on which every message has a photo. It is version 2 of the template `kiosk`. Editions that exist keep version 1, and which message is on which page does not change. Yearbooks do not have the page, because there every page belongs to a chapter.

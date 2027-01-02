@@ -19,6 +19,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { z } from 'zod';
 import { Action } from '../../../components/action';
+import { Darkroom } from '../../../components/darkroom';
 import { confirmStop } from '../../../components/house-screen';
 import { LineScreen, lineText, LineWaiting, Peg, Rope } from '../../../components/line';
 import { pavement } from '../../../components/street-screen';
@@ -64,7 +65,9 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
   const [type, setType] = useState(message?.messageType ?? 'family_update');
   const [problem, setProblem] = useState<string>();
   const [sending, setSending] = useState<'line' | 'basket'>();
-  const { photos, room, pick, retry, remove, broken, busy } = usePhotos(
+  const [inDarkroom, setInDarkroom] = useState<Photo>();
+  const [developed, setDeveloped] = useState(false);
+  const { photos, room, pick, retry, remove, replace, broken, busy } = usePhotos(
     familyId,
     limits,
     message?.media ?? [],
@@ -138,6 +141,7 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
               index={index}
               remove={() => remove(photo)}
               retry={() => retry(photo)}
+              edit={() => setInDarkroom(photo)}
             />
           ))}
         </View>
@@ -152,6 +156,13 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
           <Text style={lineText.body}>
             {photos.length} van {limits.imagesPerMessage} foto’s
           </Text>
+          {developed && (
+            <Text accessibilityLiveRegion="polite" style={lineText.strong}>
+              {onLine
+                ? 'Je bewerkte foto hangt klaar. Bewaar je bericht nog.'
+                : 'Je bewerkte foto hangt klaar.'}
+            </Text>
+          )}
         </View>
       </View>
       <View style={styles.note}>
@@ -229,12 +240,29 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
           />
         )}
       </View>
+      {inDarkroom?.media && (
+        <Darkroom
+          media={inDarkroom.media}
+          close={() => setInDarkroom(undefined)}
+          done={(media) => {
+            replace(inDarkroom, media);
+            setDeveloped(true);
+            setInDarkroom(undefined);
+          }}
+        />
+      )}
     </LineScreen>
   );
 }
 
-function Print(props: { photo: Photo; index: number; remove: () => void; retry: () => void }) {
-  const { photo, index, remove, retry } = props;
+function Print(props: {
+  photo: Photo;
+  index: number;
+  remove: () => void;
+  retry: () => void;
+  edit: () => void;
+}) {
+  const { photo, index, remove, retry, edit } = props;
   const { media, uri, progress, problem } = photo;
   const source = uri ?? media?.thumbnailUrl;
   return (
@@ -264,6 +292,16 @@ function Print(props: { photo: Photo; index: number; remove: () => void; retry: 
             </Pressable>
           )}
         </>
+      )}
+      {media && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Bewerk foto ${index + 1}`}
+          onPress={edit}
+          style={styles.edit}
+        >
+          <Text style={[lineText.strong, styles.underlined]}>Bewerk</Text>
+        </Pressable>
       )}
       <Pressable
         accessibilityRole="button"
@@ -314,6 +352,7 @@ const styles = StyleSheet.create({
   done: { height: 6, backgroundColor: colors.lamp },
   wrong: { paddingTop: 8, color: colors.mailbox },
   retry: { minHeight: 44, justifyContent: 'center' },
+  edit: { minHeight: 44, marginBottom: -12, alignItems: 'center', justifyContent: 'center' },
   underlined: { textDecorationLine: 'underline' },
   remove: {
     position: 'absolute',

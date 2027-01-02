@@ -59,3 +59,18 @@ it('puts family photos on the papers of the kiosk, and every chapter in the rack
   expect(new Set(layout.pages[0]?.photos.map(({ mediaId }) => mediaId)).size).toBe(6);
   for (const name of ['Januari', 'Februari', 'Maart']) expect(html).toContain(`>${name}</p>`);
 });
+
+it('hangs a page of photos from white lines in the darkroom', () => {
+  const messages = Array.from({ length: 14 }, (_, at) =>
+    message(at + 1, { photos: [photo(100 + at)] }),
+  );
+  const { html, layout } = draw({ messages, familyName: '<i>Peeters' });
+  const page = html.split('<section').find((part) => part.includes('Vers ontwikkeld')) ?? '';
+  expect(page).toContain('background:#7C1A22');
+  expect(page).toContain('Uit de donkere kamer van &#60;i&#62;Peeters');
+  const darkroom = layout.pages.find(({ kind }) => kind === 'darkroom');
+  const rows = new Set(darkroom?.cards.map(({ y }) => y)).size;
+  expect(page.match(/viewBox="0 0 1000 40"/g)).toHaveLength(rows);
+  expect(page.match(/class="tilted"/g)).toHaveLength(darkroom?.cards.length ?? 0);
+  expect(page).not.toMatch(/Gradient|filter:|<image/);
+});

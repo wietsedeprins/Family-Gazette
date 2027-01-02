@@ -29,6 +29,7 @@ The worker looks every hour. The periods are settings, in days.
 | Invitations that ended | 90 | `RETENTION_INVITATION_DAYS` |
 | Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data | 730 | `RETENTION_LOG_DAYS` |
 | Photos that are in no message and no gazette | 1 day | fixed |
+| The uncut original of an edited photo | As long as the edited one is in a message, then 1 day | fixed |
 | Everything else | As long as the account exists | |
 | Payments | Not deleted by the software. Belgian accounting law asks for years; an accountant has to confirm how many | |
 
@@ -41,7 +42,7 @@ A chat message that was reported stays until an admin of the family settles the 
 - `lees-mij.html`: the messages, chat and photos to read, without internet and without a script.
 - `bewaarblad.pdf`: one A4 that says what is in the file and from which day it is.
 - `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, reports, sessions and activity. Only what this person made or is.
-- `fotos/`: the photos this person sent, in the largest size that we keep.
+- `fotos/`: the photos this person sent, in full size. A photo from before full sizes were kept is at most 5000 pixels wide or high. An edited photo is in it twice: as it was sent and as it was made.
 - `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
 
 ## The end of an account
@@ -52,6 +53,7 @@ It is refused while others would be left without anybody in charge: the last own
 Then, in one step:
 - An account with nobody else in it goes completely: families, recipients, messages, chat, gazettes, print orders and every file. Parcels that are at the printer already are not stopped.
 - In families that stay: messages that are in no approved gazette are emptied and their photos deleted. Gazettes that were not approved yet and hold those messages are withdrawn. Chat messages are emptied. Messages in approved gazettes stay, signed "Verwijderd account"; the gazettes themselves keep the name that was printed.
+- Of an edited photo in an approved gazette the printed part stays; the uncut original is deleted within the hour once it is a day old.
 - Memberships, sessions, and invitations to this address are deleted.
 - Name, address, phone number and password are wiped. The empty row stays, so that what it points to stays whole.
 - Nothing is charged to this person again. What a family paid for runs until the end of the period.

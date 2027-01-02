@@ -476,6 +476,30 @@
   overflow-wrap: anywhere;
 }
 
+.edit {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: -12px;
+  padding: 6px 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.developed {
+  font-weight: 800;
+}
+
+.developed:empty {
+  display: none;
+}
+
 .remove {
   position: absolute;
   top: -8px;

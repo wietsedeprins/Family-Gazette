@@ -80,6 +80,69 @@ test('a message with photos: hung up, changed, taken down, put back and deleted'
   await expect(page.getByText('De lijn is nog leeg')).toBeVisible();
 });
 
+test('a photo is cut, turned and lit in the darkroom, and can go back to how it was', async ({
+  page,
+}) => {
+  await openLine(page);
+  await page.getByRole('link', { name: 'Bericht ophangen' }).click();
+  await file(page).setInputFiles((await takePhotos(page)).slice(0, 1));
+  const first = page.getByRole('button', { name: 'Bewerk foto 1' });
+  await first.click();
+  const room = page.getByRole('dialog', { name: 'In de donkere kamer' });
+  await expect(room.getByRole('img', { name: 'De foto die je bewerkt' })).toBeVisible();
+  await fits(page);
+
+  const size = room.locator('#crop-size');
+  await expect(size).toHaveText('De hele foto');
+  await room.getByText('Vierkant').click();
+  await expect(size).toHaveText(/^Uitsnede van (\d+) bij \1 punten$/);
+  const square = await size.textContent();
+
+  // By dragging a corner, and with the keyboard.
+  const corner = room.getByRole('button', { name: /^Hoek rechtsonder/ });
+  await corner.scrollIntoViewIfNeeded();
+  const box = await corner.boundingBox();
+  if (!box) throw new Error('The corner has no place.');
+  await page.mouse.move(box.x + 22, box.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 40, box.y - 40, { steps: 4 });
+  await page.mouse.up();
+  await expect(size).not.toHaveText(square ?? '');
+  const dragged = await size.textContent();
+  await corner.press('Shift+ArrowLeft');
+  await expect(size).not.toHaveText(dragged ?? '');
+  const cut = /van (\d+) bij/.exec((await size.textContent()) ?? '')?.[1];
+
+  await room.getByRole('button', { name: 'Draai rechts' }).click();
+  await room.getByLabel('Helderheid').fill('20');
+  await expect(room.getByText('+20')).toBeVisible();
+  await room.getByRole('button', { name: 'Bewaar deze foto' }).click();
+  await expect(room).toBeHidden();
+  await expect(page.getByText('Je bewerkte foto hangt klaar.')).toBeVisible();
+  await expect(first).toBeFocused();
+  await words(page).fill('Zonder de duim van Karim.');
+  await hang(page).click();
+
+  await card(page, 'Zonder de duim').getByRole('link').click();
+  const photo = page.getByRole('article').getByRole('img', { name: /^Foto/ });
+  await expect(photo).toHaveAttribute('width', cut ?? '');
+  await expect(photo).toHaveAttribute('height', cut ?? '');
+
+  // It opens as it was left, and everything can be undone.
+  await page.getByRole('link', { name: 'Aanpassen' }).click();
+  await first.click();
+  await expect(room.getByLabel('Helderheid')).toHaveValue('20');
+  await page.keyboard.press('Escape');
+  await expect(room).toBeHidden();
+  await first.click();
+  await room.getByRole('button', { name: 'Zet alles terug' }).click();
+  await expect(size).toHaveText('De hele foto');
+  await room.getByRole('button', { name: 'Bewaar deze foto' }).click();
+  await expect(page.getByText('Bewaar je bericht nog.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bewaar dit bericht' }).click();
+  await expect(photo).not.toHaveAttribute('width', cut ?? '');
+});
+
 test('a draft stays in the basket of its author; a reader only looks', async ({
   page,
   browser,

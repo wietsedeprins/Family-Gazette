@@ -63,11 +63,11 @@ export function detectImageType(bytes: Uint8Array): ImageType | undefined {
   return brands.some((brand) => heicBrands.has(brand)) ? 'image/heic' : undefined;
 }
 
-/** The sizes that the worker makes. Only these are ever shown or printed. */
+/** The sizes that the worker makes. Only these are ever shown or printed; edits start from the original. */
 export const mediaVariants = {
   thumbnail: { maxSide: 480, extension: 'webp', contentType: 'image/webp' },
   display: { maxSide: 1_600, extension: 'webp', contentType: 'image/webp' },
-  /** 300 dpi on A3. The largest version that is kept. */
+  /** 300 dpi on A3. */
   print: { maxSide: 5_000, extension: 'jpg', contentType: 'image/jpeg' },
 } as const;
 export type MediaVariant = keyof typeof mediaVariants;
@@ -75,6 +75,22 @@ export type MediaVariant = keyof typeof mediaVariants;
 export const uploadKey = (mediaId: string) => `uploads/${mediaId}`;
 export const variantKey = (mediaId: string, variant: MediaVariant) =>
   `media/${mediaId}/${variant}.${mediaVariants[variant].extension}`;
+
+/**
+ * The photo as it was sent, in full size and without loss, but without the place and other hidden
+ * details. A JPEG, or a PNG when it was sent as something else. Photos from before 2027-01-05 and
+ * edited ones have none.
+ */
+export const originalKey = (mediaId: string) => `media/${mediaId}/original`;
+export const originalType = (sentAs: string) =>
+  sentAs === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+
+/** Every file that a photo can have. */
+export const mediaKeys = (mediaId: string): string[] => [
+  uploadKey(mediaId),
+  originalKey(mediaId),
+  ...(Object.keys(mediaVariants) as MediaVariant[]).map((variant) => variantKey(mediaId, variant)),
+];
 
 export const MEDIA_QUEUE = 'media';
 export const PROCESS_MEDIA = 'process';

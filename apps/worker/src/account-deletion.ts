@@ -1,4 +1,4 @@
-import { planAccountDeletion, type Prisma } from '@fgos/database';
+import { planAccountDeletion, Prisma } from '@fgos/database';
 import { dataExportFolder } from '@fgos/domain';
 import { letter, type ObjectStorage } from '@fgos/integrations';
 import { dataPage, type PrivacyServices } from './data-export.js';
@@ -158,6 +158,11 @@ async function forgetPerson(
     data: { body: '', status: 'deleted', deletedAt: now, scheduledFor: null, updatedAt: now },
   });
   await forgetChat(tx, userId, now);
+  // A gazette keeps the photo that was printed. What was cut off goes with the next clean-up.
+  await tx.mediaAsset.updateMany({
+    where: { uploadedBy: userId, sourceMediaId: { not: null } },
+    data: { sourceMediaId: null, edit: Prisma.DbNull },
+  });
 
   await tx.familyMember.deleteMany({ where: { userId } });
   await tx.tenantMembership.deleteMany({ where: { userId } });

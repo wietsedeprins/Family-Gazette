@@ -108,12 +108,20 @@ export function usePhotos(familyId: string, limits: ContentLimits, initial: Medi
     setPhotos((all) => all.filter((photo) => photo.key !== key));
   }
 
+  /** The edited photo takes the place of this one, once the message is saved. */
+  function replace({ key }: Photo, media: Media) {
+    setPhotos((all) =>
+      all.map((photo) => (photo.key === key ? { key, media, progress: 1 } : photo)),
+    );
+  }
+
   return {
     photos,
     room,
     pick,
     retry,
     remove,
+    replace,
     broken: photos.some((photo) => photo.problem),
     busy: photos.some((photo) => !photo.media && !photo.problem),
   };

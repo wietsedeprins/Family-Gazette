@@ -6,6 +6,7 @@ interface Labels {
   yearbook: string;
   contents: string;
   notes: string;
+  darkroom: { title: string; from: (name: string) => string };
   topics: Record<ContentMessage['messageType'], string>;
   /** On the sheet with the address. */
   ticket: {
@@ -25,6 +26,10 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     yearbook: 'Jaarboek',
     contents: 'Wat ligt er in het rek?',
     notes: 'Plaats voor jouw woorden',
+    darkroom: {
+      title: 'Vers ontwikkeld',
+      from: (name) => `Uit de donkere kamer van ${name}`,
+    },
     topics: {
       family_update: 'Nieuws',
       birthday: 'Verjaardagen',
@@ -46,6 +51,10 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     yearbook: 'Livre de l’année',
     contents: 'Que trouve-t-on au kiosque ?',
     notes: 'De la place pour vos mots',
+    darkroom: {
+      title: 'Fraîchement développé',
+      from: (name) => `De la chambre noire de ${name}`,
+    },
     topics: {
       family_update: 'Nouvelles',
       birthday: 'Anniversaires',
@@ -67,6 +76,10 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     yearbook: 'Jahrbuch',
     contents: 'Was liegt im Regal?',
     notes: 'Platz für eigene Worte',
+    darkroom: {
+      title: 'Frisch entwickelt',
+      from: (name) => `Aus der Dunkelkammer von ${name}`,
+    },
     topics: {
       family_update: 'Neuigkeiten',
       birthday: 'Geburtstage',
@@ -88,6 +101,10 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     yearbook: 'Yearbook',
     contents: 'What is on the rack?',
     notes: 'Room for your own words',
+    darkroom: {
+      title: 'Freshly developed',
+      from: (name) => `From the darkroom of ${name}`,
+    },
     topics: {
       family_update: 'News',
       birthday: 'Birthdays',

@@ -61,15 +61,18 @@ class Stories {
     if (this.rows.length === 0) return;
     const { margin, rowGap, bottom } = this.context.template;
     const gaps = rowGap * (this.rows.length - 1);
-    const room = this.room - gaps;
     const [min, ideal, max] = (['min', 'ideal', 'max'] as const).map((key) =>
       sum(this.rows.map((row) => row[key])),
     ) as [number, number, number];
+    const { darkroomTop } = this.context.template;
+    const inDarkroom = darkroomTop !== null && this.isDarkroom(min + gaps, darkroomTop);
+    const top = inDarkroom ? darkroomTop : this.top;
+    const room = this.spec.trimHeightMm - top - bottom - gaps;
     // The rows grow together: first to how they look best, then on to fill the page.
     const share = (from: number, to: number) =>
       to > from ? Math.min(1, Math.max(0, (room - from) / (to - from))) : 0;
     const [toIdeal, toMax] = [share(min, ideal), share(ideal, max)];
-    let y = this.top;
+    let y = top;
     const cards = this.rows.flatMap(({ drafts, ...row }) => {
       const h = row.min + toIdeal * (row.ideal - row.min) + toMax * (row.max - row.ideal);
       let x = margin;
@@ -83,13 +86,29 @@ class Stories {
     });
     const left = this.spec.trimHeightMm - bottom - y;
     this.pages.push({
-      ...blank(this.isFront ? 'front' : 'stories'),
+      ...blank(this.isFront ? 'front' : inDarkroom ? 'darkroom' : 'stories'),
       chapter: this.chapter,
       cards,
       rest: left >= 30 ? { x: margin, y, w: this.width, h: left } : null,
     });
     this.rows = [];
     this.chapter = null;
+  }
+
+  /**
+   * The first page after the front with a photo on every card, if the cards also fit below the
+   * larger title. Which message is on which page stays the same.
+   */
+  private isDarkroom(needed: number, top: number): boolean {
+    const cards = this.rows.flatMap(({ drafts }) => drafts);
+    return (
+      !this.isFront &&
+      this.chapter === null &&
+      !this.pages.some(({ kind }) => kind === 'darkroom') &&
+      cards.length > 1 &&
+      cards.every(({ photos }) => photos.length > 0) &&
+      needed <= this.spec.trimHeightMm - top - this.context.template.bottom
+    );
   }
 
   private get isFront(): boolean {
@@ -271,6 +290,9 @@ export function composeLayout(
       from: labels.from(familyName),
       contents: labels.contents,
       notes: labels.notes,
+      ...(pages.some(({ kind }) => kind === 'darkroom') && {
+        darkroom: { title: labels.darkroom.title, from: labels.darkroom.from(familyName) },
+      }),
     },
     pages: pages.map((page, at) => ({ ...page, number: at + 1 })),
   };

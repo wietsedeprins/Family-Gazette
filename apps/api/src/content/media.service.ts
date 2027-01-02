@@ -6,7 +6,17 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import type { ContentLimits, CreateUploadRequest, Media, UploadIntent } from '@fgos/contracts';
+import {
+  type ContentLimits,
+  type CreateUploadRequest,
+  isLargeEnough,
+  isUntouched,
+  type Media,
+  type PhotoEdit,
+  photoEditSchema,
+  type PhotoEditState,
+  type UploadIntent,
+} from '@fgos/contracts';
 import type { Prisma, PrismaClient } from '@fgos/database';
 import {
   detectImageType,
@@ -28,6 +38,7 @@ import { DATABASE, STORAGE } from '../infrastructure.js';
 import { MediaQueue } from './media-queue.js';
 
 const UPLOAD_SECONDS = 15 * 60;
+const editLimit = { name: 'photo-edit', max: 300, windowSeconds: 60 * 60 };
 const uploadLimit = { name: 'upload', max: 300, windowSeconds: 60 * 60 };
 
 export const mediaFields = {
@@ -151,6 +162,70 @@ export class MediaService {
     });
     if (!row) throw new NotFoundException('Not found.');
     return this.toMedia(row, origin);
+  }
+
+  /** Where editing starts: always from the photo as it was sent, so nothing is lost on the way. */
+  async editState(actor: FamilyAccess, id: string, origin: string): Promise<PhotoEditState> {
+    const { original, edit } = await this.findOwn(actor, id);
+    return { original: await this.toMedia(original, origin), edit };
+  }
+
+  /**
+   * Makes a photo of its own, and leaves the one in the message and the original as they are. It
+   * counts once the author puts it in the message. Without a change the answer is the original.
+   */
+  async edit(actor: FamilyAccess, id: string, edit: PhotoEdit, origin: string): Promise<Media> {
+    assertOpen(actor);
+    const { original } = await this.findOwn(actor, id);
+    if (isUntouched(edit)) return this.toMedia(original, origin);
+    const { width, height } = original;
+    if (!width || !height || !isLargeEnough(edit, { width, height })) {
+      throw new BadRequestException('Invalid value for: crop');
+    }
+    await this.limiter.consume(editLimit, actor.userId);
+    const { familyId, tenantId, userId } = actor;
+    const madeId = crypto.randomUUID();
+    const made = await this.database.mediaAsset.create({
+      data: {
+        id: madeId,
+        tenantId,
+        familyId,
+        uploadedBy: userId,
+        storageKey: `media/${madeId}`,
+        originalFilename: original.originalFilename,
+        mimeType: 'image/jpeg',
+        sizeBytes: original.sizeBytes,
+        processingStatus: 'processing',
+        sourceMediaId: original.id,
+        edit,
+      },
+      select: mediaFields,
+    });
+    await this.queue.add(made.id);
+    return this.toMedia(made, origin);
+  }
+
+  /** A photo of this person for a message, with the one it was made from. */
+  private async findOwn({ familyId, userId }: FamilyAccess, id: string) {
+    const original = { ...mediaFields, originalFilename: true, sizeBytes: true } as const;
+    const row = await this.database.mediaAsset.findFirst({
+      where: {
+        id,
+        familyId,
+        uploadedBy: userId,
+        chatMessage: null,
+        OR: [
+          { messageMedia: null },
+          { messageMedia: { messages: { status: { not: 'deleted' } } } },
+        ],
+      },
+      select: { ...original, edit: true, source: { select: original } },
+    });
+    if (!row) throw new NotFoundException('Not found.');
+    const { edit, source, ...photo } = row;
+    const found = source ?? photo;
+    if (found.processingStatus !== 'ready') throw new ConflictException('The photo is not ready.');
+    return { original: found, edit: edit === null ? null : photoEditSchema.parse(edit) };
   }
 
   async toMedia(row: MediaRow, origin: string): Promise<Media> {

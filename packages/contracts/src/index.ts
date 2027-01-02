@@ -17,6 +17,8 @@ export * from './families.js';
 export * from './forms.js';
 export * from './identity.js';
 export * from './organization-forms.js';
+export * from './photo-crop.js';
+export * from './photo-edit.js';
 export * from './organizations.js';
 export * from './print-forms.js';
 export * from './printing.js';

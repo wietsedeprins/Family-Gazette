@@ -4,6 +4,9 @@ import {
   type CreateUploadRequest,
   createUploadRequestSchema,
   type Media,
+  type PhotoEdit,
+  photoEditSchema,
+  type PhotoEditState,
   type UploadIntent,
 } from '@fgos/contracts';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -51,5 +54,26 @@ export class MediaController {
     @StorageOrigin() origin: string,
   ): Promise<Media> {
     return this.media.get(family, mediaId, origin);
+  }
+
+  @Get('media/:mediaId/edit')
+  @RequireFamily('messages:write')
+  editState(
+    @CurrentFamily() family: FamilyAccess,
+    @Param('mediaId') mediaId: string,
+    @StorageOrigin() origin: string,
+  ): Promise<PhotoEditState> {
+    return this.media.editState(family, mediaId, origin);
+  }
+
+  @Post('media/:mediaId/edits')
+  @RequireFamily('messages:write')
+  edit(
+    @CurrentFamily() family: FamilyAccess,
+    @Param('mediaId') mediaId: string,
+    @Body(new ZodPipe(photoEditSchema)) body: PhotoEdit,
+    @StorageOrigin() origin: string,
+  ): Promise<Media> {
+    return this.media.edit(family, mediaId, body, origin);
   }
 }
