@@ -64,7 +64,7 @@ async function cut(photo: Uint8Array, frame: PlacedPhoto, dpi: number): Promise<
       withoutEnlargement: true,
     })
     .toColourspace('srgb')
-    .jpeg({ quality: 86, chromaSubsampling: dpi >= 300 ? '4:4:4' : '4:2:0' })
+    .jpeg({ quality: dpi >= 300 ? 95 : 86, chromaSubsampling: dpi >= 300 ? '4:4:4' : '4:2:0' })
     .toBuffer();
 }
 

@@ -26,6 +26,8 @@ The worker has to run, or a photo stays on `processing`. To follow one photo by 
 
 The local storage is SeaweedFS (ADR-008), and its bucket is made when it starts. Port 9000 is open to the local network, so that a phone can upload; the files still need a signed address. A photo that keeps failing ends on `failed` after the last retry, and `complete` tries it again. Every hour the worker removes uploads that were never finished or attached to a message within 24 hours.
 
+The full size of every photo is kept (ADR-049). Count on 5 to 12 MB for a JPEG of a phone, and 30 MB or more for one that arrives as HEIC or PNG. An edited photo adds about 3 MB. When storage becomes expensive, `media/*/original` can move to a cheaper class with direct access, because it is only read for editing and for a copy of somebody's data.
+
 How many photos a message holds depends on the plan of the family; see `BILLING.md`.
 
 In production the bucket needs: no public access, CORS that allows `PUT` from the website with the `content-type` header, a lifecycle rule that deletes `uploads/` after 2 days as a safety net, and `S3_PUBLIC_ENDPOINT` only if browsers reach it at another address than the servers.

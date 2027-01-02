@@ -5,8 +5,10 @@ import type {
   Media,
   Message,
   MessagePage,
+  PhotoEditState,
   UploadIntent,
 } from '@fgos/contracts';
+import { untouchedPhoto } from '@fgos/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TestApi } from './support.js';
 
@@ -206,6 +208,84 @@ describe('uploads', () => {
     });
     const { origin } = new URL(response.json<UploadIntent>().uploadUrl);
     expect(origin).toBe('http://192.168.0.12:9000');
+  });
+});
+
+describe('editing a photo', () => {
+  const edit = (by: AuthResponse, id: string, change: object = { brightness: 20 }) =>
+    send(by, 'POST', `/media/${id}/edits`, { ...untouchedPhoto, ...change });
+  const ready = (id: string) =>
+    api.database.mediaAsset.update({
+      where: { id },
+      data: { processingStatus: 'ready', width: 400, height: 300, checksumSha256: 'x' },
+    });
+
+  it('makes a photo of its own, that the author puts in the message', async () => {
+    const { lotte, familyId } = await setUp();
+    const photo = await readyPhoto(lotte, familyId);
+    const message = await writeAndSubmit(lotte, familyId, { mediaIds: [photo] });
+    const made = await edit(lotte, photo);
+    expect(made.status, made.text).toBe(201);
+    const { id, status } = made.json<Media>();
+    expect(status).toBe('processing');
+    expect(id).not.toBe(photo);
+    expect(await api.queuedMedia(id)).toBe(true);
+    const current = (await call(lotte, 'GET', `/messages/${message.id}`)).json<Message>();
+    expect(current.media[0]?.id).toBe(photo);
+
+    await ready(id);
+    const { updatedAt } = message;
+    const changed = await send(lotte, 'PATCH', `/messages/${message.id}`, {
+      updatedAt,
+      mediaIds: [id],
+    });
+    expect(changed.json<Message>().media).toMatchObject([{ id, width: 400 }]);
+  });
+
+  it('always starts from the photo that was sent', async () => {
+    const { lotte, familyId } = await setUp();
+    const photo = await readyPhoto(lotte, familyId);
+    const first = (await edit(lotte, photo)).json<Media>().id;
+    await ready(first);
+    const state = (await call(lotte, 'GET', `/media/${first}/edit`)).json<PhotoEditState>();
+    expect(state).toMatchObject({
+      original: { id: photo, width: 800 },
+      edit: { ...untouchedPhoto, brightness: 20 },
+    });
+    const second = (await edit(lotte, first, { turn: 90 })).json<Media>().id;
+    expect(await api.database.mediaAsset.findUnique({ where: { id: second } })).toMatchObject({
+      sourceMediaId: photo,
+    });
+    // Putting everything back gives the first photo itself.
+    expect((await edit(lotte, first, { brightness: 0 })).json<Media>().id).toBe(photo);
+  });
+
+  it('refuses what cannot be printed or is not ready', async () => {
+    const { lotte, familyId } = await setUp();
+    const photo = await readyPhoto(lotte, familyId);
+    const small = { crop: { x: 0, y: 0, width: 0.2, height: 1 } };
+    expect((await edit(lotte, photo, small)).status).toBe(400);
+    expect((await edit(lotte, photo, { turn: 45 })).status).toBe(400);
+    const { mediaId } = (await announce(lotte, familyId)).json<UploadIntent>();
+    expect((await edit(lotte, mediaId)).status).toBe(409);
+    await api.database.family.update({ where: { id: familyId }, data: { status: 'archived' } });
+    expect((await edit(lotte, photo)).status).toBe(409);
+  });
+
+  it('is only for who sent the photo', async () => {
+    const { lotte, karim, outsider, familyId } = await setUp('family_admin');
+    const photo = await readyPhoto(lotte, familyId);
+    await writeAndSubmit(lotte, familyId, { mediaIds: [photo] });
+    for (const by of [karim, outsider]) {
+      expect((await edit(by, photo)).status).toBe(404);
+      expect((await call(by, 'GET', `/media/${photo}/edit`)).status).toBe(404);
+    }
+    // What was cut off is not for the family either.
+    const made = (await edit(lotte, photo)).json<Media>().id;
+    await ready(made);
+    await writeAndSubmit(lotte, familyId, { body: 'Nog eens', mediaIds: [made] });
+    expect((await call(karim, 'GET', `/media/${made}`)).status).toBe(200);
+    expect((await call(karim, 'GET', `/media/${made}/edit`)).status).toBe(404);
   });
 });
 
