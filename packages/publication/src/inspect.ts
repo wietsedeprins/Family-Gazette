@@ -48,7 +48,7 @@ export function inspectLayout(layout: LayoutSnapshot, content: ContentSnapshot):
   const none = { messageId: null, mediaId: null, dpi: null };
   const issues: Issue[] = [];
 
-  for (const { number: page, cards, photos: loose } of layout.pages) {
+  for (const { number: page, cards, photos: loose, birthdays } of layout.pages) {
     for (const frame of [...loose, ...cards.flatMap((card) => card.photos)]) {
       const photo = photos.get(frame.mediaId);
       if (!photo) continue;
@@ -64,6 +64,10 @@ export function inspectLayout(layout: LayoutSnapshot, content: ContentSnapshot):
         mediaId,
         dpi,
       });
+    }
+    const names = [birthdays?.first, ...(birthdays?.others ?? [])].map((item) => item?.title ?? '');
+    if (unsupportedCharacters(names.join('')).length > 0) {
+      issues.push({ ...none, code: 'unsupported_characters', severity: 'warning', page });
     }
     for (const { messageId, part, lines } of cards) {
       const isOutside = lines.some(

@@ -91,7 +91,9 @@ export class ApiClient {
     const response = await this.fetch(path, options);
     if (!response?.ok) return { ok: false, status: response?.status };
     try {
-      const payload: unknown = response.status === 204 ? undefined : await response.json();
+      // Some answers have no body: nothing is left, or the work is done later.
+      const text = await response.text();
+      const payload: unknown = text ? JSON.parse(text) : undefined;
       return { ok: true, data: options.schema.parse(payload) };
     } catch {
       return { ok: false, status: undefined };

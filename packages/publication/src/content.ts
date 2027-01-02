@@ -23,6 +23,14 @@ const messageSchema = z.strictObject({
 });
 export type ContentMessage = z.infer<typeof messageSchema>;
 
+const birthdaySchema = z.strictObject({
+  name: z.string(),
+  date: z.iso.date(),
+  /** How old somebody gets, when the family told the year. */
+  age: z.number().int().positive().nullable(),
+});
+export type ContentBirthday = z.infer<typeof birthdaySchema>;
+
 /**
  * Everything an edition says, copied out of the database when it is composed. Nothing that happens
  * to a message afterwards changes it.
@@ -39,6 +47,11 @@ export const contentSnapshotSchema = z.strictObject({
   grouping: z.enum(editionGroupings),
   /** Oldest first. */
   messages: z.array(messageSchema).min(1),
+  /**
+   * In the order of the calendar. Editions from before the family kept birthdays have none, and so
+   * do snapshots that were stored then.
+   */
+  birthdays: z.array(birthdaySchema).default([]),
   /** The layout suggestions that someone accepted. */
   choices: z.strictObject({
     template: z.enum(layoutTemplates),

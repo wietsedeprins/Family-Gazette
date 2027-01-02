@@ -198,7 +198,9 @@ export class TestApi {
 
   /** The token in the last invitation that was mailed to this address. */
   lastInvitationToken(email: string): string {
-    const message = this.mail.sent.findLast(({ to }) => to === email.toLowerCase());
+    const message = this.mail.sent.findLast(
+      ({ to, text }) => to === email.toLowerCase() && text.includes('/uitnodiging/'),
+    );
     return /\/uitnodiging\/(?:bewoner\/|team\/)?([\w-]+)/.exec(message?.text ?? '')?.[1] ?? '';
   }
 }

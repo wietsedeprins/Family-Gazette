@@ -6,6 +6,8 @@ import {
   type Media,
   type Message,
   messageTypeOptions,
+  movedText,
+  movePhoto,
   photosBroken,
   photosBusy,
   type PhotoSteps,
@@ -54,6 +56,8 @@ export function Composer(props: {
   const [problem, setProblem] = useState<string>();
   const [inDarkroom, setInDarkroom] = useState<string>();
   const [developed, setDeveloped] = useState(false);
+  const [moved, setMoved] = useState<{ key: string; by: -1 | 1 }>();
+  const list = useRef<HTMLUListElement>(null);
   const uploads = useRef(new Map<string, AbortController>());
   const lanes = useRef<Promise<void>[]>(Array.from({ length: AT_ONCE }, () => Promise.resolve()));
   const nextLane = useRef(0);
@@ -126,6 +130,19 @@ export function Composer(props: {
     setPhotos((all) => all.filter((photo) => photo.key !== key));
   }
 
+  /** The button goes along with the photo, and at the end of the line the other one takes over. */
+  useEffect(() => {
+    if (!moved) return;
+    const button = (by: number) =>
+      list.current?.querySelector<HTMLButtonElement>(`[data-move="${moved.key}:${by}"]`);
+    (button(moved.by) ?? button(-moved.by))?.focus();
+  }, [moved]);
+
+  function move(key: string, by: -1 | 1) {
+    setPhotos((all) => movePhoto(all, key, by));
+    setMoved({ key, by });
+  }
+
   const edited = photos.find(({ key }) => key === inDarkroom);
 
   /** The edited photo takes the place of the one before it, once the message is saved. */
@@ -142,6 +159,7 @@ export function Composer(props: {
     setInDarkroom(undefined);
   }
 
+  const place = photos.findIndex(({ key }) => key === moved?.key) + 1;
   const broken = photos.some((photo) => photo.problem);
   const busy = photos.some((photo) => !photo.media && !photo.problem);
   const hold = broken ? photosBroken : busy ? photosBusy : undefined;
@@ -153,7 +171,7 @@ export function Composer(props: {
       <form action={send}>
         <div className={styles.line} data-solo>
           {photos.length > 0 && (
-            <ul className={styles.prints} aria-label="Foto’s bij je bericht">
+            <ul ref={list} className={styles.prints} aria-label="Foto’s bij je bericht">
               {photos.map((photo, index) => (
                 <li key={photo.key} className={styles.print}>
                   <img
@@ -204,6 +222,32 @@ export function Composer(props: {
                       Bewerk
                     </button>
                   )}
+                  {photos.length > 1 && (
+                    <div className={styles.moves}>
+                      {([-1, 1] as const).map((by) =>
+                        photos[index + by] ? (
+                          <button
+                            key={by}
+                            type="button"
+                            data-move={`${photo.key}:${by}`}
+                            onClick={() => move(photo.key, by)}
+                            aria-label={`Hang foto ${index + 1} een plaats ${by < 0 ? 'vroeger' : 'later'}`}
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path
+                                d={by < 0 ? 'M15 4L7 12l8 8' : 'M9 4l8 8-8 8'}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                              />
+                            </svg>
+                          </button>
+                        ) : (
+                          <span key={by} />
+                        ),
+                      )}
+                    </div>
+                  )}
                   <button
                     type="button"
                     className={styles.remove}
@@ -236,6 +280,9 @@ export function Composer(props: {
             <span>
               {photos.length} van {limits.imagesPerMessage} foto’s
             </span>
+            <p role="status" className={styles.place}>
+              {moved && place > 0 && movedText(place, photos.length)}
+            </p>
             <p role="status" className={styles.developed}>
               {developed &&
                 (onLine

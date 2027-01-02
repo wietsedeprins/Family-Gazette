@@ -3,6 +3,7 @@ import {
   type ContentLimits,
   type Media,
   mediaSchema,
+  movePhoto,
   uploadIntentSchema,
   uploadPhoto,
 } from '@fgos/contracts';
@@ -108,6 +109,8 @@ export function usePhotos(familyId: string, limits: ContentLimits, initial: Medi
     setPhotos((all) => all.filter((photo) => photo.key !== key));
   }
 
+  const move = ({ key }: Photo, by: -1 | 1) => setPhotos((all) => movePhoto(all, key, by));
+
   /** The edited photo takes the place of this one, once the message is saved. */
   function replace({ key }: Photo, media: Media) {
     setPhotos((all) =>
@@ -122,6 +125,7 @@ export function usePhotos(familyId: string, limits: ContentLimits, initial: Medi
     retry,
     remove,
     replace,
+    move,
     broken: photos.some((photo) => photo.problem),
     busy: photos.some((photo) => !photo.media && !photo.problem),
   };

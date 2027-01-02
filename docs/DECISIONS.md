@@ -266,3 +266,27 @@ Chosen out of five designs on 2027-01-02. The photo hangs in a darkroom while it
 - On the website the colours are an SVG filter, because the filters of CSS round in between and would show something else than the printer gives.
 - The app draws the photo with Skia (`@shopify/react-native-skia`, part of Expo Go). `react-native-svg` has the same filter, but on an iPhone it works in another colour space, and then the screen shows other light than the paper. Skia makes the app some megabytes larger.
 - The gazette gets a page "Vers ontwikkeld": the first page after the front on which every message has a photo. It is version 2 of the template `kiosk`. Editions that exist keep version 1, and which message is on which page does not change. Yearbooks do not have the page, because there every page belongs to a chapter.
+
+## ADR-052: Visitors are counted by ourselves, and only after a yes
+Wietse asked for numbers about the website with a cookie. They come from our own tables and not from a company for statistics: no script of others runs next to the photos of a family, and no processor is added.
+- The page is a name out of a fixed list. An address would hold the id of a family.
+- A visitor is not linked to an account. The first half of the way, from a visit to an account, is counted with the cookie. The second half, from an account to a gazette, is counted from the accounts themselves, which needs no cookie and includes the app. They stand next to each other and are never divided by each other, because one misses who said no.
+- How many people say no is a bare number per day. Without it nobody knows how much the rest leaves out.
+- Use and money are asked from the tables of messages, gazettes and payments when somebody looks. Kept totals would be a second truth. Years of data will make that slow, and then a table per day can take over.
+- Numbers for machines stay in Prometheus (ADR-047). Only answers of 500 are counted here as well, because the month report shows them.
+
+## ADR-053: A closing day is an agreement and not a lock
+A gazette had no moment on which it closes: somebody makes it over a period. A reminder needs one, so a family has a day of the month, the last one unless it chooses another. Nothing is refused after it, because a late photo of a birth has to get in. It lives with the family and not with an edition, because the reminder comes before anybody started one.
+
+The worker writes down who it reminds before it sends the mail, and takes that back when the mail is refused. When it stops in between, somebody misses a mail. Twice the same mail is worse.
+
+## ADR-054: Birthdays are copied into the edition
+A calendar of a family, apart from members and recipients, because most birthdays are of people who are neither, such as a baby. The year is optional. An edition copies them with the messages (ADR-003), so a correction later changes no gazette that exists. A stored snapshot without birthdays reads as one with none. ADR-055 has the page that shows them.
+
+## ADR-055: De bakkerij is the design of numbers and birthdays
+Wietse chose it out of five. A loaf per week is the number of visitors, the question about the cookie is a tin, and every birthday is a cake with a candle per year, up to eight. The forgotten password and the confirmed address keep De briefkaart, because they stand next to logging in.
+- In the gazette it is a page of its own, the last one before the letterbox. It is version 3 of the template, so a proof made before it stays as it was. A yearbook has no such page: its birthdays are over.
+- The month report is a page of the website that the browser prints on one A4. What falls off that sheet is gone without a warning, so a test measures it.
+- Yes and no to the cookie are two buttons of the same size and colour. Our own pages, De sleutelkast and De drukkerij, are not counted.
+- The app asks for no cookie and counts no visit. Choosing a new password is on the website, because that is where the link in the mail leads.
+- Photos change places with two arrows and not by dragging, which also works with a keyboard and a screen reader.

@@ -14,8 +14,11 @@ What we keep, for how long, and what people can do about it. This describes what
 | Payments and receipts | Accounting law | Who manages the account; our own people during support |
 | Audit log: who did what, with ids | To find out what happened | Our own people |
 | Sessions | To stay signed in | Nobody |
+| Birthdays: a name, a day and a month, and a year only when the family wants to tell the age | To congratulate somebody in the gazette | The family |
+| Visits, only of who said yes: a random number, the kind of page, how it came in, how fast the page was | To see what works on the website | Our own people, as totals |
+| How many people said yes and no to that, per day | To know how much the totals leave out | Our own people |
 
-There are no medical data, no birth dates, no advertising, no tracking, and no content is used to train a model.
+There are no medical data, no advertising, no cookies of other companies, and no content is used to train a model. Visitors are counted only after they say yes.
 
 ## How long
 The worker looks every hour. The periods are settings, in days.
@@ -26,6 +29,9 @@ The worker looks every hour. The periods are settings, in days.
 | The ZIP with somebody's own data | 7 | `DATA_EXPORT_DAYS` |
 | Deleted messages, deleted chat, settled reports, gazettes that were thrown away before approval | 30 | `RETENTION_DELETED_DAYS` |
 | Sessions that ended | 30 | `RETENTION_SESSION_DAYS` |
+| Links for a new password or to confirm an address | Until they are used or expire | fixed |
+| Who got a reminder for which closing day | 30 | `RETENTION_DELETED_DAYS` |
+| Visits | 400 | `RETENTION_STATISTICS_DAYS` |
 | Invitations that ended | 90 | `RETENTION_INVITATION_DAYS` |
 | Audit log, support access, calls to translation and AI providers, messages of payment and print companies, requests about data | 730 | `RETENTION_LOG_DAYS` |
 | Photos that are in no message and no gazette | 1 day | fixed |
@@ -37,11 +43,19 @@ A deleted message that is in an approved gazette becomes an empty place. The gaz
 
 A chat message that was reported stays until an admin of the family settles the report.
 
+## Counting visitors
+- Nothing is counted and no cookie for it is set before somebody says yes. Saying no is one click as well, next to it and as large, and everything works the same.
+- The cookie holds a random number. It is not linked to an account anywhere: when somebody makes an account, we store that a visitor did, and not who.
+- The website sends the kind of page, such as `messages`, never its address, because that holds the id of a family. It sends that something broke, never what the error said.
+- No internet address is stored with it. The limit on the number of requests keeps a hash of it for at most an hour.
+- Changing your mind deletes what was counted. Without the cookie we cannot find it again, so a copy of somebody's data does not have it, and the end of an account does not touch it.
+- Use and money are counted from what is in the database anyway: how many messages, never which.
+
 ## A copy of your data
 `POST /me/data-requests` with `{"kind":"export"}`. The worker makes a ZIP, mails that it is ready, and it can be fetched for seven days after signing in. The page `/gegevens` and the app ask for it. In it:
 - `lees-mij.html`: the messages, chat and photos to read, without internet and without a script.
 - `bewaarblad.pdf`: one A4 that says what is in the file and from which day it is.
-- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, reports, sessions and activity. Only what this person made or is.
+- `gegevens.json`: the profile, families and roles, messages and drafts, chat messages, translations of those, invitations, presents, payments, print orders, birthdays this person wrote down, reports, sessions and activity. Only what this person made or is.
 - `fotos/`: the photos this person sent, in full size. A photo from before full sizes were kept is at most 5000 pixels wide or high. An edited photo is in it twice: as it was sent and as it was made.
 - `kranten/`: the finished gazettes of the families this person is in now. They hold words and photos of others, as they do on paper.
 
@@ -54,7 +68,8 @@ Then, in one step:
 - An account with nobody else in it goes completely: families, recipients, messages, chat, gazettes, print orders and every file. Parcels that are at the printer already are not stopped.
 - In families that stay: messages that are in no approved gazette are emptied and their photos deleted. Gazettes that were not approved yet and hold those messages are withdrawn. Chat messages are emptied. Messages in approved gazettes stay, signed "Verwijderd account"; the gazettes themselves keep the name that was printed.
 - Of an edited photo in an approved gazette the printed part stays; the uncut original is deleted within the hour once it is a day old.
-- Memberships, sessions, and invitations to this address are deleted.
+- Memberships, sessions, mailed links, reminders, and invitations to this address are deleted.
+- Birthdays stay, also when this person wrote them down, because they are of the family. The family removes the one of this person itself.
 - Name, address, phone number and password are wiped. The empty row stays, so that what it points to stays whole.
 - Nothing is charged to this person again. What a family paid for runs until the end of the period.
 - Payments stay, without the customer number of the payment company. The person has to be deleted there as well, by hand for now.
@@ -76,4 +91,5 @@ People change their own name, messages and chat, and admins change recipients, o
 - [ ] Records of processing, and processor agreements with hosting, mail, printing, payments, translation and AI.
 - [ ] DPIA screening for care homes.
 - [ ] How long payments have to be kept, and a way to remove them after that.
+- [ ] The words of the question about the cookie, and the page that explains it.
 - [ ] The periods above confirmed. They are proposals.

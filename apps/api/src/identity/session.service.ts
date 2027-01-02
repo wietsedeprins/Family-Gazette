@@ -12,13 +12,15 @@ const userFields = {
   email: true,
   displayName: true,
   preferredLocale: true,
+  emailVerifiedAt: true,
   status: true,
 } as const;
 
 type UserRow = Prisma.UserGetPayload<{ select: typeof userFields }>;
 
-export function toUser({ id, email, displayName, preferredLocale }: Omit<UserRow, 'status'>): User {
-  return { id, email, displayName, locale: preferredLocale };
+export function toUser(row: Omit<UserRow, 'status'>): User {
+  const { id, email, displayName, preferredLocale: locale, emailVerifiedAt } = row;
+  return { id, email, emailConfirmed: emailVerifiedAt !== null, displayName, locale };
 }
 
 /**

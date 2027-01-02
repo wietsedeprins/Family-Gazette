@@ -1,5 +1,6 @@
 import { checkForm, describeProblem, loginRequestSchema } from '@fgos/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Action } from '../components/action';
 import { PostScreen } from '../components/post-screen';
 import { Postcard } from '../components/postcard';
 import { useSession } from '../lib/session';
@@ -41,6 +42,11 @@ export default function LoginScreen() {
           label: 'Ik heb nog geen account',
           onPress: () => router.replace({ pathname: '/account-maken', params: { email } }),
         }}
+      />
+      <Action
+        label="Wachtwoord vergeten?"
+        tone="link"
+        onPress={() => router.push({ pathname: '/wachtwoord', params: { email } })}
       />
     </PostScreen>
   );

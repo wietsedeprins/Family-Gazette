@@ -68,6 +68,12 @@ basket, change it, take it off the line, hang it back and delete it.
 "Bewerk" below a photo opens the darkroom: cut it, turn it, and set the light, contrast and colour. The
 photo as it was sent is kept in full size, and "Zet alles terug" brings it back. Website and app do the same.
 
+The arrows below a photo move it to an earlier or later place in the message.
+
+"Wie is er jarig?" on the street opens the calendar of the family. Who is in it gets a cake on the last
+page of the gazette. It also says when the gazette closes, and turns the reminder by mail on or off. An
+admin chooses the closing day under the settings of the family, on the website only.
+
 Another button leads to the private chat of the family, "Over de straat", with the number of new
 messages. Website and app look for new messages every few seconds while the chat is open. Both let you
 send a photo, change or delete your own message, and report one of someone else. An admin of the family
@@ -108,6 +114,13 @@ and the end of the account. Website and app do the same; the file itself is fetc
 Log in on the website as `beheer@demo.local` and open "De sleutelkast" to run the platform: what needs
 attention, lists with a search, the log, and borrowing the key of a family for a while and for a reason.
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#running-the-platform) has what to do with what you see there.
+
+The key "Cijfers" there opens the bakery: visitors per week, how they found us, what families do, the
+money, and how fast the pages open. "Maak het maandrapport" has one A4 per month to print. Visits are
+counted only after a yes to the cookie; `/koekjes` explains it and changes the answer.
+
+"Wachtwoord vergeten?" and a new account both send a mail with a link, which is in Mailpit. The app can
+ask for these mails; the links open the website.
 
 Someone who works for a care organization finds its building behind a letterbox of its own. Website
 and app show the residents per site, who writes to them, and adding, changing and linking a resident.

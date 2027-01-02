@@ -75,6 +75,14 @@ export default async function KeyCabinet() {
               </Link>
             </li>
           ))}
+          <li>
+            <Link href="/beheer/cijfers">
+              <Key shape={keyShapes[rooms.length % keyShapes.length] ?? 'round'} metal="silver" />
+              <span className={styles.small}>
+                <b>Vers</b> Cijfers
+              </span>
+            </Link>
+          </li>
         </ul>
         <div className={styles.halves}>
           <section aria-labelledby="nodig">

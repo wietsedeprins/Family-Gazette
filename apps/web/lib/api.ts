@@ -33,7 +33,8 @@ export async function callApi<T>(path: string, request: ApiRequest<T>): Promise<
       },
     );
     if (!response.ok) return { ok: false, status: response.status };
-    const payload: unknown = response.status === 204 ? undefined : await response.json();
+    const text = await response.text();
+    const payload: unknown = text === '' ? undefined : JSON.parse(text);
     return { ok: true, data: schema.parse(payload) };
   } catch {
     return { ok: false, status: undefined };

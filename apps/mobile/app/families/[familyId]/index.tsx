@@ -126,6 +126,16 @@ export default function StreetOfFamily() {
             }
           />
           <Action
+            label="Wie is er jarig?"
+            tone="secondary"
+            onPress={() =>
+              router.push({
+                pathname: '/families/[familyId]/verjaardagen',
+                params: { familyId: family.id },
+              })
+            }
+          />
+          <Action
             label="Naar de kiosk"
             tone="lamp"
             onPress={() =>

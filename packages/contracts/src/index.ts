@@ -5,6 +5,8 @@ export * from './admin-forms.js';
 export * from './assistance.js';
 export * from './assistance-forms.js';
 export * from './edition-forms.js';
+export * from './birthdays.js';
+export * from './birthday-forms.js';
 export * from './billing.js';
 export * from './billing-forms.js';
 export * from './chat.js';
@@ -24,6 +26,8 @@ export * from './print-forms.js';
 export * from './printing.js';
 export * from './privacy.js';
 export * from './privacy-forms.js';
+export * from './statistics.js';
+export * from './statistics-forms.js';
 export * from './tenancy.js';
 
 export const dependencyStatusSchema = z.enum(['up', 'down']);

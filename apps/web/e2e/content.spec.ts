@@ -47,6 +47,16 @@ test('a message with photos: hung up, changed, taken down, put back and deleted'
   await words(page).fill('Oostende gehaald, met de wind op kop.');
   await page.getByText('Herinnering').click();
   await expect(hang(page)).toBeEnabled();
+  const order = () =>
+    page
+      .locator('input[name=mediaIds]')
+      .evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+  const [first, second] = await order();
+  await page.getByRole('button', { name: 'Hang foto 2 een plaats vroeger' }).click();
+  await expect(page.getByText('De foto hangt nu op plaats 1 van 2.')).toBeVisible();
+  expect(await order()).toEqual([second, first]);
+  // At the start of the line the keyboard goes on with the other button of the same photo.
+  await expect(page.getByRole('button', { name: 'Hang foto 1 een plaats later' })).toBeFocused();
   await hang(page).click();
 
   await expect(page).toHaveURL(line);
@@ -63,6 +73,7 @@ test('a message with photos: hung up, changed, taken down, put back and deleted'
   }
 
   await page.getByRole('link', { name: 'Aanpassen' }).click();
+  await expect.poll(order).toEqual([second, first]);
   await page.getByRole('button', { name: 'Haal foto 1 weg' }).click();
   await words(page).fill('Oostende gehaald, en terug.');
   await page.getByRole('button', { name: 'Bewaar dit bericht' }).click();

@@ -6,10 +6,11 @@ export const localeSchema = z.enum(['nl-BE', 'fr-BE', 'de-BE', 'en-GB']);
 export const emailSchema = z.string().trim().max(254).pipe(z.email());
 const displayNameSchema = z.string().trim().min(1).max(80);
 export const passwordMinLength = 12;
+const newPasswordSchema = z.string().min(passwordMinLength).max(128);
 
 export const registerRequestSchema = z.object({
   email: emailSchema,
-  password: z.string().min(passwordMinLength).max(128),
+  password: newPasswordSchema,
   displayName: displayNameSchema,
   locale: localeSchema.default('nl-BE'),
 });
@@ -20,6 +21,20 @@ export const loginRequestSchema = z.object({
   password: z.string().min(1).max(128),
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
+
+/** Asks for a link by mail. The answer never says whether the address has an account. */
+export const passwordResetRequestSchema = z.object({ email: emailSchema });
+export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
+
+const mailedTokenSchema = z.string().min(1).max(128);
+export const newPasswordRequestSchema = z.object({
+  token: mailedTokenSchema,
+  password: newPasswordSchema,
+});
+export type NewPasswordRequest = z.infer<typeof newPasswordRequestSchema>;
+
+export const confirmEmailRequestSchema = z.object({ token: mailedTokenSchema });
+export type ConfirmEmailRequest = z.infer<typeof confirmEmailRequestSchema>;
 
 export const refreshRequestSchema = z.object({ refreshToken: z.string().min(1).max(128) });
 export type RefreshRequest = z.infer<typeof refreshRequestSchema>;
@@ -33,6 +48,8 @@ export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 export const userSchema = z.strictObject({
   id: z.uuid(),
   email: z.string(),
+  /** Whether somebody opened a link that we sent to this address. */
+  emailConfirmed: z.boolean(),
   displayName: z.string(),
   locale: z.string(),
 });

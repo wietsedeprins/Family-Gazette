@@ -8,6 +8,7 @@ import {
   messageProblems,
   messageSchema,
   messageTypeOptions,
+  movedText,
   photosBroken,
   photosBusy,
 } from '@fgos/contracts';
@@ -15,7 +16,7 @@ import { colors } from '@fgos/design';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { z } from 'zod';
 import { Action } from '../../../components/action';
@@ -67,7 +68,7 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
   const [sending, setSending] = useState<'line' | 'basket'>();
   const [inDarkroom, setInDarkroom] = useState<Photo>();
   const [developed, setDeveloped] = useState(false);
-  const { photos, room, pick, retry, remove, replace, broken, busy } = usePhotos(
+  const { photos, room, pick, retry, remove, replace, move, broken, busy } = usePhotos(
     familyId,
     limits,
     message?.media ?? [],
@@ -142,6 +143,13 @@ function Composer({ familyId, limits, message }: Start & { familyId: string }) {
               remove={() => remove(photo)}
               retry={() => retry(photo)}
               edit={() => setInDarkroom(photo)}
+              isLast={index === photos.length - 1}
+              move={(by) => {
+                move(photo, by);
+                AccessibilityInfo.announceForAccessibility(
+                  movedText(index + 1 + by, photos.length),
+                );
+              }}
             />
           ))}
         </View>
@@ -261,8 +269,10 @@ function Print(props: {
   remove: () => void;
   retry: () => void;
   edit: () => void;
+  isLast: boolean;
+  move: (by: -1 | 1) => void;
 }) {
-  const { photo, index, remove, retry, edit } = props;
+  const { photo, index, remove, retry, edit, isLast, move } = props;
   const { media, uri, progress, problem } = photo;
   const source = uri ?? media?.thumbnailUrl;
   return (
@@ -302,6 +312,32 @@ function Print(props: {
         >
           <Text style={[lineText.strong, styles.underlined]}>Bewerk</Text>
         </Pressable>
+      )}
+      {!(index === 0 && isLast) && (
+        <View style={styles.moves}>
+          {([-1, 1] as const).map((by) =>
+            (by < 0 ? index > 0 : !isLast) ? (
+              <Pressable
+                key={by}
+                accessibilityRole="button"
+                accessibilityLabel={`Hang foto ${index + 1} een plaats ${by < 0 ? 'vroeger' : 'later'}`}
+                onPress={() => move(by)}
+                style={styles.move}
+              >
+                <Svg viewBox="0 0 24 24" width={22} height={22}>
+                  <Path
+                    d={by < 0 ? 'M15 4L7 12l8 8' : 'M9 4l8 8-8 8'}
+                    fill="none"
+                    stroke={colors.night}
+                    strokeWidth={4}
+                  />
+                </Svg>
+              </Pressable>
+            ) : (
+              <View key={by} style={styles.move} />
+            ),
+          )}
+        </View>
       )}
       <Pressable
         accessibilityRole="button"
@@ -353,6 +389,8 @@ const styles = StyleSheet.create({
   wrong: { paddingTop: 8, color: colors.mailbox },
   retry: { minHeight: 44, justifyContent: 'center' },
   edit: { minHeight: 44, marginBottom: -12, alignItems: 'center', justifyContent: 'center' },
+  moves: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: -12 },
+  move: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   underlined: { textDecorationLine: 'underline' },
   remove: {
     position: 'absolute',

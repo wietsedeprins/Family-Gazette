@@ -7,6 +7,15 @@ interface Labels {
   contents: string;
   notes: string;
   darkroom: { title: string; from: (name: string) => string };
+  birthdays: {
+    /** Without months when they are spread over more than two. */
+    title: (months: readonly string[]) => string;
+    from: (count: number, name: string) => string;
+    /** Whether it was before the gazette came. Without an age nobody told the year. */
+    turns: (name: string, age: number | null, isOver: boolean) => string;
+    /** Behind the day, when it is the birthday of who reads it. */
+    you: string;
+  };
   topics: Record<ContentMessage['messageType'], string>;
   /** On the sheet with the address. */
   ticket: {
@@ -29,6 +38,16 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     darkroom: {
       title: 'Vers ontwikkeld',
       from: (name) => `Uit de donkere kamer van ${name}`,
+    },
+    birthdays: {
+      title: (months) => (months.length ? `Taart in ${months.join(' en ')}` : 'Taart op tafel'),
+      from: (count, name) =>
+        count === 1 ? `Feest bij ${name}` : `${count} keer feest bij ${name}`,
+      turns: (name, age, isOver) =>
+        age === null
+          ? `${name} ${isOver ? 'was' : 'is'} jarig`
+          : `${name} ${isOver ? 'werd' : 'wordt'} ${age}`,
+      you: 'Dat ben jij!',
     },
     topics: {
       family_update: 'Nieuws',
@@ -55,6 +74,17 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       title: 'Fraîchement développé',
       from: (name) => `De la chambre noire de ${name}`,
     },
+    birthdays: {
+      title: (months) =>
+        months.length ? `Du gâteau en ${months.join(' et ')}` : 'Du gâteau sur la table',
+      from: (count, name) =>
+        count === 1 ? `Un anniversaire chez ${name}` : `${count} anniversaires chez ${name}`,
+      turns: (name, age, isOver) =>
+        age === null
+          ? `${name} ${isOver ? 'a fêté' : 'fête'} son anniversaire`
+          : `${name} ${isOver ? 'a eu' : 'aura'} ${age} ${age === 1 ? 'an' : 'ans'}`,
+      you: 'C’est toi !',
+    },
     topics: {
       family_update: 'Nouvelles',
       birthday: 'Anniversaires',
@@ -80,6 +110,17 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
       title: 'Frisch entwickelt',
       from: (name) => `Aus der Dunkelkammer von ${name}`,
     },
+    birthdays: {
+      title: (months) =>
+        months.length ? `Kuchen im ${months.join(' und ')}` : 'Kuchen auf dem Tisch',
+      from: (count, name) =>
+        count === 1 ? `Ein Geburtstag bei ${name}` : `${count} Geburtstage bei ${name}`,
+      turns: (name, age, isOver) =>
+        age === null
+          ? `${name} ${isOver ? 'hatte' : 'hat'} Geburtstag`
+          : `${name} ${isOver ? 'wurde' : 'wird'} ${age}`,
+      you: 'Das bist du!',
+    },
     topics: {
       family_update: 'Neuigkeiten',
       birthday: 'Geburtstage',
@@ -104,6 +145,16 @@ const labels: Record<'nl' | 'fr' | 'de' | 'en', Labels> = {
     darkroom: {
       title: 'Freshly developed',
       from: (name) => `From the darkroom of ${name}`,
+    },
+    birthdays: {
+      title: (months) => (months.length ? `Cake in ${months.join(' and ')}` : 'Cake on the table'),
+      from: (count, name) =>
+        count === 1 ? `A birthday at ${name}` : `${count} birthdays at ${name}`,
+      turns: (name, age, isOver) =>
+        age === null
+          ? `${name} ${isOver ? 'had' : 'has'} a birthday`
+          : `${name} ${isOver ? 'turned' : 'turns'} ${age}`,
+      you: 'That is you!',
     },
     topics: {
       family_update: 'News',
@@ -131,8 +182,12 @@ const format = (date: string, locale: string, options: Intl.DateTimeFormatOption
 
 export const dayLabel = (date: string, locale: string) =>
   format(date, locale, { day: 'numeric', month: 'long' });
-export const monthLabel = (date: string, locale: string) =>
-  capitalise(format(date, locale, { month: 'long' }));
+export const monthName = (date: string, locale: string) => format(date, locale, { month: 'long' });
+export const monthLabel = (date: string, locale: string) => capitalise(monthName(date, locale));
+
+/** 'Maandag 11 januari' */
+export const weekdayLabel = (date: string, locale: string) =>
+  capitalise(format(date, locale, { weekday: 'long', day: 'numeric', month: 'long' }));
 
 /** 'Januari 2027' for days of one month, otherwise the first and the last day. */
 export function periodLabel(start: string, end: string, locale: string): string {

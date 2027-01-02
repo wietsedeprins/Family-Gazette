@@ -27,6 +27,7 @@ export type FamilyTarget =
   | 'familyId'
   | 'recipientId'
   | 'messageId'
+  | 'birthdayId'
   | 'translationId'
   | 'layoutSuggestionId'
   | 'editionId'
@@ -39,6 +40,7 @@ export type FamilyTarget =
 const familyWith: Record<FamilyTarget, (id: string) => Prisma.FamilyWhereInput> = {
   recipientId: (id) => ({ recipients: { some: { id } } }),
   messageId: (id) => ({ messages: { some: { id } } }),
+  birthdayId: (id) => ({ birthdays: { some: { id } } }),
   translationId: (id) => ({ messages: { some: { messageTranslations: { some: { id } } } } }),
   layoutSuggestionId: (id) => ({ layoutRuns: { some: { suggestions: { some: { id } } } } }),
   editionId: (id) => ({ editions: { some: { id } } }),

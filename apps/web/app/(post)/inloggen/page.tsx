@@ -7,12 +7,21 @@ import { Postcard } from '../postcard';
 
 export const metadata: Metadata = { title: 'Inloggen | Family Gazette' };
 
-export default async function LoginPage() {
+export default async function LoginPage(props: {
+  searchParams: Promise<{ wachtwoord?: string | string[] }>;
+}) {
+  const changed = (await props.searchParams).wachtwoord === 'nieuw';
   const invitation = await pendingInvitation();
   return (
     <Postcard
       title="Je hebt post"
-      text={invitation ? `Log in en ${invitation.then}.` : 'Log in om je brievenbussen te openen.'}
+      text={
+        changed
+          ? 'Je nieuwe wachtwoord is bewaard. Log ermee in.'
+          : invitation
+            ? `Log in en ${invitation.then}.`
+            : 'Log in om je brievenbussen te openen.'
+      }
     >
       <PostForm
         action={login}
@@ -28,6 +37,7 @@ export default async function LoginPage() {
           },
         ]}
       >
+        <Link href="/wachtwoord">Wachtwoord vergeten?</Link>
         <Link href="/account-maken">Ik heb nog geen account</Link>
       </PostForm>
     </Postcard>

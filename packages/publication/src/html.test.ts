@@ -74,3 +74,16 @@ it('hangs a page of photos from white lines in the darkroom', () => {
   expect(page.match(/class="tilted"/g)).toHaveLength(darkroom?.cards.length ?? 0);
   expect(page).not.toMatch(/Gradient|filter:|<image/);
 });
+
+it('puts a cake on the counter for every birthday, and a long name on two lines', () => {
+  const long = 'Oudtante <i>Marie-Antoinette Vandenbroucke-De Smedt';
+  const birthdays = ['Noor', 'Karim', long].map((name) => ({ name, date: '2027-02-11', age: 6 }));
+  const { html } = draw({ birthdays });
+  const page = html.split('<section').find((part) => part.includes('Taart in februari')) ?? '';
+  expect(page.match(/viewBox="0 16 220 216"/g)).toHaveLength(3);
+  expect(page).toContain('Noor wordt 6');
+  expect(page).toContain('&#60;i&#62;Marie-Antoinette…');
+  expect(page).not.toMatch(/<i>|Gradient|filter:|<image/);
+  const sizes = [...page.matchAll(/font-size:([\d.]+)pt/g)].map(([, size]) => Number(size));
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+});

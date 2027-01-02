@@ -68,6 +68,11 @@ export interface AuditEvent {
     | 'data.export_downloaded'
     | 'account.deletion_requested'
     | 'account.deletion_cancelled'
+    | 'account.password_reset_asked'
+    | 'account.password_reset'
+    | 'birthday.created'
+    | 'birthday.updated'
+    | 'birthday.deleted'
     | 'session.reuse_detected';
   resourceType:
     | 'tenant'
@@ -89,6 +94,8 @@ export interface AuditEvent {
     | 'resident_link_invitation'
     | 'support_access'
     | 'data_request'
+    | 'birthday'
+    | 'user'
     | 'session';
   resourceId: string;
   /** No names, addresses or tokens: audit rows outlive the account they describe. */

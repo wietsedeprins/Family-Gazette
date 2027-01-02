@@ -98,6 +98,9 @@ A worker that was away for a month charges the periods that it missed one after 
 
 A family whose payment arrives after the family was deleted gets nothing: the payment is there without a family, and has to be given back at the payment company.
 
+## Reminders
+The worker looks every half hour which gazettes close within three days, and mails who did not write yet, between 9 and 20 hours for the family. To see one now, set the closing day of a family to tomorrow (`PATCH /families/{familyId}` with `closingDay`) for a family with a recipient, restart the worker, and open Mailpit. Nobody gets a second mail for the same closing day; delete the row in `closing_reminders` to try again.
+
 ## Running the platform
 The demo account `beheer@demo.local` runs the platform, on the website at `/beheer`. The same by hand, with its token:
 
@@ -106,6 +109,13 @@ curl localhost:3001/api/v1/admin/overview -H "authorization: Bearer $TOKEN"
 curl "localhost:3001/api/v1/admin/families?q=Peeters" -H "authorization: Bearer $TOKEN"
 curl -X POST localhost:3001/api/v1/admin/support-access -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"familyId":"'$FAMILY'","reason":"De krant van oma kwam niet aan.","minutes":30}'
+```
+
+The numbers about visitors, use and money, for the last twelve weeks or for one month. The seed makes up twelve weeks of visitors:
+
+```sh
+curl "localhost:3001/api/v1/admin/statistics?weeks=12" -H "authorization: Bearer $TOKEN"
+curl "localhost:3001/api/v1/admin/statistics?month=2027-01" -H "authorization: Bearer $TOKEN"
 ```
 
 What needs attention, and what to do:

@@ -1,0 +1,108 @@
+.question {
+  position: fixed;
+  z-index: 10;
+  right: 16px;
+  bottom: 0;
+  left: 16px;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  max-width: 860px;
+  max-height: 100svh;
+  overflow: auto;
+  margin: 0 auto;
+  padding: 20px 28px 12px;
+  border-top: 14px solid var(--mailbox);
+  background: #fff4df;
+  color: var(--night);
+  line-height: 1.45;
+}
+
+/* Whoever goes through the page with the keyboard can still see where they are. */
+html:has(.question) {
+  scroll-padding-bottom: 300px;
+}
+
+.question img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.question h2 {
+  margin-bottom: 8px;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.question a {
+  display: inline-block;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+.question :focus-visible {
+  outline-color: var(--night);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 560px;
+  padding-top: 14px;
+}
+
+.buttons button {
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--night);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.buttons button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* On a phone the tin stands beside the title, so the page stays in view. */
+@media (max-width: 639px) {
+  .question {
+    right: 0;
+    left: 0;
+    display: block;
+    padding: 12px 18px 4px;
+    border-top-width: 10px;
+    font-size: 1rem;
+  }
+
+  .question img {
+    float: right;
+    width: 64px;
+    margin: 0 0 4px 12px;
+  }
+
+  .question h2 {
+    font-size: 1.5rem;
+  }
+
+  .buttons {
+    clear: both;
+    padding-top: 10px;
+  }
+}
+
+@media print {
+  .question {
+    display: none;
+  }
+}

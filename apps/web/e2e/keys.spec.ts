@@ -20,7 +20,7 @@ test('a borrowed key: with a reason, seen by the family, and hung back', async (
   await login(office, 'beheer@demo.local', 'ochtendronde-demo');
   await link(office, 'De sleutelkast').click();
   await expect(title(office)).toHaveText(/^Goeie\w+, Wout$/);
-  await expect(office.getByRole('list', { name: 'De sleutels' }).getByRole('link')).toHaveCount(7);
+  await expect(office.getByRole('list', { name: 'De sleutels' }).getByRole('link')).toHaveCount(8);
   await fits(office);
   for (const list of ['mensen', 'accounts', 'kranten', 'abonnementen', 'logboek']) {
     await office.goto(`/beheer/${list}`);
@@ -59,6 +59,8 @@ test('a borrowed key: with a reason, seen by the family, and hung back', async (
     '/beheer',
     '/beheer/mensen',
     '/beheer/zoeken',
+    '/beheer/cijfers',
+    '/beheer/cijfers/maand',
     '/beheer/meekijken',
     `/beheer/leen/${familyId}`,
     new URL(opened).pathname,

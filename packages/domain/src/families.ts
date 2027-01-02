@@ -21,6 +21,8 @@ export type FamilyPermission =
   | 'recipients:manage'
   | 'messages:read'
   | 'messages:write'
+  | 'birthdays:read'
+  | 'birthdays:write'
   | 'layout:manage'
   | 'editions:read'
   | 'editions:manage'
@@ -39,6 +41,8 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:manage',
     'messages:read',
     'messages:write',
+    'birthdays:read',
+    'birthdays:write',
     'layout:manage',
     'editions:read',
     'editions:manage',
@@ -54,6 +58,8 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'recipients:read',
     'messages:read',
     'messages:write',
+    'birthdays:read',
+    'birthdays:write',
     'layout:manage',
     'editions:read',
     'editions:manage',
@@ -65,11 +71,20 @@ const permissions: Record<FamilyRole, ReadonlySet<FamilyPermission>> = {
     'members:read',
     'messages:read',
     'messages:write',
+    'birthdays:read',
+    'birthdays:write',
     'editions:read',
     'chat:read',
     'chat:write',
   ]),
-  reader: new Set(['family:read', 'members:read', 'messages:read', 'editions:read', 'chat:read']),
+  reader: new Set([
+    'family:read',
+    'members:read',
+    'messages:read',
+    'birthdays:read',
+    'editions:read',
+    'chat:read',
+  ]),
 };
 
 export function hasFamilyPermission(role: FamilyRole, permission: FamilyPermission): boolean {

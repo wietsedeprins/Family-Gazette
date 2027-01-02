@@ -5,17 +5,23 @@ import {
   organizationPageSchema,
   ownFamilyRoleDescriptions,
   tenantPageSchema,
+  userSchema,
 } from '@fgos/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { logout } from '../../../lib/actions';
+import { askConfirmation, logout } from '../../../lib/actions';
 import { callAsUser } from '../../../lib/family-api';
+import { ActionButton } from '../../(street)/action-button';
 import styles from '../post.module.css';
 
 export const metadata: Metadata = { title: 'Jouw brievenbussen | Family Gazette' };
 
-export default async function FamiliesPage() {
-  const [families, archived, organizations, tenants] = await Promise.all([
+export default async function FamiliesPage(props: {
+  searchParams: Promise<{ post?: string | string[] }>;
+}) {
+  const mailed = (await props.searchParams).post === 'verstuurd';
+  const [user, families, archived, organizations, tenants] = await Promise.all([
+    callAsUser('/me', userSchema),
     callAsUser('/families?limit=100', familyPageSchema),
     callAsUser('/families?limit=100&status=archived', familyPageSchema),
     callAsUser('/organizations?limit=100', organizationPageSchema),
@@ -28,6 +34,22 @@ export default async function FamiliesPage() {
   return (
     <main className={styles.boxes}>
       <h1>Jouw brievenbussen</h1>
+      {user.ok && !user.data.emailConfirmed && (
+        <section className={styles.confirm} aria-labelledby="adres">
+          <h2 id="adres">Klopt je e-mailadres?</h2>
+          {mailed ? (
+            <p role="status">Er is een mail onderweg naar {user.data.email}. Open de link erin.</p>
+          ) : (
+            <>
+              <p>
+                We stuurden een mail naar {user.data.email}. Open de link erin, dan kunnen we je
+                helpen als je ooit je wachtwoord vergeet.
+              </p>
+              <ActionButton action={askConfirmation} label="Stuur de mail opnieuw" />
+            </>
+          )}
+        </section>
+      )}
       {!families.ok || !organizations.ok ? (
         <p role="alert">{describeProblem(families.ok ? undefined : families.status)}</p>
       ) : (

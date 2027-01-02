@@ -1,4 +1,13 @@
 export {
+  bakeryColors,
+  cakeAspectRatio,
+  cakeIcings,
+  cakeSvg,
+  candlesFor,
+  cookieTinSvg,
+  loafCutSvg,
+} from './bakery.js';
+export {
   roofAspectRatio,
   roofSvg,
   windowAspectRatio,

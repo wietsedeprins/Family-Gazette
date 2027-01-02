@@ -3,6 +3,22 @@ import { defineConfig, devices } from '@playwright/test';
 /** Prints in our own house, so the tests decide when a parcel leaves. */
 const PRINT_PROVIDER = 'in_house';
 
+const saidNo = {
+  cookies: [
+    {
+      name: 'fg_cookies',
+      value: 'no',
+      domain: 'localhost',
+      path: '/',
+      expires: -1,
+      httpOnly: false,
+      secure: false,
+      sameSite: 'Lax' as const,
+    },
+  ],
+  origins: [],
+};
+
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 export default defineConfig({
@@ -10,6 +26,8 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:3000',
+    // Everybody already said no to the cookie, so the question is not in the way.
+    storageState: saidNo,
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [

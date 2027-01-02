@@ -167,6 +167,8 @@ async function forgetPerson(
   await tx.familyMember.deleteMany({ where: { userId } });
   await tx.tenantMembership.deleteMany({ where: { userId } });
   await tx.session.deleteMany({ where: { userId } });
+  await tx.accountToken.deleteMany({ where: { userId } });
+  await tx.closingReminder.deleteMany({ where: { userId } });
   await tx.invitation.deleteMany({
     where: {
       OR: [

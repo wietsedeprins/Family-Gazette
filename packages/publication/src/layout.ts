@@ -48,9 +48,16 @@ const cardSchema = z.strictObject({
 });
 export type Card = z.infer<typeof cardSchema>;
 
+const birthdaySchema = z.strictObject({
+  title: z.string(),
+  when: z.string(),
+  candles: z.number().int(),
+});
+export type PlacedBirthday = z.infer<typeof birthdaySchema>;
+
 const pageSchema = z.strictObject({
   number: z.number().int(),
-  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes', 'darkroom']),
+  kind: z.enum(['front', 'stories', 'cover', 'contents', 'notes', 'darkroom', 'birthdays']),
   /** On the first page of a chapter: its name and words quoted from it. */
   chapter: z.strictObject({ title: z.string(), headline: z.string().nullable() }).nullable(),
   cards: z.array(cardSchema),
@@ -59,6 +66,10 @@ const pageSchema = z.strictObject({
   entries: z.array(
     z.strictObject({ title: z.string(), headline: z.string().nullable(), page: z.number().int() }),
   ),
+  /** The first one has the large cake. Absent on every other kind of page. */
+  birthdays: z
+    .strictObject({ first: birthdaySchema.nullable(), others: z.array(birthdaySchema) })
+    .optional(),
   /** What stays empty below the cards, for a drawing. */
   rest: rectSchema.nullable(),
 });
@@ -84,6 +95,8 @@ export const layoutSnapshotSchema = z.strictObject({
     notes: z.string(),
     /** Above the page with photos. Absent in editions from before that page. */
     darkroom: z.strictObject({ title: z.string(), from: z.string() }).optional(),
+    /** Above the birthdays. Absent when there are none. */
+    birthdays: z.strictObject({ title: z.string(), from: z.string() }).optional(),
   }),
   pages: z.array(pageSchema).min(1),
 });

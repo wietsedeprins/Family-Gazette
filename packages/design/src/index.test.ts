@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
 import {
+  bakeryColors,
+  cakeIcings,
+  cakeSvg,
+  candlesFor,
+  cookieTinSvg,
+  loafCutSvg,
   bathsSvg,
   cropCornerSvg,
   cropShapeSvg,
@@ -110,6 +116,7 @@ it.each([
   ],
   ['platform', departureSvg(12) + hillsSvg + trackSvg + trackDownSvg],
   ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
+  ['bakery', cakeIcings.map((icing) => cakeSvg(8, icing)).join('') + cookieTinSvg + loafCutSvg],
   ['garden', Object.values(plantSvgs).join('') + packetSvg + fenceSvg + flowersSvg + wormSvg],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
@@ -211,4 +218,15 @@ it('gives every key a shape of its own, and can be read on every tag', () => {
     [colors.lamp, cabinet],
   ] as const;
   for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('puts a candle on the cake for every year, until it is full', () => {
+  const flames = (drawing: string) => drawing.match(/#DD5A24/g)?.length ?? 0;
+  expect([1, 6, 88, null].map((age) => flames(cakeSvg(candlesFor(age))))).toEqual([1, 6, 8, 6]);
+});
+
+it('can be read on the counter and on the bread of the bakery', () => {
+  expect(contrast(colors.paper, bakeryColors.counter)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.night, bakeryColors.crust)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.night, bakeryColors.cream)).toBeGreaterThanOrEqual(4.5);
 });

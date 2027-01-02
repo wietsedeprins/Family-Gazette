@@ -1,8 +1,9 @@
+import { candlesFor } from '@fgos/design';
 import { suggestLayoutByRules } from '@fgos/domain';
 import { type Context, draft, type Draft, place, sizeOf, split } from './cards.js';
-import type { ContentMessage, ContentSnapshot } from './content.js';
-import { labelsFor, monthLabel, periodLabel } from './labels.js';
-import type { LayoutSnapshot, Page } from './layout.js';
+import type { ContentBirthday, ContentMessage, ContentSnapshot } from './content.js';
+import { labelsFor, monthLabel, monthName, periodLabel, weekdayLabel } from './labels.js';
+import type { LayoutSnapshot, Page, PlacedBirthday } from './layout.js';
 import type { PrintSpec } from './spec.js';
 import { type Template, templateFor } from './template.js';
 
@@ -265,6 +266,46 @@ function yearbookPages(context: Context, spec: PrintSpec): Loose[] {
   return [cover, ...contents, ...pages];
 }
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The cake on the first page is for who comes next: a gazette is read after its period. */
+function birthdayPages({ template, content }: Context): Loose[] {
+  const { birthdays, periodEnd, recipientName, locale } = content;
+  if (!template.birthdays || birthdays.length === 0) return [];
+  const labels = labelsFor(locale).birthdays;
+  const placed = ({ name, date, age }: ContentBirthday): PlacedBirthday => ({
+    title: labels.turns(name, age, date <= periodEnd),
+    when: `${weekdayLabel(date, locale)}${sameName(name, recipientName) ? `. ${labels.you}` : ''}`,
+    candles: candlesFor(age),
+  });
+  const next = Math.max(
+    0,
+    birthdays.findIndex(({ date }) => date > periodEnd),
+  );
+  const first = birthdays.slice(next, next + 1).map(placed)[0] ?? null;
+  const others = birthdays.filter((_, at) => at !== next).map(placed);
+  const pages: Loose[] = [
+    {
+      ...blank('birthdays'),
+      birthdays: { first, others: others.splice(0, template.birthdays.first - 1) },
+    },
+  ];
+  while (others.length > 0) {
+    pages.push({
+      ...blank('birthdays'),
+      birthdays: { first: null, others: others.splice(0, template.birthdays.next) },
+    });
+  }
+  return pages;
+}
+
+function birthdayWords({ birthdays, familyName, locale }: ContentSnapshot) {
+  const labels = labelsFor(locale).birthdays;
+  const months = [...new Set(birthdays.map(({ date }) => date.slice(0, 7)))];
+  const named = months.length > 2 ? [] : months.map((month) => monthName(`${month}-01`, locale));
+  return { title: labels.title(named), from: labels.from(birthdays.length, familyName) };
+}
+
 /** The same content, template and print specification always give the same pages. */
 export function composeLayout(
   content: ContentSnapshot,
@@ -275,7 +316,7 @@ export function composeLayout(
   const pages =
     content.publicationType === 'yearbook'
       ? yearbookPages(context, spec)
-      : gazettePages(context, spec);
+      : [...gazettePages(context, spec), ...birthdayPages(context)];
   while (pages.length % spec.pageMultiple !== 0) pages.push(blank('notes'));
   const { locale, familyName, recipientName, title, periodStart, periodEnd } = content;
   const labels = labelsFor(locale);
@@ -293,6 +334,7 @@ export function composeLayout(
       ...(pages.some(({ kind }) => kind === 'darkroom') && {
         darkroom: { title: labels.darkroom.title, from: labels.darkroom.from(familyName) },
       }),
+      ...(pages.some(({ kind }) => kind === 'birthdays') && { birthdays: birthdayWords(content) }),
     },
     pages: pages.map((page, at) => ({ ...page, number: at + 1 })),
   };
