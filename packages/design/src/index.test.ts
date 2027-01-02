@@ -7,7 +7,10 @@ import {
   cobblesSvg,
   colors,
   departureSvg,
+  fenceSvg,
+  flowersSvg,
   gableSvgs,
+  gardenColors,
   goodSvg,
   hillsSvg,
   houseIndex,
@@ -19,8 +22,12 @@ import {
   neighbourCount,
   neighbourIndex,
   neighbourSvg,
+  packetSvg,
   pavedSvg,
   pegSvg,
+  plantOf,
+  plants,
+  plantSvgs,
   platformColors,
   plotSvg,
   postmarkSvg,
@@ -41,6 +48,7 @@ import {
   trainSvg,
   windowState,
   windowSvgs,
+  wormSvg,
 } from './index.js';
 
 function luminance(hex: string): number {
@@ -84,6 +92,7 @@ it.each([
   ['kiosk', kioskSvg() + awningSvg(4, kioskColors.red) + goodSvg + lookSvg],
   ['platform', departureSvg(12) + hillsSvg + trackSvg + trackDownSvg],
   ['signs of the platform', Object.values({ ...signDiscSvgs, ...signPoleSvgs }).join('')],
+  ['garden', Object.values(plantSvgs).join('') + packetSvg + fenceSvg + flowersSvg + wormSvg],
   ['windows', Object.values(windowSvgs).join('')],
 ])('keeps the %s printable: no gradients, filters or embedded images', (_name, drawing) => {
   expect(drawing).not.toMatch(/Gradient|filter|<image|data:/);
@@ -142,4 +151,31 @@ it('tells the signs of the platform apart without their colour', () => {
   for (const ground of [platformColors.ground, platformColors.away]) {
     expect(contrast(colors.night, ground)).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+it('grows a larger plant for a larger plan', () => {
+  const codes = ['small', 'middle', 'next', 'large'];
+  expect(codes.map((code) => plantOf(codes, code))).toEqual([
+    'radish',
+    'tomato',
+    'tomato',
+    'sunflower',
+  ]);
+  expect(plantOf(codes, undefined)).toBe('sprout');
+  expect(plantOf(codes, 'not sold any more')).toBe('sprout');
+  expect(new Set(Object.values(plantSvgs)).size).toBe(plants.length);
+});
+
+it('can be read on every ground of the garden', () => {
+  const { sky, soil, grass, paper } = gardenColors;
+  const pairs = [
+    [colors.night, sky],
+    [colors.night, paper],
+    [colors.paper, soil],
+    [colors.lamp, soil],
+    [colors.night, colors.lamp],
+  ] as const;
+  for (const [ink, ground] of pairs) expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  // Only large letters stand on the grass.
+  expect(contrast(colors.paper, grass)).toBeGreaterThanOrEqual(3);
 });

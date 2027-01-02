@@ -274,11 +274,12 @@ export default async function FamilyPage(props: {
               ))}
             </ul>
           )}
-          {manages && !closed && (
-            <p className={styles.settings}>
+          <p className={styles.settings}>
+            <Link href={`${base}/abonnement`}>Jullie abonnement</Link>
+            {manages && !closed && (
               <Link href={`${base}/instellingen`}>Instellingen van de familie</Link>
-            </p>
-          )}
+            )}
+          </p>
         </div>
       </section>
     </div>

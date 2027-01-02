@@ -4,7 +4,9 @@ import {
   describeProblem,
   editionName,
   isTravelling,
+  noPrintsLeft,
   printHeadline,
+  printsLeft,
   type PrintOrder,
   printOrderProblems,
   printOrderSchema,
@@ -221,7 +223,8 @@ function Ticket(props: {
   cancel?: () => void;
 }) {
   const { data, ordered, cancel } = props;
-  const { edition, recipients } = data;
+  const { edition, recipients, plan } = data;
+  const left = plan ? printsLeft(plan) : 0;
   const insets = useSafeAreaInsets();
   const { client } = useSession();
   const [key] = useState(newOrderKey);
@@ -270,39 +273,59 @@ function Ticket(props: {
           </View>
         </View>
         <View style={styles.stub}>
-          <TicketFields
-            recipients={recipients}
-            recipientId={recipientId}
-            copies={copies}
-            onRecipient={setChosen}
-            onCopies={setCopies}
-          />
-          {first ? (
+          {plan && left === 0 ? (
             <>
-              <Check
-                label="Mail me als ze vertrekt en aankomt"
-                checked={notify}
-                onChange={setNotify}
-              />
-              {refusal && (
-                <Text accessibilityRole="alert" style={[kioskText.strong, styles.refusal]}>
-                  {refusal}
-                </Text>
-              )}
+              <Text style={kioskText.strong}>{noPrintsLeft(plan)}</Text>
               <Action
-                label="Bestel de afdruk"
-                tone="primary"
-                busy={busy}
-                onPress={() => void order()}
+                label="Bekijk jullie abonnement"
+                tone="night"
+                onPress={() =>
+                  router.push({
+                    pathname: '/families/[familyId]/abonnement',
+                    params: { familyId: edition.familyId },
+                  })
+                }
               />
-              <Text style={kioskText.body}>
-                Dit adres ligt vast voor deze bestelling, ook als het later verandert.
-              </Text>
             </>
           ) : (
-            <Text style={kioskText.strong}>
-              Nu kan niemand een afdruk krijgen: er is al een op komst, of het adres ontbreekt nog.
-            </Text>
+            <>
+              <TicketFields
+                recipients={recipients}
+                recipientId={recipientId}
+                copies={copies}
+                left={left}
+                onRecipient={setChosen}
+                onCopies={setCopies}
+              />
+              {first ? (
+                <>
+                  <Check
+                    label="Mail me als ze vertrekt en aankomt"
+                    checked={notify}
+                    onChange={setNotify}
+                  />
+                  {refusal && (
+                    <Text accessibilityRole="alert" style={[kioskText.strong, styles.refusal]}>
+                      {refusal}
+                    </Text>
+                  )}
+                  <Action
+                    label="Bestel de afdruk"
+                    tone="primary"
+                    busy={busy}
+                    onPress={() => void order()}
+                  />
+                  <Text style={kioskText.body}>
+                    Dit adres ligt vast voor deze bestelling, ook als het later verandert.
+                  </Text>
+                </>
+              ) : (
+                <Text style={kioskText.strong}>
+                  Nu kan niemand een afdruk krijgen: er is al een op komst, of het adres ontbreekt
+                  nog.
+                </Text>
+              )}
+            </>
           )}
         </View>
       </View>

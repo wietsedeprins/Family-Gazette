@@ -25,7 +25,9 @@ import {
   INVITATION_COOKIE,
   REFRESH_COOKIE,
   sessionCookies,
+  WISH_COOKIE,
 } from './session-cookies';
+import { waitingWish } from './wishes';
 
 function withoutPassword(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([name]) => name !== 'password'));
@@ -53,10 +55,10 @@ async function signIn<T>(
   return undefined;
 }
 
-/** Someone who came with an invitation goes on with that one; all others go to `otherwise`. */
+/** Someone who came with an invitation or a present goes on with that; others to `otherwise`. */
 async function continueTo(otherwise: string): Promise<never> {
   const invitation = await waitingInvitation();
-  redirect(invitation ? await acceptInvitation(invitation) : otherwise);
+  redirect(invitation ? await acceptInvitation(invitation) : ((await waitingWish()) ?? otherwise));
 }
 
 export async function register(_previous: FormState, form: FormData): Promise<FormState> {
@@ -97,6 +99,7 @@ async function endSession(): Promise<void> {
   jar.delete(ACCESS_COOKIE);
   jar.delete(REFRESH_COOKIE);
   jar.delete(INVITATION_COOKIE);
+  jar.delete(WISH_COOKIE);
 }
 
 export async function logout(): Promise<void> {

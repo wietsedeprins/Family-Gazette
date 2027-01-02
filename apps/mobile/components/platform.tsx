@@ -150,6 +150,7 @@ export function Check(props: {
   );
 }
 
+/** In one order. The plan of the family can have fewer left. */
 const MOST = 20;
 
 /** For whom, and how many: what stands on the yellow stub of the ticket. */
@@ -157,11 +158,14 @@ export function TicketFields(props: {
   recipients: PrintOptions['recipients'];
   recipientId: string;
   copies: number;
+  /** How many copies the plan still has this month. */
+  left: number;
   onRecipient: (id: string) => void;
   onCopies: (copies: number) => void;
 }) {
-  const { recipients, recipientId, copies, onRecipient, onCopies } = props;
-  const step = (by: 1 | -1) => onCopies(Math.min(MOST, Math.max(1, copies + by)));
+  const { recipients, recipientId, copies, left, onRecipient, onCopies } = props;
+  const most = Math.min(MOST, left);
+  const step = (by: 1 | -1) => onCopies(Math.min(most, Math.max(1, copies + by)));
   return (
     <>
       <View accessibilityRole="radiogroup" accessibilityLabel="Voor wie is de afdruk?">
@@ -204,12 +208,17 @@ export function TicketFields(props: {
           maxLength={2}
           selectTextOnFocus
           value={copies ? String(copies) : ''}
-          onChangeText={(text) => onCopies(Math.min(MOST, Number(text.replace(/\D/g, ''))))}
+          onChangeText={(text) => onCopies(Math.min(most, Number(text.replace(/\D/g, ''))))}
           onBlur={() => onCopies(Math.max(1, copies))}
           style={[kioskText.heading, styles.count]}
         />
         <Step label="Eén meer" sign="+" onPress={() => step(1)} />
       </View>
+      <Text style={kioskText.body}>
+        {left === 1
+          ? 'In jullie abonnement zit deze maand nog één exemplaar.'
+          : `In jullie abonnement zitten deze maand nog ${left} exemplaren.`}
+      </Text>
     </>
   );
 }

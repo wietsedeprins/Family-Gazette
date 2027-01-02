@@ -14,6 +14,7 @@ const Problem = ({ text }: { text: string | undefined }) =>
     </p>
   );
 
+/** In one order. The plan of the family can have fewer left. */
 const MOST = 20;
 
 /** The yellow stub of the ticket: for whom, and how many. */
@@ -25,8 +26,11 @@ export function TicketForm(props: {
   /** Who it was made for, when nothing stands in the way. */
   chosen: string;
   recipients: PrintOptions['recipients'];
+  /** How many copies the plan still has this month. */
+  left: number;
 }) {
-  const { familyId, editionId, recipients } = props;
+  const { familyId, editionId, recipients, left } = props;
+  const most = Math.min(MOST, left);
   const [key] = useState(props.formKey);
   const [copies, setCopies] = useState(1);
   const [{ values, problem }, send, pending] = useActionState(
@@ -34,7 +38,7 @@ export function TicketForm(props: {
     { errors: {}, values: {} },
   );
   const chosen = values.recipientId ?? props.chosen;
-  const step = (by: 1 | -1) => setCopies((now) => Math.min(MOST, Math.max(1, now + by)));
+  const step = (by: 1 | -1) => setCopies((now) => Math.min(most, Math.max(1, now + by)));
   return (
     <form action={send} className={styles.form}>
       <fieldset>
@@ -87,7 +91,7 @@ export function TicketForm(props: {
             required
             value={copies || ''}
             onChange={({ target }) =>
-              setCopies(Math.min(MOST, Number(target.value.replace(/\D/g, ''))))
+              setCopies(Math.min(most, Number(target.value.replace(/\D/g, ''))))
             }
             onBlur={() => setCopies((now) => Math.max(1, now))}
           />
@@ -96,6 +100,11 @@ export function TicketForm(props: {
           </button>
         </div>
       </div>
+      <p className={styles.small}>
+        {left === 1
+          ? 'In jullie abonnement zit deze maand nog één exemplaar.'
+          : `In jullie abonnement zitten deze maand nog ${left} exemplaren.`}
+      </p>
       <label className={styles.check}>
         <input type="checkbox" name="notify" defaultChecked />
         Mail me als ze vertrekt en aankomt

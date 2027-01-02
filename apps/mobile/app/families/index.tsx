@@ -114,6 +114,11 @@ export default function FamiliesScreen() {
         tone="link"
         onPress={() => router.push('/uitnodiging')}
       />
+      <Action
+        label="Ik kreeg een cadeau"
+        tone="link"
+        onPress={() => router.push('/families/cadeau')}
+      />
       <Action label="Uitloggen" tone="link" onPress={() => void client.signOut()} />
     </PostScreen>
   );

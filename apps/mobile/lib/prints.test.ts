@@ -19,7 +19,7 @@ it('shows the order that was asked for, and else the newest that goes on', () =>
   expect(orderToShow([], undefined)).toBeUndefined();
 });
 
-it('asks for the addresses only when the person may order', async () => {
+it('asks for the addresses and the plan only when the person may order', async () => {
   const asked: string[] = [];
   const api = (canPrint: boolean) =>
     ({
@@ -32,5 +32,5 @@ it('asks for the addresses only when the person may order', async () => {
   await readPlatform(api(false), 'f', 'e');
   expect(asked).toEqual(['/editions/e', '/families/f/print-orders?editionId=e&limit=50']);
   await readPlatform(api(true), 'f', 'e');
-  expect(asked.at(-1)).toBe('/editions/e/print-options');
+  expect(asked.slice(-2)).toEqual(['/editions/e/print-options', '/families/f/subscription']);
 });

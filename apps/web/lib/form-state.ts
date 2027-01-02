@@ -6,6 +6,8 @@ export interface FormState {
   problem?: string;
   /** What was typed, so a refused form does not come back empty. Never holds the password. */
   values: Record<string, string>;
+  /** The API said no, so the same question with the same key has no use. */
+  answered?: boolean;
 }
 
 export type FormAction = (previous: FormState, form: FormData) => Promise<FormState>;
@@ -24,5 +26,6 @@ export function refused(
   own?: Record<number, string>,
 ): FormState | undefined {
   if (result.ok) return undefined;
-  return { errors: {}, problem: describeProblem(result.status, own), values };
+  const answered = result.status !== undefined && result.status < 500;
+  return { errors: {}, problem: describeProblem(result.status, own), values, answered };
 }

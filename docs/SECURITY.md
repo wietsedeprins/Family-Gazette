@@ -60,6 +60,7 @@
 - Only the owner and admins of an account see its payments. Who bought a present sees that payment, and nobody in the family that got it does.
 - Errors of the payment company are logged by kind, never by text, because the text can hold a name.
 - The code of a present is in no row, no log and no address of a page. See ADR-042.
+- While somebody signs in, the code of a present is in a cookie that scripts cannot read, for an hour. Pages about payments and presents send no referrer and ask not to be indexed.
 - The page of the pretended payment company asks for no account, as a real one does. It does not exist in production.
 
 ## Care organization boundary

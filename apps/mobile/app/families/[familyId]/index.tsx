@@ -191,6 +191,16 @@ export default function StreetOfFamily() {
           </View>
         </View>
       ))}
+      <Action
+        label="Jullie abonnement"
+        tone="lamp"
+        onPress={() =>
+          router.push({
+            pathname: '/families/[familyId]/abonnement',
+            params: { familyId: family.id },
+          })
+        }
+      />
       {manages && (
         <>
           <Action
